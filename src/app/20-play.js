@@ -225,6 +225,7 @@
             s.current = id;
             players.forEach(function (p) { if (!p.me && s.friends.indexOf(p.name) < 0) s.friends.unshift(p.name); });
             s.friends = s.friends.slice(0, 12);
+            Object.keys(s.hcps).forEach(function (name) { if (s.friends.indexOf(name) < 0) delete s.hcps[name]; });
           });
           ctx.go('#/round', true);
         }

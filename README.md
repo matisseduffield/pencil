@@ -85,7 +85,7 @@ The screens are web code in `web/`. The app around them (Android now, iPhone nex
   screens fall back to what a browser can do. `src/app/00-shared.js` wraps it as `P.app`.
   - page to app: `{type:'hello'}`, `{type:'share', text}`, `{type:'shareFile', name, mime, data}` (base64; a PNG
     card picture, the CSV export or the JSON backup), `{type:'awake', on}` while the hole screen is open, `{type:'haptic'}` on a
-    score key.
+    score key, `{type:'forget'}` on Erase (the app deletes the last file it shared).
   - app to page: `{type:'info', version, location, camera}` after hello and whenever it may have changed. The
     last two say what the phone has already allowed, so nearby courses can load and the camera can come on
     without asking again.

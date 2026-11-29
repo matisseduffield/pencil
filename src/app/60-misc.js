@@ -143,6 +143,7 @@
         eraseLabel: ctx.ui.sure ? 'Tap again to erase everything' : 'Erase', eraseColor: ctx.ui.sure ? '#EC6A6E' : '#A0A0A3',
         erase: function () {
           if (!ctx.ui.sure) return ctx.set({ sure: true });
+          P.app.send({ type: 'forget' });
           P.reset();
         }
       };

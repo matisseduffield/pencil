@@ -227,6 +227,11 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             UIApplication.shared.isIdleTimerDisabled = msg["on"] as? Bool ?? false
         case "haptic":
             tick.selectionChanged()
+        case "forget":
+            // Settings, Erase: the last file handed to the share sheet goes too, and so does the copy of
+            // what the screens had saved (a fresh one is written when the app next leaves the front).
+            try? FileManager.default.removeItem(at: FileManager.default.temporaryDirectory.appendingPathComponent("shared", isDirectory: true))
+            try? FileManager.default.removeItem(at: Shell.storageFile)
         case "locate":
             if let id = (msg["id"] as? NSNumber)?.intValue { locate(id) }
         default:

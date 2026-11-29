@@ -366,6 +366,11 @@ class MainActivity : ComponentActivity() {
                 startActivity(Intent.createChooser(send, null))
             }
             "shareFile" -> runCatching { shareFile(msg.optString("name"), msg.optString("mime"), msg.optString("data")) }
+            // Settings, Erase: the last file handed to the share sheet and any card photo still held go too.
+            "forget" -> runCatching {
+                File(cacheDir, "shared").listFiles()?.forEach { it.delete() }
+                File(cacheDir, "camera").listFiles()?.forEach { it.delete() }
+            }
             // While the hole-by-hole screen is open, unless the player chose Auto-lock.
             "awake" -> runOnUiThread {
                 if (msg.optBoolean("on")) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
