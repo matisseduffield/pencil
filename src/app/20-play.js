@@ -223,7 +223,9 @@
             }
             s.settings.fmt = ui.fmt;
             s.current = id;
-            players.forEach(function (p) { if (!p.me && s.friends.indexOf(p.name) < 0) s.friends.unshift(p.name); });
+            // The people in this round go to the front of the remembered names, so regular partners are never the ones dropped.
+            var playing = players.filter(function (p) { return !p.me; }).map(function (p) { return p.name; });
+            s.friends = playing.concat(s.friends.filter(function (name) { return playing.indexOf(name) < 0; }));
             s.friends = s.friends.slice(0, 12);
             Object.keys(s.hcps).forEach(function (name) { if (s.friends.indexOf(name) < 0) delete s.hcps[name]; });
           });
