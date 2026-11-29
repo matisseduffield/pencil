@@ -63,6 +63,7 @@
         addHref: '#/scan' + (q.trim() ? '/named/' + encodeURIComponent(q.trim()) : ''),
         addLabel: q.trim() ? 'Add “' + q.trim() + '”' : 'Add a course',
         unreached: !S.courseRows(st, q).length && P.lib.failed(), again: P.lib.again,
+        none: !q.trim() && !S.courseRows(st, q).length && P.lib.loaded(q) ? 'No courses near you yet. Search by name, or add yours.' : '',
         courses: S.courseRows(st, q).slice(0, 40).map(function (row) {
           var c = row.c, p = row.played, best = p && p.best != null;
           return {

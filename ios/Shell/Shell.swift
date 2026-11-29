@@ -149,8 +149,14 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         }
         note("started")
         let script = """
-        const out = { href: location.href, secure: window.isSecureContext, camera: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
-          bridge: typeof window.\(config.bridge), saved: Object.keys(localStorage), text: document.body.innerText.replace(/\\s+/g, ' ').slice(0, 200) };
+        const out = {};
+        const look = (k, f) => { try { out[k] = f(); } catch (e) { out[k] = 'threw: ' + e; } };
+        look('href', () => location.href);
+        look('secure', () => window.isSecureContext);
+        look('camera', () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia));
+        look('bridge', () => typeof window.\(config.bridge));
+        look('saved', () => Object.keys(localStorage));
+        look('text', () => document.body.innerText.replace(/\\s+/g, ' ').slice(0, 200));
         try { const r = await fetch('\(address)'); out.fetch = r.status + ' ' + (await r.text()).slice(0, 100); } catch (e) { out.fetch = 'failed: ' + e; }
         return JSON.stringify(out);
         """

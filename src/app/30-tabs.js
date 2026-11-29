@@ -148,6 +148,7 @@
         hasPlayed: played.length > 0, played: played.map(row),
         hasNearby: rest.length > 0, nearby: rest.map(row),
         unreached: !rows.length && P.lib.failed(), again: P.lib.again,
+        none: !rows.length && P.lib.loaded(q) ? (q.trim() ? 'No course by that name. Add it?' : 'No courses near you yet. Search by name, or add yours.') : '',
         nearTitle: located ? 'Nearby' : (q.trim() ? 'Found' : 'Courses'), nearRight: located ? 'Away' : ''
       };
     }

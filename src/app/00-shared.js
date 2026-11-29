@@ -139,6 +139,8 @@
     list: function () { return lib.list; },
     busy: function () { return lib.busy; },
     failed: function () { return lib.failed && !lib.busy; },
+    // The server has answered, and what it sent is what the list shows.
+    loaded: function (q) { return lib.at > 0 && !lib.busy && !lib.failed && lib.q === (q || '').trim(); },
     again: function () { lib.failed = false; P.render(); P.lib.fetch(lib.q); },
     // Ask the server for courses: near the phone if it knows where it is, matching `q` if given.
     // The position is rounded to two decimal places (about a kilometre) before it leaves the phone.

@@ -67,6 +67,9 @@
     </sc-for>
   </section>
   </sc-if>
+  <sc-if value="{{none}}">
+  <p style="margin: 26px 0 0; font-size: 15px; color: #A0A0A3">{{none}}</p>
+  </sc-if>
   <sc-if value="{{unreached}}">
   <p style="margin: 26px 0 0; font-size: 15px; color: #A0A0A3">Can&#8217;t reach the course library. <button onClick="{{again}}" style="border: 0; padding: 10px 0; background: none; font: inherit; color: {{accent}}; cursor: pointer">Try again</button></p>
   </sc-if>
