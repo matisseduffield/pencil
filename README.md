@@ -148,9 +148,18 @@ Bundle id `com.matisseduffield.pencil`, iPhone only, iOS 17 or later, dark only.
   (`ios/shots.sh` uses both for the simulator screenshots).
 - `ios/App/PrivacyInfo.xcprivacy` declares what leaves the phone: a scanned photo, a course or card added to the
   library, and a rounded position. None is tied to a person.
-- **Not yet built even once** (30 November 2026): the Mac build did not start because the private repo is out of
-  paid minutes. Nothing about the iPhone app is verified until that build runs. Still to do after that: signing,
-  TestFlight (`ios-release.yml`, as in the other apps), the App Store listing, and the preflight checklist.
+- **Builds and opens in the simulator** (30 November 2026, after the repo was made public): compiled first time with
+  no warnings of ours. Seen in the simulator: Welcome, Home, Courses, the course picker, the scan screen and About
+  (which shows the version the app hands over). A debug build started with `-probe` writes what its page can reach
+  to `Documents/probe.txt`, kept with the screenshots: the page is a secure context, has the camera interface,
+  the bridge and its storage, and reaches icant.golf. GitHub's Mac is in America, so "near you" finds no courses
+  there; the screens now say so, which is also what an App Store reviewer in America will see.
+- **Not checked, and cannot be in a simulator:** the camera itself, the location prompt, the share sheet, the tick,
+  and the copy of storage being put back. These need a real iPhone through TestFlight.
+- `ios-release.yml` (signs and uploads to TestFlight, as in the other apps) is written and has never run. It needs
+  the four secrets named at its top, and an app record for `com.matisseduffield.pencil` in App Store Connect.
+  Then: the App Store listing, the preflight checklist, and review notes that say the library covers Australia
+  and New Zealand and name a course to search for.
 
 ## The website
 
