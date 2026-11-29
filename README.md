@@ -139,8 +139,11 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
 - The release workflow's five secrets are set, and `pencil-releases` has a write deploy key named "pencil release
   workflow" (its private half lives only in the `RELEASES_DEPLOY_KEY` secret). A run by hand on 30 November 2026
   built the signed APK and the Play bundle; publishing only happens on a `v*` tag, and that step is untried.
-- Not done yet: a first `v*` tag (the privacy policy needs a section on update checks before the self-updating
-  build goes out), a run on a real phone. The emulator does not run on this computer.
+- The 1.0.0 build ran on the owner's phone on 30 November 2026 ("looks fine"); the build with Stableford, card
+  editing and backup, made later that day, has not been tried on a phone yet. The emulator does not run on this
+  computer.
+- Not done yet: a first `v*` tag. The policy's section on update checks is written; when the tag goes out, the
+  words "no version has been published there yet" come out of the policy (twice) and the terms (once).
 
 ## The iPhone app
 
