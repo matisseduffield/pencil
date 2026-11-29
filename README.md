@@ -129,6 +129,28 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
 - Not done yet: a first `v*` tag (the privacy policy needs a section on update checks before the self-updating
   build goes out), a run on a real phone. The emulator does not run on this computer.
 
+## The iPhone app
+
+`ios/` is a small Swift shell (XcodeGen makes the Xcode project from `ios/project.yml`; nothing here can build it,
+so `.github/workflows/ios.yml` does, by hand, on a GitHub Mac, and keeps screenshots from the simulator).
+Bundle id `com.matisseduffield.pencil`, iPhone only, iOS 17 or later, dark only.
+
+- It bundles `ios/bundle/web`, a copy of `web/` made and checked by `node scripts/ios-bundle.mjs`. The check
+  stops the build on a file it was not told about and on any word on its `FORBIDDEN` list (Android, the
+  other store, the updater): the iPhone app must hold nothing meant for another phone. Keep comments in `src/`
+  free of those words.
+- `ios/Shell/Shell.swift` is the whole shell: the screens are served from `app://pencil/`, the bridge is the same
+  `window.pencilApp` messages, the phone's position comes through the app (one system prompt, accuracy about a
+  kilometre), the camera is granted to the app's own screens only, links open in Safari or Mail, and a copy of
+  what the screens have saved is kept in `Application Support/storage.json` in case iOS clears web storage.
+- In a debug build, `-seed` starts with a player set up and `-page '/#/courses'` opens a given screen
+  (`ios/shots.sh` uses both for the simulator screenshots).
+- `ios/App/PrivacyInfo.xcprivacy` declares what leaves the phone: a scanned photo, a course or card added to the
+  library, and a rounded position. None is tied to a person.
+- **Not yet built even once** (30 November 2026): the Mac build did not start because the private repo is out of
+  paid minutes. Nothing about the iPhone app is verified until that build runs. Still to do after that: signing,
+  TestFlight (`ios-release.yml`, as in the other apps), the App Store listing, and the preflight checklist.
+
 ## The website
 
 `site/` is plain HTML and CSS (no scripts; the headers forbid them). `site/index.html` is written by hand;
