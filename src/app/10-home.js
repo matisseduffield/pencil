@@ -110,7 +110,7 @@
         v.trend = h.fromRounds ? 'From your last ' + h.last.length + ' rounds' : 'Your starting handicap';
         v.trendColor = '#A0A0A3';
       }
-      v.hcpLabel = 'Handicap index ' + v.hcp + '. ' + v.trend;
+      v.hcpLabel = 'Handicap ' + v.hcp + '. ' + v.trend;
 
       var form = ten.map(L.myScore), best = form.length ? Math.min.apply(null, form) : 0, low = best - 4;
       var span = Math.max(8, Math.max.apply(null, form.concat([low])) - low);

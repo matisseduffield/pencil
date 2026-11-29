@@ -74,7 +74,7 @@
         var n = h.played, NEXT = ['Play your first round', 'Play your next round', 'One more to go'];
         return {
           title: 'Handicap', toGo: h.toGo, played: n, hasStats: n > 0,
-          sub: h.index != null ? 'Until then you play off ' + L.fmtHcp(h.index) : (st.rounds.some(function (r) { return r.done && !full(r); }) ? 'Full rounds of 18 holes count' : 'Then your index shows here'),
+          sub: h.index != null ? 'Until then you play off ' + L.fmtHcp(h.index) : (st.rounds.some(function (r) { return r.done && !full(r); }) ? 'Full rounds of 18 holes count' : 'Then your handicap shows here'),
           ring0: n > 0 ? '#4DBB7F' : '#2E2E31', ring1: n > 1 ? '#4DBB7F' : '#2E2E31', ring2: '#2E2E31',
           rows: [0, 1, 2].map(function (i) {
             var row = { n: i + 1, isPlayed: i < n, isNext: i === n, isBlank: i > n };
