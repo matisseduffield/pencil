@@ -13,6 +13,8 @@ const out = path.resolve(process.argv[2] || 'shots');
 const only = process.argv.slice(3);
 // SIZE=360x640 node scripts/shots.mjs ... takes them at another phone size (the default is 390 x 844).
 const [fw, fh] = (process.env.SIZE || '390x844').split('x').map(Number);
+// SCALE=3 takes them at three device pixels to one (the default is 2): 360x720 at 3 is a 1080 x 2160 store screenshot.
+const scale = Number(process.env.SCALE) || 2;
 const SHOTS = {
   'home-playing': ['playing', '#/'], 'home-idle': ['all', '#/'], 'home-empty': ['new', '#/'], 'home-one': ['one', '#/'],
   rounds: ['all', '#/rounds'], handicap: ['all', '#/handicap'], 'handicap-one': ['one', '#/handicap'], 'handicap-none': ['new', '#/handicap'],
@@ -33,7 +35,7 @@ for (const [name, [mode, hash, then]] of Object.entries(SHOTS)) {
   const file = path.join(out, name + '.png');
   fs.rmSync(file, { force: true });
   try {
-    execFileSync(EDGE, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2', `--window-size=${fw + 130},${fh}`,
+    execFileSync(EDGE, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=' + scale, `--window-size=${fw + 130},${fh}`,
       '--user-data-dir=' + profile, '--virtual-time-budget=6000', '--screenshot=' + file, `http://localhost:5198/frame?fw=${fw}&fh=${fh}&demo=${mode}${then ? '&then=' + then : ''}${hash}`], { stdio: 'ignore', timeout: 30000 });
   } catch (e) { console.log(name, 'FAILED', String(e.message).slice(0, 80)); continue; }
   // Edge hands the work to a child and returns at once, so wait for the file to land.
