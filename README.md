@@ -137,13 +137,18 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
   are free, after a scan of every commit for secrets; never commit a key, password file or build) and
   `matisseduffield/pencil-releases` (public, a placeholder until the first release). The Check workflow passes.
 - The release workflow's five secrets are set, and `pencil-releases` has a write deploy key named "pencil release
-  workflow" (its private half lives only in the `RELEASES_DEPLOY_KEY` secret). A run by hand on 30 November 2026
-  built the signed APK and the Play bundle; publishing only happens on a `v*` tag, and that step is untried.
-- The 1.0.0 build ran on the owner's phone on 30 November 2026 ("looks fine"); the build with Stableford, card
-  editing and backup, made later that day, has not been tried on a phone yet. The emulator does not run on this
-  computer.
-- Not done yet: a first `v*` tag. The policy's section on update checks is written; when the tag goes out, the
-  words "no version has been published there yet" come out of the policy (twice) and the terms (once).
+  workflow" (its private half lives only in the `RELEASES_DEPLOY_KEY` secret; it was replaced on 30 November 2026
+  because the first was saved with Windows line endings, which ssh cannot read. Set a key secret from bytes, never
+  from text, on this computer).
+- **Released: 1.0.1 on 30 November 2026** (tag `v1.0.1`). `pencil-releases` holds `Pencil-v1.0.1.apk`, `Pencil.apk`
+  and `latest.json`; the published file was downloaded and checked (checksum, release certificate, version code
+  10001). To release again: an annotated tag whose message has a "- " line for each thing that is new (they show
+  in the app's update prompt), then `git push origin vX.Y.Z`. Before each release the policy and terms are checked
+  against the code (`play-store/pencil/policy-check.md`).
+- The owner's phone has the self-updating kind at 1.0.0 (`Pencil-1.0.0.apk` here, built on this computer), so it
+  should offer 1.0.1 when opened. Whether that prompt, the download and the install work on a real phone was not
+  yet confirmed on 30 November. The emulator does not run on this computer.
+- The website still says "Coming soon" for both phones: no download link until the owner says so.
 
 ## The iPhone app
 

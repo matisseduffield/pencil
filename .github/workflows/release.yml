@@ -100,7 +100,8 @@ jobs:
         run: |
           set -euo pipefail
           install -m 600 /dev/null "$RUNNER_TEMP/deploy_key"
-          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/deploy_key"
+          # (A key saved from Windows can carry CR line endings, which ssh cannot read.)
+          printf '%s\n' "$DEPLOY_KEY" | tr -d '\r' > "$RUNNER_TEMP/deploy_key"
           export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
 
           # "What's new" comes from the annotated tag's message: its "- " lines,
