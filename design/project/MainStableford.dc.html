@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hole entry, Stableford</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#171719}
+.screen{box-sizing:border-box;width:100%;min-height:844px;padding:12px var(--px,20px) var(--pb,20px)}
+.tabs{position:absolute;left:0;right:0;bottom:0;z-index:5;background:#121214;border-top:1px solid #2A2A2D}
+:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+input, textarea { -webkit-user-select: text; user-select: text; }
+img { -webkit-user-drag: none; }
+@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes tab-in { from { opacity: 0; } }
+#app.in > 
+#app.in.tab > .screen { animation: tab-in .12s ease-out both; }
+@media (prefers-reduced-motion: reduce) { #app.in > .screen { animation: none; } }
+a { color: #EAEAEA; }
+button, a { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+button:disabled { cursor: default !important; }
+input { font: inherit; border-radius: 0; }
+[hidden] { display: none !important; }
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+.screen {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(12px + var(--sat)) var(--px, 20px) calc(var(--pb, 20px) + var(--sab));
+}
+.screen::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: var(--sat); background: var(--bar, #171719); z-index: 8; pointer-events: none; }
+.v-Scan, .v-EndRound { --bar: transparent; }
+.tabs nav {
+  max-width: 480px;
+  margin: 0 auto;
+  height: 68px;
+  box-sizing: border-box;
+  padding: 4px 6px 6px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+}
+#warn {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 9;
+  margin: 0; padding: calc(6px + var(--sat)) 16px 6px;
+  background: #E9B949; color: #171719; text-align: center; font-size: 13px; font-weight: 500;
+}
+.mk { display: inline-flex; align-items: center; justify-content: center; width: 1.3em; height: 1.3em; box-sizing: border-box; line-height: 1; padding-bottom: .08em; }
+.mk-b { border: 1.25px solid currentColor; border-radius: 50%; }
+.mk-e { border: 1.25px solid currentColor; border-radius: 50%; outline: 1.25px solid currentColor; outline-offset: 2px; }
+.mk-o { border: 1.25px solid currentColor; border-radius: 3px; }
+.mk-d { border: 1.25px solid currentColor; border-radius: 3px; outline: 1.25px solid currentColor; outline-offset: 2px; }
+.pname::placeholder { color: #5A5A5D; }
+.v-ChooseCourse input::placeholder{color:#8D8F96}
+.v-ChooseCourse .search{transition:box-shadow .15s}
+.v-ChooseCourse .search:focus-within{box-shadow:inset 0 0 0 1.5px #FF8C4A}
+.v-ChooseCourse .search input{outline:none}
+.v-Courses input::placeholder{color:#8D8F96}
+.v-Courses .search{transition:box-shadow .15s}
+.v-Courses .search:focus-within{box-shadow:inset 0 0 0 1.5px #FF8C4A}
+.v-Courses .search input{outline:none}
+.v-EnterPars .name::placeholder{color:#5A5A5D}
+.v-EnterPars .name{outline:none}
+.v-EnterPars .namewrap:focus-within{border-bottom-color:#FF8C4A}
+.v-EnterPars .num::placeholder{color:#4A4A4D}
+.v-EnterPars .num{outline:none}
+.v-EnterPars .num:focus{border-bottom-color:#FF8C4A !important}
+.v-Main .cl .mk{font-size:15px;padding-bottom:.115em}
+/* The score keys and the hole buttons are always in reach: on a short phone the card scrolls behind them. */
+.v-Main .dock{position:sticky;bottom:0;z-index:1;flex:none;background:#171719;margin:0 -20px calc(-20px - var(--sab));padding:0 20px var(--sab)}
+.v-Main .row{scroll-margin:12px 0 280px}
+.v-Scan label{cursor:pointer}
+.v-Scan input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@keyframes v-scan-sweep{0%{top:8%}50%{top:88%}100%{top:8%}}
+.v-ScanCheck .name::placeholder{color:#5A5A5D}
+.v-ScanCheck .name{outline:none}
+.v-ScanCheck .namewrap:focus-within{border-bottom-color:#FF8C4A}
+.v-Scorecard .cl .mk{font-size:16px;padding-bottom:.115em}
+.v-Summary .cl .mk{font-size:18px;padding-bottom:.045em}
+.v-Welcome .field::placeholder{color:#3F3F43}
+.v-Welcome .field{outline:none;caret-color:#FF8C4A}
+.v-WhatsNew .sf{font-family:'Source Serif 4',Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+.v-WhatsNew .t{font-size:17px;font-weight:500;margin-top:14px}
+.v-WhatsNew .mk{width:1.35em;height:1.35em}
+.v-WhatsNew .mk-c{border:1.25px solid currentColor;border-radius:50%}
+.v-WhatsNew .mk-s{border:1.25px solid currentColor;border-radius:2px}
+.v-WhatsNew .mk-d{border:1.25px solid currentColor;border-radius:2px;outline:0;box-shadow:0 0 0 2px #171719,0 0 0 3.25px currentColor}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
+
+<div class="screen v-Main" style="--px: 20px; --pb: 20px; display: flex; flex-direction: column; position: relative">
+
+  <header style="display: flex; align-items: center; gap: 2px; height: 48px; margin: 0 -14px; flex: none">
+    <a href="HomeIdle.dc.html" data-back="" aria-label="Back" style="width: 44px; height: 44px; color: #EAEAEA; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <span style="flex: 1; min-width: 0; font-size: 16px; color: #A0A0A3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Riverside · Back tees</span>
+    <a href="Scorecard.dc.html" style="height: 44px; padding: 0 8px; display: flex; align-items: center; font-size: 17px; color: #EAEAEA; text-decoration: none">Card</a>
+    <button aria-label="More" aria-expanded="false" style="width: 44px; height: 44px; border: 0; padding: 0; background: none; color: #EAEAEA; display: flex; align-items: center; justify-content: center; cursor: pointer">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.5" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="12" cy="18.5" r="1.6"></circle></svg>
+    </button>
+  </header>
+
+  
+
+  <section aria-label="Hole details" style="display: flex; align-items: flex-end; gap: 18px; margin-top: 6px; flex: none">
+    <h1 aria-label="Hole 7" style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 104px; font-weight: 400; line-height: .8; letter-spacing: -0.02em">7</h1>
+    <div style="display: flex; flex-direction: column; gap: 3px; font-size: 20px; padding-bottom: 1px">
+      <span style="color: #EAEAEA">Par 3</span><span style="color: #EAEAEA">158 m</span><span style="color: #A0A0A3">Index 17</span>
+    </div>
+  </section>
+
+  <section class="" aria-label="Card so far" style="margin-top: 26px; flex: none; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; display: flex; flex-direction: column; gap: 14px">
+    
+      <div>
+        <div style="display: grid; grid-template-columns: 50px repeat(9, minmax(0, 1fr)) 38px; height: 30px; align-items: center; border-bottom: 1px solid #BDBDC0; font-size: 16px">
+          <span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 14px; color: #A0A0A3">Hole</span>
+          
+            <button aria-label="Go to hole 1" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #A0A0A3; background: transparent">1</button>
+          
+            <button aria-label="Go to hole 2" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #A0A0A3; background: transparent">2</button>
+          
+            <button aria-label="Go to hole 3" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #A0A0A3; background: transparent">3</button>
+          
+            <button aria-label="Go to hole 4" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #A0A0A3; background: transparent">4</button>
+          
+            <button aria-label="Go to hole 5" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #A0A0A3; background: transparent">5</button>
+          
+            <button aria-label="Go to hole 6" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #A0A0A3; background: transparent">6</button>
+          
+            <button aria-label="Go to hole 7" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #EAEAEA; background: #232326">7</button>
+          
+            <button aria-label="Go to hole 8" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #A0A0A3; background: transparent">8</button>
+          
+            <button aria-label="Go to hole 9" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #A0A0A3; background: transparent">9</button>
+          
+          <span style="text-align: right; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 14px; color: #A0A0A3">Pts</span>
+        </div>
+        <div style="display: grid; grid-template-columns: 50px repeat(9, minmax(0, 1fr)) 38px; height: 26px; align-items: center; font-size: 15px; color: #A0A0A3">
+          <span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 14px">Par</span>
+          
+            <span style="text-align: center; line-height: 26px; background: transparent">4</span>
+          
+            <span style="text-align: center; line-height: 26px; background: transparent">4</span>
+          
+            <span style="text-align: center; line-height: 26px; background: transparent">3</span>
+          
+            <span style="text-align: center; line-height: 26px; background: transparent">5</span>
+          
+            <span style="text-align: center; line-height: 26px; background: transparent">4</span>
+          
+            <span style="text-align: center; line-height: 26px; background: transparent">4</span>
+          
+            <span style="text-align: center; line-height: 26px; background: #232326">3</span>
+          
+            <span style="text-align: center; line-height: 26px; background: transparent">4</span>
+          
+            <span style="text-align: center; line-height: 26px; background: transparent">5</span>
+          
+          <span style="text-align: right"></span>
+        </div>
+        
+          <button class="row" data-cur="true" aria-pressed="true" aria-label="Score Sam" style="width: 100%; display: grid; grid-template-columns: 50px repeat(9, minmax(0, 1fr)) 38px; height: 44px; align-items: center; border: 0; padding: 0; font: inherit; font-size: 19px; color: #EAEAEA; text-align: left; cursor: pointer; background: #1F1F22">
+            <span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 16px; font-weight: 600; color: #FF8C4A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 4px">Sam</span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #4DBB7F; background: transparent"><span class="mk ">4</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #E9B949; background: transparent"><span class="mk ">5</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #4DBB7F; background: transparent"><span class="mk ">3</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #4DBB7F; background: transparent"><span class="mk ">5</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #4DBB7F; background: transparent"><span class="mk ">4</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #E9B949; background: transparent"><span class="mk ">5</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #FF8C4A; background: #232326"><span class="mk ">_</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+            <span style="text-align: right; font-weight: 600">13</span>
+          </button>
+        
+          <button class="row" data-cur="false" aria-pressed="false" aria-label="Score Jo" style="width: 100%; display: grid; grid-template-columns: 50px repeat(9, minmax(0, 1fr)) 38px; height: 44px; align-items: center; border: 0; padding: 0; font: inherit; font-size: 19px; color: #EAEAEA; text-align: left; cursor: pointer; background: transparent">
+            <span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 16px; font-weight: 400; color: #EAEAEA; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 4px">Jo</span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #E9B949; background: transparent"><span class="mk ">5</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #4DBB7F; background: transparent"><span class="mk ">4</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #E9B949; background: transparent"><span class="mk ">4</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #E9B949; background: transparent"><span class="mk ">6</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #4DBB7F; background: transparent"><span class="mk ">4</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #4DBB7F; background: transparent"><span class="mk ">4</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: #232326"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+            <span style="text-align: right; font-weight: 600">15</span>
+          </button>
+        
+          <button class="row" data-cur="false" aria-pressed="false" aria-label="Score Alex" style="width: 100%; display: grid; grid-template-columns: 50px repeat(9, minmax(0, 1fr)) 38px; height: 44px; align-items: center; border: 0; padding: 0; font: inherit; font-size: 19px; color: #EAEAEA; text-align: left; cursor: pointer; background: transparent">
+            <span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 16px; font-weight: 400; color: #EAEAEA; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 4px">Alex</span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #4DBB7F; background: transparent"><span class="mk ">4</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #4DBB7F; background: transparent"><span class="mk ">4</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #4DBB7F; background: transparent"><span class="mk ">3</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #6AA8F0; background: transparent"><span class="mk ">3</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #E9B949; background: transparent"><span class="mk ">5</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #4DBB7F; background: transparent"><span class="mk ">4</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: #232326"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+            <span style="text-align: right; font-weight: 600">15</span>
+          </button>
+        
+      </div>
+    
+      <div>
+        <div style="display: grid; grid-template-columns: 50px repeat(9, minmax(0, 1fr)) 38px; height: 30px; align-items: center; border-bottom: 1px solid #BDBDC0; font-size: 16px">
+          <span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 14px; color: #A0A0A3">Hole</span>
+          
+            <button aria-label="Go to hole 10" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #A0A0A3; background: transparent">10</button>
+          
+            <button aria-label="Go to hole 11" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #A0A0A3; background: transparent">11</button>
+          
+            <button aria-label="Go to hole 12" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #A0A0A3; background: transparent">12</button>
+          
+            <button aria-label="Go to hole 13" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #A0A0A3; background: transparent">13</button>
+          
+            <button aria-label="Go to hole 14" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #A0A0A3; background: transparent">14</button>
+          
+            <button aria-label="Go to hole 15" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #A0A0A3; background: transparent">15</button>
+          
+            <button aria-label="Go to hole 16" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #A0A0A3; background: transparent">16</button>
+          
+            <button aria-label="Go to hole 17" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #A0A0A3; background: transparent">17</button>
+          
+            <button aria-label="Go to hole 18" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: #A0A0A3; background: transparent">18</button>
+          
+          <span style="text-align: right; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 14px; color: #A0A0A3">Pts</span>
+        </div>
+        <div style="display: grid; grid-template-columns: 50px repeat(9, minmax(0, 1fr)) 38px; height: 26px; align-items: center; font-size: 15px; color: #A0A0A3">
+          <span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 14px">Par</span>
+          
+            <span style="text-align: center; line-height: 26px; background: transparent">4</span>
+          
+            <span style="text-align: center; line-height: 26px; background: transparent">3</span>
+          
+            <span style="text-align: center; line-height: 26px; background: transparent">5</span>
+          
+            <span style="text-align: center; line-height: 26px; background: transparent">4</span>
+          
+            <span style="text-align: center; line-height: 26px; background: transparent">4</span>
+          
+            <span style="text-align: center; line-height: 26px; background: transparent">3</span>
+          
+            <span style="text-align: center; line-height: 26px; background: transparent">4</span>
+          
+            <span style="text-align: center; line-height: 26px; background: transparent">4</span>
+          
+            <span style="text-align: center; line-height: 26px; background: transparent">5</span>
+          
+          <span style="text-align: right"></span>
+        </div>
+        
+          <button class="row" data-cur="true" aria-pressed="true" aria-label="Score Sam" style="width: 100%; display: grid; grid-template-columns: 50px repeat(9, minmax(0, 1fr)) 38px; height: 44px; align-items: center; border: 0; padding: 0; font: inherit; font-size: 19px; color: #EAEAEA; text-align: left; cursor: pointer; background: #1F1F22">
+            <span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 16px; font-weight: 600; color: #FF8C4A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 4px">Sam</span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+            <span style="text-align: right; font-weight: 600"></span>
+          </button>
+        
+          <button class="row" data-cur="false" aria-pressed="false" aria-label="Score Jo" style="width: 100%; display: grid; grid-template-columns: 50px repeat(9, minmax(0, 1fr)) 38px; height: 44px; align-items: center; border: 0; padding: 0; font: inherit; font-size: 19px; color: #EAEAEA; text-align: left; cursor: pointer; background: transparent">
+            <span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 16px; font-weight: 400; color: #EAEAEA; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 4px">Jo</span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+            <span style="text-align: right; font-weight: 600"></span>
+          </button>
+        
+          <button class="row" data-cur="false" aria-pressed="false" aria-label="Score Alex" style="width: 100%; display: grid; grid-template-columns: 50px repeat(9, minmax(0, 1fr)) 38px; height: 44px; align-items: center; border: 0; padding: 0; font: inherit; font-size: 19px; color: #EAEAEA; text-align: left; cursor: pointer; background: transparent">
+            <span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 16px; font-weight: 400; color: #EAEAEA; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 4px">Alex</span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: #5A5A5D; background: transparent"><span class="mk ">·</span></span>
+            
+            <span style="text-align: right; font-weight: 600"></span>
+          </button>
+        
+      </div>
+    
+  </section>
+
+  <div style="flex: 1; min-height: 12px"></div>
+
+  <div class="dock">
+  <section aria-labelledby="pick-label" style="border-top: 1px solid #BDBDC0; padding-top: 12px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <span id="pick-label" style="font-size: 16px">Sam on hole 7</span>
+      <span style="font-size: 15px; color: #A0A0A3">13 pts thru 6</span>
+    </div>
+    <div role="group" aria-labelledby="pick-label" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 6px">
+      
+        <button aria-pressed="false" aria-label="2, 3 pts" style="height: 78px; border: 0; padding: 0; background: none; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px">
+          <span class="mk " style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 28px; color: #6AA8F0">2</span>
+          <span style="font-size: 12px; color: #A0A0A3">3 pts</span>
+          <span style="width: 22px; height: 2px; background: transparent"></span>
+        </button>
+      
+        <button aria-pressed="false" aria-label="3, 2 pts" style="height: 78px; border: 0; padding: 0; background: none; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px">
+          <span class="mk " style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 28px; color: #4DBB7F">3</span>
+          <span style="font-size: 12px; color: #A0A0A3">2 pts</span>
+          <span style="width: 22px; height: 2px; background: transparent"></span>
+        </button>
+      
+        <button aria-pressed="false" aria-label="4, 1 pt" style="height: 78px; border: 0; padding: 0; background: none; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px">
+          <span class="mk " style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 28px; color: #E9B949">4</span>
+          <span style="font-size: 12px; color: #A0A0A3">1 pt</span>
+          <span style="width: 22px; height: 2px; background: transparent"></span>
+        </button>
+      
+        <button aria-pressed="false" aria-label="5, 0 pts" style="height: 78px; border: 0; padding: 0; background: none; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px">
+          <span class="mk " style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 28px; color: #EF8A4C">5</span>
+          <span style="font-size: 12px; color: #A0A0A3">0 pts</span>
+          <span style="width: 22px; height: 2px; background: transparent"></span>
+        </button>
+      
+        <button aria-pressed="false" aria-label="6, 0 pts" style="height: 78px; border: 0; padding: 0; background: none; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px">
+          <span class="mk " style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 28px; color: #EC6A6E">6</span>
+          <span style="font-size: 12px; color: #A0A0A3">0 pts</span>
+          <span style="width: 22px; height: 2px; background: transparent"></span>
+        </button>
+      
+      <button aria-expanded="false" style="height: 78px; border: 0; padding: 0; background: none; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: #A0A0A3">
+        <span class="mk " style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 28px; color: #A0A0A3">…</span>
+        <span style="font-size: 12px; color: #A0A0A3">Other</span>
+        <span style="width: 22px; height: 2px; background: transparent"></span>
+      </button>
+    </div>
+    
+  </section>
+
+  <nav aria-label="Holes" style="flex: none; display: flex; justify-content: space-between; align-items: center; height: 66px; margin: 6px -10px 0; border-top: 1px solid #3A3A3D">
+    <button style="height: 60px; padding: 0 10px; border: 0; background: none; font: inherit; font-size: 22px; color: #A0A0A3; cursor: pointer; display: flex; align-items: center; gap: 6px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Hole 6
+    </button>
+    
+    
+      <button style="height: 60px; padding: 0 10px; border: 0; background: none; font: inherit; font-size: 22px; font-weight: 500; color: #FF8C4A; cursor: pointer; display: flex; align-items: center; gap: 6px">
+        Hole 8<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+      </button>
+    
+  </nav>
+  </div>
+</div>
+
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+// A picture of the real app with made-up data, made by scripts/boards.mjs. Change the app, not this file.
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

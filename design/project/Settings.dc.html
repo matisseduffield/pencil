@@ -292,11 +292,27 @@ input { font: inherit; border-radius: 0; }
     </section>
   
 
-  <div style="flex: 1"></div>
+  <section aria-label="Your rounds" style="margin-top: 20px">
+    <div style="height: 26px; padding-bottom: 6px; display: flex; align-items: end; border-bottom: 1px solid #BDBDC0">
+      <span style="font-size: 15px; color: #A0A0A3">Your rounds</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; height: 48px">
+      <span style="flex: 1; font-size: 17px">Backup</span>
+      <span style="display: flex; gap: 10px; margin-right: -6px">
+        <button style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #FF8C4A; cursor: pointer">Save</button>
+        <label style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #FF8C4A; cursor: pointer; display: flex; align-items: center">Restore<input type="file" accept="application/json,.json" style="position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none"></label>
+      </span>
+    </div>
+    
+    <div style="display: flex; align-items: center; gap: 10px; height: 48px">
+      <span style="flex: 1; font-size: 17px">Spreadsheet</span>
+      <button style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #FF8C4A; cursor: pointer; margin-right: -6px">Export</button>
+    </div>
+  </section>
+
+  <div style="flex: 1; min-height: 12px"></div>
 
   <nav aria-label="More" style="display: flex; justify-content: center; align-items: center; font-size: 15px">
-    <button style="height: 44px; border: 0; padding: 0 14px; background: none; font: inherit; color: #A0A0A3; cursor: pointer">Export</button>
-    <span aria-hidden="true" style="width: 1px; height: 14px; background: #3A3A3D"></span>
     <button style="height: 44px; border: 0; padding: 0 14px; background: none; font: inherit; color: #A0A0A3; cursor: pointer">Erase</button>
     <span aria-hidden="true" style="width: 1px; height: 14px; background: #3A3A3D"></span>
     <a href="About.dc.html" style="height: 44px; padding: 0 14px; display: flex; align-items: center; color: #A0A0A3; text-decoration: none">About</a>

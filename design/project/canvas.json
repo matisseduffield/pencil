@@ -98,8 +98,16 @@
       "title": "New round",
       "is_interactive": true
     },
-    "Main.dc.html": {
+    "NewRoundStableford.dc.html": {
       "x": 940,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "New round, Stableford",
+      "is_interactive": true
+    },
+    "Main.dc.html": {
+      "x": 1410,
       "y": 1300,
       "w": 390,
       "h": 844,
@@ -107,15 +115,23 @@
       "is_interactive": true
     },
     "MainClassic.dc.html": {
-      "x": 1410,
+      "x": 1880,
       "y": 1300,
       "w": 390,
       "h": 844,
       "title": "Hole entry, classic style",
       "is_interactive": true
     },
+    "MainStableford.dc.html": {
+      "x": 2350,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "Hole entry, Stableford",
+      "is_interactive": true
+    },
     "EndRound.dc.html": {
-      "x": 1880,
+      "x": 2820,
       "y": 1300,
       "w": 390,
       "h": 844,
@@ -123,7 +139,7 @@
       "is_interactive": true
     },
     "Scorecard.dc.html": {
-      "x": 2350,
+      "x": 3290,
       "y": 1300,
       "w": 390,
       "h": 844,
@@ -131,15 +147,23 @@
       "is_interactive": true
     },
     "ScorecardClassic.dc.html": {
-      "x": 2820,
+      "x": 3760,
       "y": 1300,
       "w": 390,
       "h": 844,
       "title": "Scorecard, classic style",
       "is_interactive": true
     },
+    "ScorecardStableford.dc.html": {
+      "x": 4230,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "Scorecard, Stableford",
+      "is_interactive": true
+    },
     "Summary.dc.html": {
-      "x": 3290,
+      "x": 4700,
       "y": 1300,
       "w": 390,
       "h": 844,
@@ -147,7 +171,7 @@
       "is_interactive": true
     },
     "Share.dc.html": {
-      "x": 3760,
+      "x": 5170,
       "y": 1300,
       "w": 390,
       "h": 844,
@@ -155,7 +179,7 @@
       "is_interactive": true
     },
     "ShareGroup.dc.html": {
-      "x": 4230,
+      "x": 5640,
       "y": 1300,
       "w": 390,
       "h": 844,
@@ -192,6 +216,14 @@
       "w": 390,
       "h": 844,
       "title": "Type the card for a course that has none",
+      "is_interactive": true
+    },
+    "EditCard.dc.html": {
+      "x": 1880,
+      "y": 2600,
+      "w": 390,
+      "h": 844,
+      "title": "Correct a card (Course, Edit the card)",
       "is_interactive": true
     },
     "Welcome.dc.html": {
@@ -270,11 +302,14 @@
     "WhatsNew.dc.html",
     "ChooseCourse.dc.html",
     "NewRound.dc.html",
+    "NewRoundStableford.dc.html",
     "Main.dc.html",
     "MainClassic.dc.html",
+    "MainStableford.dc.html",
     "EndRound.dc.html",
     "Scorecard.dc.html",
     "ScorecardClassic.dc.html",
+    "ScorecardStableford.dc.html",
     "Summary.dc.html",
     "Share.dc.html",
     "ShareGroup.dc.html",
@@ -282,6 +317,7 @@
     "ScanReview.dc.html",
     "EnterPars.dc.html",
     "AddCard.dc.html",
+    "EditCard.dc.html",
     "Welcome.dc.html",
     "WelcomeName.dc.html",
     "WelcomeHandicap.dc.html",
@@ -304,7 +340,7 @@
       "y": 1000,
       "text": "Playing a round: tap + in the footer",
       "kind": "title1",
-      "maxW": 4620
+      "maxW": 6030
     },
     "howto": {
       "x": 4230,
@@ -319,7 +355,7 @@
       "y": 2300,
       "text": "Adding a course",
       "kind": "title1",
-      "maxW": 1800
+      "maxW": 2270
     },
     "data": {
       "x": 1880,
