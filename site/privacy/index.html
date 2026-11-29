@@ -12,7 +12,7 @@
 <main class="wrap doc">
 <a class="home" href="/"><img src="/icon.svg" alt="" width="32" height="32">Pencil</a>
 <h1>Pencil privacy policy</h1>
-<p class="date">Effective 29 November 2026</p>
+<p class="date">Effective 29 November 2026. Last updated 30 November 2026.</p>
 <ul class="contents">
 <li><a href="#the-short-version">The short version</a></li>
 <li><a href="#who-we-are">Who we are</a></li>
@@ -55,6 +55,7 @@
 <li>So that one phone can't flood the library or the card reader, our server counts the courses and cards sent in, and the cards scanned, from each internet connection each day. To do that it keeps a short scrambled code made from your IP address, for about two days. It doesn't store the address itself.</li>
 <li>A picture of a scorecard, or a spreadsheet file of your rounds, is made on your phone and goes only where you choose to send it.</li>
 <li>Our server runs on Cloudflare, which may handle data outside Australia. Anthropic is in the United States.</li>
+<li>The Android app you download from GitHub checks GitHub for new versions of itself. Those requests carry nothing about you or your rounds, but GitHub sees your IP address, and may handle it outside Australia. A copy of Pencil from an app store doesn't do this.</li>
 <li>We don't sell anyone's data, use it for advertising or use it to profile anyone.</li>
 <li>To delete everything Pencil keeps on your phone, open Settings and tap Erase, then tap again to confirm. For everything else, see <a href="#how-to-delete-your-data">How to delete your data</a>.</li>
 </ul>
@@ -68,6 +69,7 @@
 <p>This policy covers:</p>
 <ul>
 <li><strong>The iPhone app and the Android app.</strong> Both have the same screens and behave the same way. The screens come with the app. They aren't fetched from a website each time you open it.</li>
+<li><strong>The Android app from GitHub.</strong> The Android app is to be offered as a download from our releases page on GitHub, github.com/matisseduffield/pencil-releases, for phones with Android 8.1 or later. As this is written, no version has been published there yet. That copy checks GitHub for newer versions of itself, and installs one only when you say so. See GitHub under &quot;Who else handles your data&quot;. The kind of Pencil built for app stores has no updater of its own: updates to it are left to the store.</li>
 <li><strong>Our server at icant.golf.</strong> It holds the shared course library and reads scorecard photos. The apps talk to it only for the things listed under &quot;When Pencil contacts our server&quot;.</li>
 <li><strong>The website at icant.golf.</strong> It has a home page, this policy and the terms of use. It doesn't run the app. See &quot;The website&quot;.</li>
 </ul>
@@ -222,6 +224,7 @@
 </ul>
 <p>Everything else happens on the phone with no connection: starting a round, scoring, finishing, correcting or deleting a round, your handicap, your statistics, changing settings, drawing the picture of a card, making the export file and erasing everything.</p>
 <p>Pencil has no code that works in the background, and no timers that contact the server on their own. It contacts our server only in the cases above, while you're using the app.</p>
+<p>The Android app from GitHub also contacts GitHub, not our server, to check for a new version of itself. See GitHub under &quot;Who else handles your data&quot;.</p>
 <p>The app's screens, scripts and fonts come with the app. Its screens load nothing from any other website: no outside scripts, fonts, images, maps or trackers. Pencil never contacts OpenStreetMap. The course data that came from there reaches your phone from our server.</p>
 <h2 id="location">Location</h2>
 <p>Pencil can use your location for one thing: putting courses near you first, and showing how far away they are. It's optional. Search by name works without it.</p>
@@ -299,6 +302,13 @@
 <p><strong>Anthropic, PBC</strong> reads scorecard photos. It receives the photo and our instructions from our server, and nothing else from us. It isn't involved in anything else Pencil does: if you never scan a card, nothing of yours reaches it. See <a href="https://www.anthropic.com/legal/privacy">Anthropic's privacy policy</a> and <a href="https://www.anthropic.com/legal/commercial-terms">Anthropic's commercial terms</a>.</p>
 <p><strong>OpenStreetMap</strong> is where the course library's starting data comes from. It's a source of data, not a service Pencil talks to. We fetch golf course data on our own computer, from public servers that carry OpenStreetMap's data, and build the library from it. Pencil on your phone never contacts OpenStreetMap, our server doesn't either, and nothing about you is sent to it. The app shows &quot;Course data © OpenStreetMap contributors&quot; at the foot of the Choose a course screen, the Courses tab and the About page. That line is a link to OpenStreetMap's copyright page, which opens only if you tap it. See <a href="https://www.openstreetmap.org/copyright">OpenStreetMap's copyright page</a> and the <a href="https://osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap Foundation's privacy policy</a>.</p>
 <p><strong>Zoho</strong> (zoho.com.au) hosts our email. If you email us, your message and email address are stored with Zoho. See <a href="https://www.zoho.com/privacy.html">Zoho's privacy policy</a>.</p>
+<p><strong>GitHub, Inc.</strong> is where we publish the Android app's file and a small file that names its newest version, in a public repository, pencil-releases. Of everything in Pencil, only the Android app from GitHub contacts it. The kind of Pencil built for app stores has no code that does, and neither does our server.</p>
+<ul>
+<li><strong>Getting the app.</strong> The releases page is on github.com, so opening it is a visit to GitHub. No version has been published there yet. When one is, the page's download link will send your browser to the app's file, which is also on GitHub (raw.githubusercontent.com).</li>
+<li><strong>Checking for updates.</strong> The app asks GitHub for a small file, latest.json, that names the newest version. It asks api.github.com, and raw.githubusercontent.com if that fails. It does this each time the app starts, and when you come back to it if 6 hours have passed since its last check. It doesn't check in the background.</li>
+<li><strong>Updating.</strong> If there's a newer version, the app says so and shows what's new. The new version isn't downloaded unless you tap Update. Then the app downloads it from the address latest.json gives, which is on GitHub (raw.githubusercontent.com), and checks it against the checksum published in latest.json. If the two don't match, the app deletes the file and installs nothing. If they do, it asks Android to install it, and Android shows its own confirmation. If you tap Later, the app doesn't offer that version again until the next time it starts.</li>
+</ul>
+<p>None of these requests says anything about you or your golf: no name, no round, no score, no course, no position and no id of any kind. GitHub does receive what any internet request carries, which is your IP address and standard request headers. From the Android app those can include your phone's model and Android version. Nothing from your phone is ever published on GitHub. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
 <p><strong>Your phone's maker and its app store.</strong> Apple makes the iPhone and Google makes Android. The company that makes your phone, and the store you got Pencil from, may collect their own information about downloads, use and crashes under their own terms. We don't control that and can't see it. See <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a> and <a href="https://policies.google.com/privacy">Google's privacy policy</a>.</p>
 <p><strong>Apps you share to.</strong> When you share a picture or an export, it goes to the app you pick, which handles it under its own terms.</p>
 <p><strong>Links that leave the app.</strong> The Privacy and Terms links on the first welcome screen and on the About page open those pages at icant.golf. The OpenStreetMap credit opens OpenStreetMap's copyright page. Feedback opens your mail app.</p>
@@ -308,6 +318,7 @@
 <p>We're in Australia, but Cloudflare runs data centres around the world. Your requests are handled by a Cloudflare data centre, usually one near you, and our database is stored in a location Cloudflare chooses. That may be outside Australia. Cloudflare is a United States company. So your search text, your rounded position, courses you add, request counts and your IP address may be handled or stored outside Australia, including in the United States.</p>
 <p>The course library is published as open data, so anyone, anywhere in the world, can download it. That includes a card or course you've added once it's in the library. It holds course details only.</p>
 <p>Anthropic is a United States company. A scorecard photo you scan is sent to it and may be handled and stored in the United States or in other countries where it or its providers operate.</p>
+<p>GitHub is a United States company. It receives nothing about your golf. If you download or use the Android app from GitHub, it receives your IP address and standard request headers, and may handle them outside Australia.</p>
 <p>Our email goes to Zoho's Australian service. Zoho is an international group, and its policy explains where it may handle data. Apple and Google are United States companies, and what they handle for your phone and its app store may be stored or handled outside Australia.</p>
 <p>Your rounds, scores and names don't go overseas through us, because they don't leave your phone through us at all.</p>
 <h2 id="what-pencil-uses-on-your-phone">What Pencil uses on your phone</h2>
@@ -316,7 +327,8 @@
 <li><strong>The camera or a photo.</strong> Only for scanning a scorecard. Pencil asks your phone for the camera the first time you tap the shutter on the scan screen. Once allowed, the camera is on only while the scan screen is open and in front of you, to show the card in the frame and to take the picture when you tap. Pencil has no code that uses the camera on any other screen, none that records video or sound, and none that looks through your photos: the photo chooser hands over the one photo you pick. You can take the permission away in your phone's settings; scanning then falls back to your phone's own camera or photo chooser. See &quot;Scanning a scorecard&quot;.</li>
 <li><strong>The share sheet.</strong> When you share a picture, an export or the line about Pencil, your phone shows its own share sheet and you pick where it goes.</li>
 <li><strong>Keeping the screen on.</strong> While the hole-by-hole scoring screen is open, Pencil asks your phone not to dim or lock the screen, so you aren't unlocking it on every tee. It stops asking when you leave that screen. You can turn this off under Settings, While playing, Screen, by choosing Auto-lock.</li>
-<li><strong>An internet connection.</strong> To reach the course library and the card reader. Scoring works without one.</li>
+<li><strong>An internet connection.</strong> To reach the course library and the card reader, and, in the Android app from GitHub, to check for updates. Scoring works without one.</li>
+<li><strong>Installing an update</strong> (the Android app from GitHub only). So it can install a new version you've chosen. Android normally asks you to allow this the first time, and shows its own confirmation for each update.</li>
 <li><strong>Your mail app and your browser.</strong> Feedback opens a new email. The Privacy and Terms links open web pages.</li>
 </ul>
 <p>Pencil has no code that uses your contacts, microphone, calendar, phone calls or messages.</p>
@@ -328,6 +340,7 @@
 <p>What we do:</p>
 <ul>
 <li>Pencil talks to our server over HTTPS, so data is encrypted on its way between your phone and Cloudflare. Our server's requests to Anthropic also travel over HTTPS.</li>
+<li>The Android app from GitHub checks for updates and downloads them over HTTPS. An update is checked against a published checksum before it's installed, and Android itself is built to refuse an update that isn't signed with the same key as the app you have.</li>
 <li>There are no accounts and no passwords, so there are none to steal.</li>
 <li>Your rounds, scores and names stay on your phone. A break-in at our server couldn't reach them, because they aren't there.</li>
 <li>Our server checks everything it receives. A course must have a name of at least 2 characters and 9 or 18 pars between 3 and 6. Names are cut to 60 characters, and out-of-range numbers are dropped. A course submission over 20,000 characters is refused. A photo must be a JPEG, PNG or WebP of no more than 3 megabytes.</li>
@@ -362,7 +375,8 @@
 <li><strong>Courses in the library:</strong> kept until we remove them. That includes courses waiting for approval and courses we've turned down. Nothing in the library expires by itself. Copies that other people have downloaded from the open library are theirs, and we can't remove those.</li>
 <li><strong>Our database's recovery history:</strong> Cloudflare keeps a rolling history of our database for up to 30 days, so it can be restored after a mistake or fault. Anything deleted or changed, including a request count, can remain there until it ages out. We would only use it to recover from a fault.</li>
 <li><strong>Emails:</strong> as long as we need them to deal with what you asked and keep a record of it.</li>
-<li><strong>Connection details:</strong> our server keeps none, apart from the stub in a request count. Cloudflare keeps its own under its own policy.</li>
+<li><strong>A downloaded update</strong> (the Android app from GitHub only): kept in the app's own temporary storage and deleted the next time the app starts, or sooner if another update is downloaded.</li>
+<li><strong>Connection details:</strong> our server keeps none, apart from the stub in a request count. Cloudflare keeps its own under its own policy, and so does GitHub for the Android app's downloads and update checks.</li>
 </ul>
 <h2 id="how-to-delete-your-data">How to delete your data</h2>
 <p>Almost everything is on your phone, so most deleting is done there.</p>
@@ -377,6 +391,7 @@
 <p><strong>A course or card you sent to the library.</strong> Email support@teloone.au with the course's name and what you'd like done. We'll correct it or remove it by hand, and reply to say what we've done. We don't record who sent a course or a card, so we can't look up &quot;yours&quot;: we find them by the course's name. Removing something from the library doesn't remove it from phones that already have a copy, including yours, or from copies of the open library that other people have already downloaded.</p>
 <p><strong>A request count.</strong> There's nothing you need to do. It's deleted on its own about two days after it was made. It isn't linked to a name, so we can't find yours by asking who you are. If you want it gone sooner, email us the IP address you were using and the date, and we can work out the stub and delete the row.</p>
 <p><strong>A scorecard photo.</strong> We have no copy to delete. Our server passes the photo on and drops it. On your phone, the copy Pencil holds while you check the card is let go when you save, scan again, use Erase or close Pencil. If your phone kept the photo you took in its own photo library, delete it there. Anything Anthropic holds is handled under <a href="https://www.anthropic.com/legal/privacy">its privacy policy</a>, which explains how to contact it.</p>
+<p><strong>A downloaded update</strong> (the Android app from GitHub only). There's nothing you need to do. The app deletes the file the next time it starts, and we never have a copy. Anything GitHub keeps about the download or the update check is handled under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">its privacy statement</a>.</p>
 <p><strong>Pictures and exports you've shared.</strong> These are outside Pencil. Delete them in the app you sent them to, or ask the people you sent them to.</p>
 <p><strong>Emails.</strong> Email support@teloone.au and ask us to delete your messages.</p>
 <p><strong>If your name is in someone else's Pencil.</strong> Another player may have typed your name into their phone to keep your score. That stays on their phone and never reaches us, so we can't see or remove it. Ask them to delete the round. That also takes your name off their remembered names, unless you're in another of their rounds.</p>
@@ -396,7 +411,7 @@
 <p>If the GDPR or UK GDPR applies to you, here's the legal basis for what we do:</p>
 <ul>
 <li><strong>Providing the service you asked for:</strong> answering course searches, including with your position when you've allowed it, adding a course or card you send to the open course library, and reading a scorecard you scan.</li>
-<li><strong>Legitimate interests:</strong> keeping Pencil running and secure, including counting requests to stop abuse, checking courses before they're shown to others, and dealing with requests and emails.</li>
+<li><strong>Legitimate interests:</strong> keeping Pencil running and secure, including counting requests to stop abuse, offering updates to the Android app from GitHub, checking courses before they're shown to others, and dealing with requests and emails.</li>
 </ul>
 <p>Your phone asks for your permission before Pencil can read your location or use the camera, and you can withdraw either at any time in your phone's settings.</p>
 <p>You have the right to access, correct and erase your personal information, to restrict or object to how we use it, and to receive it in a portable form. Your rounds are already in your hands: Export in Settings gives you all your finished rounds as a spreadsheet file, and Erase in Settings deletes everything Pencil keeps on your phone. For anything we hold, email support@teloone.au. You can also complain to your local data protection authority, which in the UK is the Information Commissioner's Office.</p>
