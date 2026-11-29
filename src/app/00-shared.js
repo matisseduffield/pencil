@@ -138,6 +138,8 @@
     here: function () { return here; },
     list: function () { return lib.list; },
     busy: function () { return lib.busy; },
+    failed: function () { return lib.failed && !lib.busy; },
+    again: function () { lib.failed = false; P.render(); P.lib.fetch(lib.q); },
     // Ask the server for courses: near the phone if it knows where it is, matching `q` if given.
     // The position is rounded to two decimal places (about a kilometre) before it leaves the phone.
     fetch: function (q) {

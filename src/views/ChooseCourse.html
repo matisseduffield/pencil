@@ -44,6 +44,9 @@
         </a>
       </li>
     </sc-for>
+    <sc-if value="{{unreached}}">
+    <li style="padding: 14px 0; border-bottom: 1px solid #2A2A2D; font-size: 15px; color: #A0A0A3">Can&#8217;t reach the course library. <button onClick="{{again}}" style="border: 0; padding: 10px 0; background: none; font: inherit; color: {{accent}}; cursor: pointer">Try again</button></li>
+    </sc-if>
     <li>
       <a href="{{addHref}}" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; height: 72px; border-bottom: 1px solid #2A2A2D; text-decoration: none">
         <span style="font-size: 17px; color: {{accent}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{addLabel}}</span>

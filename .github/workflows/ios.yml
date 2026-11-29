@@ -1,5 +1,5 @@
 # Builds the iPhone app for the simulator on a GitHub Mac, opens it and keeps
-# screenshots. Run by hand: Mac minutes are scarce on a private repo.
+# screenshots. Run by hand: Mac minutes are free only while this repo is public.
 name: iOS
 on:
   workflow_dispatch:

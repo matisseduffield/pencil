@@ -67,5 +67,8 @@
     </sc-for>
   </section>
   </sc-if>
+  <sc-if value="{{unreached}}">
+  <p style="margin: 26px 0 0; font-size: 15px; color: #A0A0A3">Can&#8217;t reach the course library. <button onClick="{{again}}" style="border: 0; padding: 10px 0; background: none; font: inherit; color: {{accent}}; cursor: pointer">Try again</button></p>
+  </sc-if>
   <p style="margin: 22px 0 0; flex: none; text-align: center; font-size: 12px"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color: #6E6E72; text-decoration: none">Course data &#169; OpenStreetMap contributors</a></p>
 </div>

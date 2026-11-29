@@ -62,6 +62,7 @@
         locate: function () { P.lib.locate(false); },
         addHref: '#/scan' + (q.trim() ? '/named/' + encodeURIComponent(q.trim()) : ''),
         addLabel: q.trim() ? 'Add “' + q.trim() + '”' : 'Add a course',
+        unreached: !S.courseRows(st, q).length && P.lib.failed(), again: P.lib.again,
         courses: S.courseRows(st, q).slice(0, 40).map(function (row) {
           var c = row.c, p = row.played, best = p && p.best != null;
           return {

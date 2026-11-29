@@ -147,6 +147,7 @@
         title: 'Courses', q: q, setQ: S.search(ctx), locate: function () { P.lib.locate(false); },
         hasPlayed: played.length > 0, played: played.map(row),
         hasNearby: rest.length > 0, nearby: rest.map(row),
+        unreached: !rows.length && P.lib.failed(), again: P.lib.again,
         nearTitle: located ? 'Nearby' : (q.trim() ? 'Found' : 'Courses'), nearRight: located ? 'Away' : ''
       };
     }

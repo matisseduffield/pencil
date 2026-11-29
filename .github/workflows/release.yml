@@ -2,8 +2,8 @@ name: Build & Release APK
 
 # Pushing a v* tag builds a signed APK, attaches it to a release here, and
 # publishes it with latest.json to the public pencil-releases repo, which is
-# where installed apps look for updates (this repo is private, so phones
-# can't read its releases).
+# where installed apps look for updates (kept apart from this repo, so the
+# source can be made private again without phones losing their updates).
 on:
   push:
     tags: ["v*"]

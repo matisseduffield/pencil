@@ -121,7 +121,8 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
   `~/android-toolchain/` as `pencil-release.keystore.backup` and `pencil-keystore.properties.backup`. Lose both
   and no installed copy of Pencil can ever be updated. Certificate SHA-256:
   `87:F3:EC:A2:CE:46:03:8B:84:4A:53:8E:F7:D7:C6:57:47:00:11:F7:66:10:7F:F4:E1:F3:3D:FE:2A:A6:0B:73`.
-- Repos since 29 November 2026: `matisseduffield/pencil` (private, this folder) and
+- Repos since 29 November 2026: `matisseduffield/pencil` (this folder; public since 30 November 2026 so Mac builds
+  are free, after a scan of every commit for secrets; never commit a key, password file or build) and
   `matisseduffield/pencil-releases` (public, a placeholder until the first release). The Check workflow passes.
 - The release workflow's five secrets are set, and `pencil-releases` has a write deploy key named "pencil release
   workflow" (its private half lives only in the `RELEASES_DEPLOY_KEY` secret). A run by hand on 30 November 2026

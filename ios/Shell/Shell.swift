@@ -120,6 +120,9 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         #endif
         view.addSubview(web)
         web.load(URLRequest(url: url(config.start)))
+        #if DEBUG
+        probe()
+        #endif
 
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(resigned), name: UIApplication.willResignActiveNotification, object: nil)
@@ -129,6 +132,43 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     // Location or the camera may have been switched in Settings while the app was away.
     @objc private func active() { sendInfo() }
     @objc private func resigned() { keepStorage() }
+
+    #if DEBUG
+    // For checks in the simulator, which has no way to look inside the page: `-probe` writes what the page
+    // is and what it and the app can reach to Documents/probe.txt. Not in a release build.
+    private var probed: [String] = []
+
+    private func probe() {
+        guard ProcessInfo.processInfo.arguments.contains("-probe") else { return }
+        let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("probe.txt")
+        let address = "https://icant.golf/api/courses?limit=1"
+        let note: (String) -> Void = { [weak self] line in
+            guard let self else { return }
+            self.probed.append(line)
+            try? self.probed.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
+        }
+        note("started")
+        let script = """
+        const out = { href: location.href, secure: window.isSecureContext, camera: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+          bridge: typeof window.\(config.bridge), saved: Object.keys(localStorage), text: document.body.innerText.replace(/\\s+/g, ' ').slice(0, 200) };
+        try { const r = await fetch('\(address)'); out.fetch = r.status + ' ' + (await r.text()).slice(0, 100); } catch (e) { out.fetch = 'failed: ' + e; }
+        return JSON.stringify(out);
+        """
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            self?.web.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { result in
+                switch result {
+                case .success(let value): note("page: \(value)")
+                case .failure(let error): note("page failed: \(error)")
+                }
+            }
+            URLSession.shared.dataTask(with: URL(string: address)!) { data, response, error in
+                let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                let body = String(data: data ?? Data(), encoding: .utf8)?.prefix(100) ?? ""
+                DispatchQueue.main.async { note("app: \(status) \(error?.localizedDescription ?? "") \(body)") }
+            }.resume()
+        }
+    }
+    #endif
 
     // MARK: Messages
 
