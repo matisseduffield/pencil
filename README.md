@@ -121,8 +121,10 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
   `~/android-toolchain/` as `pencil-release.keystore.backup` and `pencil-keystore.properties.backup`. Lose both
   and no installed copy of Pencil can ever be updated. Certificate SHA-256:
   `87:F3:EC:A2:CE:46:03:8B:84:4A:53:8E:F7:D7:C6:57:47:00:11:F7:66:10:7F:F4:E1:F3:3D:FE:2A:A6:0B:73`.
-- Not done yet: the `pencil` and `pencil-releases` repos, a run on a real phone. The emulator does not run on
-  this computer.
+- Repos since 29 November 2026: `matisseduffield/pencil` (private, this folder) and
+  `matisseduffield/pencil-releases` (public, a placeholder until the first release). The Check workflow passes.
+- Not done yet: the release workflow's secrets and the deploy key for `pencil-releases`, a first `v*` tag, a run
+  on a real phone. The emulator does not run on this computer.
 
 ## The website
 
