@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
 
         // A card picture is a few hundred kilobytes and an export smaller still.
         const val MAX_SHARED_CHARS = 12 * 1024 * 1024
-        val SHARED_TYPES = mapOf("image/png" to "png", "text/csv" to "csv")
+        val SHARED_TYPES = mapOf("image/png" to "png", "text/csv" to "csv", "application/json" to "json")
 
         // A scorecard photo taken in the camera app waits in the app's cache only as long as the
         // screen needs to read it.
@@ -91,6 +91,10 @@ class MainActivity : ComponentActivity() {
         web.postDelayed(clearPhotos, PHOTO_KEPT_MS)
     }
     private val pickPhoto = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        answerChooser(uri)
+    }
+    // Settings, Restore: the phone's own file picker, for a backup file saved earlier.
+    private val pickFile = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         answerChooser(uri)
     }
     // The scan screen's own viewfinder: the page asks for the camera, and the phone asks the player once.
@@ -195,7 +199,11 @@ class MainActivity : ComponentActivity() {
                     chosen = callback
                     try {
                         // (An app that declares the camera permission may only open the camera app once it is allowed.)
-                        if (params.isCaptureEnabled && hasCameraApp() && cameraAllowed()) {
+                        if (params.acceptTypes.any { it.contains("json") }) {
+                            // File managers disagree about what kind of file a backup is, so any file may be chosen;
+                            // the screens only accept one that reads as a Pencil backup.
+                            pickFile.launch("*/*")
+                        } else if (params.isCaptureEnabled && hasCameraApp() && cameraAllowed()) {
                             val dir = File(cacheDir, "camera").apply { mkdirs() }
                             dir.listFiles()?.forEach { it.delete() }
                             val file = File(dir, "card-${System.currentTimeMillis()}.jpg")
@@ -369,8 +377,8 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * A card picture or the export, written to the app's cache and handed to the share sheet.
-     * Only those two kinds of file, and only one is kept at a time.
+     * A card picture, the spreadsheet export or a backup, written to the app's cache and handed to
+     * the share sheet. Only those three kinds of file, and only one is kept at a time.
      */
     private fun shareFile(name: String, mime: String, data: String) {
         val ext = SHARED_TYPES[mime] ?: return

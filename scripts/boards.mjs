@@ -72,10 +72,10 @@ class Component extends DCLogic {
 const ROWS = [
   [0, 'flow', 'The app: footer tabs', [['Home', 'Home, playing a round'], ['HomeIdle', 'Home, between rounds'], ['Rounds', 'Rounds'], ['Handicap', 'Handicap'], ['Courses', 'Courses'],
     ['CourseDetail', 'Course'], ['Settings', 'Settings (sliders on Home)'], ['About', 'About (Settings, About)'], ['WhatsNew', 'What’s new (from About)']]],
-  [1300, 'round', 'Playing a round: tap + in the footer', [['ChooseCourse', 'Choose course (after +)'], ['NewRound', 'New round'], ['Main', 'Hole entry'], ['MainClassic', 'Hole entry, classic style'],
-    ['EndRound', 'End round (hole menu)'], ['Scorecard', 'Scorecard'], ['ScorecardClassic', 'Scorecard, classic style'], ['Summary', 'Round summary'],
+  [1300, 'round', 'Playing a round: tap + in the footer', [['ChooseCourse', 'Choose course (after +)'], ['NewRound', 'New round'], ['NewRoundStableford', 'New round, Stableford'], ['Main', 'Hole entry'], ['MainClassic', 'Hole entry, classic style'], ['MainStableford', 'Hole entry, Stableford'],
+    ['EndRound', 'End round (hole menu)'], ['Scorecard', 'Scorecard'], ['ScorecardClassic', 'Scorecard, classic style'], ['ScorecardStableford', 'Scorecard, Stableford'], ['Summary', 'Round summary'],
     ['Share', 'Share: my card'], ['ShareGroup', 'Share: everyone']]],
-  [2600, 'adding', 'Adding a course', [['AddCourse', 'Add a course: scan the card (Courses, Add)'], ['ScanReview', 'Check the scanned card'], ['EnterPars', 'Add a course: type it in'], ['AddCard', 'Type the card for a course that has none']]],
+  [2600, 'adding', 'Adding a course', [['AddCourse', 'Add a course: scan the card (Courses, Add)'], ['ScanReview', 'Check the scanned card'], ['EnterPars', 'Add a course: type it in'], ['AddCard', 'Type the card for a course that has none'], ['EditCard', 'Correct a card (Course, Edit the card)']]],
   [5500, 'extras', 'First launch', [['Welcome', 'Welcome'], ['WelcomeName', 'Welcome: your name'], ['WelcomeHandicap', 'Welcome: your handicap'], ['WelcomePlace', 'Welcome: courses near you'], ['WelcomeDone', 'Welcome: done'],
     ['HomeEmpty', 'Home, before any rounds'], ['HandicapEmpty', 'Handicap, before 3 rounds']]],
 ];

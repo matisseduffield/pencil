@@ -112,6 +112,14 @@
     P.app.send({ type: 'hello' });
   }
 
+  // "Rating 71.4 · Slope 128", or as much of it as the card gave.
+  S.rated = function (tee) {
+    var bits = [];
+    if (tee && tee.rating) bits.push('Rating ' + tee.rating.toFixed(1));
+    if (tee && tee.slope) bits.push('Slope ' + tee.slope);
+    return bits.join(' \u00b7 ');
+  };
+
   // ---- the shared course library ----
   // Courses the phone has seen are kept in state.courses so they work with no signal.
   // The app's own pages are bundled in the app, so the server is always named in full.

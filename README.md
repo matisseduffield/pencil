@@ -36,6 +36,15 @@ published to the artifact (`design/project/*.dc.html` and `canvas.json`).
   the short-record table from 3 rounds). It is a guide for a group, not an official handicap. A course with no
   rating or slope counts as rated at its par with slope 113. Only finished 18-hole rounds count.
 - A round keeps its own copy of the course's pars and tee, so editing a course later never changes old cards.
+- Any course's card can be corrected on the phone (its page, Edit the card): every tee is kept, and each tee
+  takes a rating and slope. The phone uses its own copy from then on (`mine`), and the change is sent to the
+  server as a correction (`fix`), which nobody else sees until it is accepted (see "Looking after the library").
+- A round is scored in strokes or in Stableford points (`round.fmt`, each player's `hcp` for the day, a whole
+  number; `L.shotsFor`, `L.points`, `L.stableford`). Strokes are always what is stored: points are worked out
+  from them. "Pick up" records the score that earns nothing, which is also the net double bogey the handicap
+  caps at. Friends' last handicaps are remembered in `state.hcps`. The handicap index only ever uses strokes.
+- Settings has a backup: Save shares one file holding everything in `pencil.v1`, Restore reads one back
+  (`P.read` tidies it exactly as a normal load does) and replaces everything after a second tap.
 - Typed-in courses are sent to the library but should only be shown to other people once approved, so nobody
   can publish a rude name. That rule belongs to the server.
 - Scanning a card is built end to end (`src/app/40-scan.js`): `#/scan` takes or chooses a photo with a plain file
@@ -64,6 +73,9 @@ The screens are web code in `web/`. The app around them (Android now, iPhone nex
   picture in one tap (`startCam`, `snap` in `src/app/40-scan.js`). Android: the `CAMERA` permission and
   `onPermissionRequest`, video only. iPhone: the camera usage text in Info.plist, and letting WKWebView's own
   capture prompt through. The first tap of the shutter asks; after that the camera comes on with the screen.
+- **A file picker for Restore**: `<input type="file" accept="application/json,.json">` in Settings. Android:
+  `onShowFileChooser` opens the phone's file picker for it (any file may be chosen; the screens refuse what is
+  not a backup). WKWebView does this itself.
 - **File inputs**, as the way without a camera: `<input type="file" accept="image/*">`, one with
   `capture="environment"`. Android: `onShowFileChooser` opens the photo picker, or the camera app when the
   camera is allowed. WKWebView does this itself.
@@ -72,7 +84,7 @@ The screens are web code in `web/`. The app around them (Android now, iPhone nex
 - **`window.pencilApp`**, a message port (`postMessage(text)` out, `onmessage` in, JSON both ways). Without it the
   screens fall back to what a browser can do. `src/app/00-shared.js` wraps it as `P.app`.
   - page to app: `{type:'hello'}`, `{type:'share', text}`, `{type:'shareFile', name, mime, data}` (base64; a PNG
-    card picture or the CSV export), `{type:'awake', on}` while the hole screen is open, `{type:'haptic'}` on a
+    card picture, the CSV export or the JSON backup), `{type:'awake', on}` while the hole screen is open, `{type:'haptic'}` on a
     score key.
   - app to page: `{type:'info', version, location, camera}` after hello and whenever it may have changed. The
     last two say what the phone has already allowed, so nearby courses can load and the camera can come on
@@ -176,6 +188,12 @@ they are saved to `site/img/` as WebP, 780 pixels wide. `node scripts/serve-site
     node scripts/courses.mjs reject <id> ...
     node scripts/courses.mjs find <text>        # any course, with its card
     node scripts/courses.mjs clear <id>         # take a wrong card off, so the next player can add it again
+    node scripts/courses.mjs fixes              # corrections players sent for cards already there, with what differs
+    node scripts/courses.mjs accept <fix id>    # put one in place for everyone
+    node scripts/courses.mjs drop <fix id> ...
+
+`pending` also says how many corrections are waiting. A correction is a row in `fixes`: the whole card as the
+player's phone has it, under the course's own name. Nothing tells you when one arrives, so look now and then.
 
 ## Reading a scorecard photo (`POST /api/scan`)
 

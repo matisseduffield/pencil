@@ -1,10 +1,13 @@
 // Looking after the live course library from this computer. Run from the pencil folder, in a terminal where
 // wrangler is signed in to Cloudflare.
-//   node scripts/courses.mjs pending              courses players have added that are waiting to be approved
+//   node scripts/courses.mjs pending              courses players have added that are waiting to be approved, and how many corrections wait
 //   node scripts/courses.mjs approve <id> ...     show them to everyone
 //   node scripts/courses.mjs reject <id> ...      keep them hidden for good
 //   node scripts/courses.mjs find <text>          look a course up by name (any status), with its card
 //   node scripts/courses.mjs clear <id>           take a wrong card off a course, so the next player can add it again
+//   node scripts/courses.mjs fixes                corrections players have sent for cards already in the library, with what differs
+//   node scripts/courses.mjs accept <fix id>      put a correction in place for everyone (other corrections for that course are dropped)
+//   node scripts/courses.mjs drop <fix id> ...    throw corrections away
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,7 +39,52 @@ const ids = () => {
   return list.map(sql).join(', ');
 };
 
-if (what === 'pending') show(run("SELECT id, status, src, created, data FROM courses WHERE status = 'new' ORDER BY created, id"));
+// What differs between the card as it stands and a correction, in a line or two. Everything a player could
+// have changed is compared, so "no difference" means exactly that.
+function differs(now, next) {
+  const out = [], show = v => v ?? '-';
+  const changed = (a, b) => Array.from({ length: Math.max((a || []).length, (b || []).length) }, (_, i) => i)
+    .filter(i => ((a || [])[i] ?? null) !== ((b || [])[i] ?? null)).map(i => `${i + 1}: ${show((a || [])[i])} -> ${show((b || [])[i])}`);
+  if (now.name !== next.name) out.push(`NAME  ${now.name} -> ${next.name}`);
+  if (now.par.length !== next.par.length) out.push(`${now.par.length} holes -> ${next.par.length} holes`);
+  const par = changed(now.par, next.par), si = changed(now.si, next.si);
+  if (par.length) out.push('par  ' + par.join(', '));
+  if (si.length) out.push('index  ' + (si.length > 9 ? si.length + ' holes differ' + (next.si ? '' : ' (the correction has none)') : si.join(', ')));
+  for (let k = 0; k < Math.max(now.tees.length, next.tees.length); k++) {
+    const was = now.tees[k] || {}, t = next.tees[k] || {}, name = t.name || was.name || 'tee ' + (k + 1), m = changed(was.m, t.m);
+    if (!now.tees[k] || !next.tees[k]) { out.push(`${name}: ${now.tees[k] ? 'removed' : 'added'}`); continue; }
+    if ((was.name || '') !== (t.name || '')) out.push(`TEE NAME  ${show(was.name || null)} -> ${show(t.name || null)}`);
+    if ((was.dot || '') !== (t.dot || '')) out.push(`${name} colour  ${was.dot} -> ${t.dot}`);
+    if (m.length) out.push(`${name} metres  ` + (m.length > 6 ? m.length + ' holes differ' + (t.m ? '' : ' (the correction has none)') : m.join(', ')));
+    if ((was.rating ?? null) !== (t.rating ?? null)) out.push(`${name} rating  ${show(was.rating)} -> ${show(t.rating)}`);
+    if ((was.slope ?? null) !== (t.slope ?? null)) out.push(`${name} slope  ${show(was.slope)} -> ${show(t.slope)}`);
+  }
+  return out.length ? out : ['no difference'];
+}
+
+if (what === 'pending') {
+  show(run("SELECT id, status, src, created, data FROM courses WHERE status = 'new' ORDER BY created, id"));
+  const n = run('SELECT COUNT(*) AS n FROM fixes')[0].n;
+  if (n) console.log(`${n} correction${n === 1 ? '' : 's'} waiting: node scripts/courses.mjs fixes`);
+}
+else if (what === 'fixes') {
+  const rows = run('SELECT f.id, f.created, f.data AS next, c.data AS now, c.status FROM fixes f JOIN courses c ON c.id = f.course ORDER BY f.created, f.id');
+  if (!rows.length) console.log('Nothing.');
+  for (const r of rows) {
+    console.log(`${r.id}  ${r.created}  ${JSON.parse(r.now).name}${r.status === 'new' ? '  (not yet approved)' : ''}`);
+    for (const line of differs(JSON.parse(r.now), JSON.parse(r.next))) console.log('    ' + line);
+  }
+}
+else if (what === 'accept' && rest.length === 1) {
+  const fix = run(`SELECT id, course FROM fixes WHERE id IN (${ids()})`)[0];
+  if (!fix) { console.error('No such correction.'); process.exit(1); }
+  // The database copies the card across itself, which keeps double quotes out of the command.
+  const data = `(SELECT data FROM fixes WHERE id = ${sql(fix.id)})`;
+  run(`UPDATE courses SET data = ${data}, name = json_extract(${data}, '$.name'), name_lc = lower(json_extract(${data}, '$.name')), holes = json_array_length(${data}, '$.par'), src = src || '+fix' WHERE id = ${sql(fix.course)}`);
+  run(`DELETE FROM fixes WHERE course = ${sql(fix.course)}`);
+  console.log('Accepted. The corrected card is the one in the library now.');
+}
+else if (what === 'drop') { run(`DELETE FROM fixes WHERE id IN (${ids()})`); console.log('Dropped.'); }
 else if (what === 'approve') { run(`UPDATE courses SET status = 'ok' WHERE status != 'ok' AND id IN (${ids()})`); console.log('Approved.'); }
 else if (what === 'reject') { run(`UPDATE courses SET status = 'no' WHERE status = 'new' AND id IN (${ids()})`); console.log('Rejected.'); }
 else if (what === 'find' && rest.length) show(run(`SELECT id, status, src, created, data FROM courses WHERE instr(name_lc, ${sql(rest.join(' ').toLowerCase().replace(/["%]/g, ''))}) > 0 ORDER BY name_lc LIMIT 40`));
@@ -46,4 +94,4 @@ else if (what === 'clear' && rest.length === 1) {
   // The empty card is put together by the database, which keeps double quotes out of the command.
   run(`UPDATE courses SET holes = 0, data = json_object('name', json_extract(data, '$.name'), 'par', json_array(), 'si', NULL, 'tees', json_array(json_object('name', '', 'dot', '#EAEAEA', 'm', NULL, 'rating', NULL, 'slope', NULL))) WHERE id = ${sql(row.id)}`);
   console.log(`Cleared the card on ${JSON.parse(row.data).name}. It says "No card yet" again.`);
-} else console.log('Usage: node scripts/courses.mjs pending | approve <id>... | reject <id>... | find <text> | clear <id>');
+} else console.log('Usage: node scripts/courses.mjs pending | approve <id>... | reject <id>... | find <text> | clear <id> | fixes | accept <fix id> | drop <fix id>...');

@@ -22,6 +22,7 @@ const SHOTS = {
   round: ['playing', '#/round'], end: ['playing', '#/end'], card: ['playing', '#/card'],
   'card-done': ['all', '#/card/demo23'], summary: ['all', '#/summary/demo23'], add: ['all', '#/add'], 'rounds-empty': ['new', '#/rounds'],
   scan: ['all', '#/scan'], 'scan-check': ['all', '#/scan', 'scan'], 'add-for': ['all', '#/add/for/echunga'], welcome: ['none', '#/welcome'],
+  'round-stb': ['stb', '#/round'], 'card-stb': ['stb', '#/card'], edit: ['all', '#/edit/riverside'], 'home-stb': ['stb', '#/'],
   share: ['all', '#/share/demo23'], 'share-group': ['all', '#/share/demo23/group'],
 };
 fs.mkdirSync(out, { recursive: true });

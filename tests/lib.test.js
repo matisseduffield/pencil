@@ -214,3 +214,34 @@ test('a length typed in yards comes back as the same number', () => {
   const out = L.cleanCourse({ name: 'Yards', par: PAR, tees: [{ m: PAR.map(() => L.fromYards(415)) }] });
   assert.equal(L.toYards(out.course.tees[0].m[0]), 415);
 });
+
+test('Stableford: shots go to the hardest holes first, and a plus handicap gives them back on the easiest', () => {
+  const si = [7, 11, 15, 3, 1, 9, 17, 5, 13, 8, 16, 2, 6, 12, 18, 4, 10, 14];
+  const round = { play: 'all', course: { par: Array(18).fill(4), si }, players: [] };
+  assert.equal(L.shotsFor(round, 0).reduce((t, v) => t + v, 0), 0);
+  const eight = L.shotsFor(round, 8);
+  assert.deepEqual(eight.map((v, i) => (v ? si[i] : 0)).filter(Boolean).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8]);
+  const high = L.shotsFor(round, 22);                       // one everywhere, two on the four hardest
+  assert.deepEqual([Math.min(...high), high.filter(v => v === 2).length, high[4]], [1, 4, 2]);
+  const plus = L.shotsFor(round, -2);
+  assert.deepEqual(plus.map((v, i) => (v ? si[i] : 0)).filter(Boolean).sort((a, b) => a - b), [17, 18]);
+  assert.equal(plus[14], -1);
+  // No indexes on the card: hole order stands in. A nine-hole course takes half.
+  assert.deepEqual(L.shotsFor({ course: { par: Array(18).fill(4), si: null } }, 3).slice(0, 4), [1, 1, 1, 0]);
+  assert.deepEqual(L.shotsFor({ course: { par: Array(9).fill(4), si: null } }, 9), [1, 1, 1, 1, 1, 0, 0, 0, 0]);
+});
+
+test('Stableford: net par is two points, and a hole never costs points', () => {
+  assert.deepEqual([3, 4, 5, 6, 7, 9].map(s => L.points(s, 4, 0)), [3, 2, 1, 0, 0, 0]);
+  assert.deepEqual([L.points(5, 4, 1), L.points(4, 4, 1), L.points(4, 4, -1), L.points(null, 4, 1), L.points(4, 0, 0)], [2, 3, 1, null, null]);
+  const round = { play: 'front', course: { par: [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 3, 5, 4, 4, 3, 4, 4, 5], si: null }, players: [{ me: true, hcp: 18, s: [5, 5, 4, 6, 5, null, 2, 9, 5].concat(Array(9).fill(null)) }] };
+  const out = L.stableford(round, 0);
+  assert.deepEqual([out.points, out.thru, out.each[6], out.each[7], out.each[5]], [2 * 5 + 4 + 0 + 3, 8, 4, 0, null]);
+});
+
+test('the handicap for the day follows the tee: index x slope / 113, plus rating less par', () => {
+  assert.equal(L.courseHandicap(12.4, { rating: 73.1, slope: 131 }, 72), 15);
+  assert.equal(L.courseHandicap(12.4, {}, 72), 12);
+  assert.equal(L.courseHandicap(null, {}, 72), null);
+  assert.equal(L.courseHandicap(-1.5, { rating: 70.2, slope: 120 }, 72), -3);
+});

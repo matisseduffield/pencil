@@ -81,6 +81,7 @@
           label: 'Resume round at ' + now.course.name + ', hole ' + (at + 1),
           players: now.players.map(function (p, i) {
             var t = L.totals(now, i);
+            if (now.fmt === 'stableford') return p.name + ' ' + (t.thru ? L.stableford(now, i).points : S.DASH);
             return p.name + ' ' + (t.thru ? (t.over == null ? t.strokes : L.vsPar(t.over)) : S.DASH);
           }),
           strip: S.strip(now)

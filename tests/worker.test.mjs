@@ -115,6 +115,52 @@ test('the first card typed for a course with none fills it for everyone, keeping
   assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM courses WHERE status = 'new'").get().n, 1);
 });
 
+test('a correction to a card is kept aside, and nobody sees it until it is accepted', async () => {
+  const e = env();
+  seed(e.DB, [{ id: 'osmw123', name: 'Echunga Golf Club', par: [], lat: -35.09, lng: 138.79 }]);
+  const send = (key, par, more = {}) => call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ [key]: 'osmw123', name: 'Something Rude', par, tees: [{ name: 'Rude words', rating: 71.4, slope: 128 }], ...more }) });
+  await send('for', PAR);
+  const fixed = PAR.slice(); fixed[0] = 5;
+  assert.deepEqual(await body(await send('fix', fixed)), { status: 200, id: 'osmw123', filled: false });
+  // The card everyone sees is the first one still.
+  assert.deepEqual((await body(await call(e, '/api/courses?q=echunga'))).courses[0].par, PAR);
+  const rows = e.DB.raw.prepare('SELECT course, data FROM fixes').all();
+  assert.equal(rows.length, 1);
+  assert.deepEqual([rows[0].course, JSON.parse(rows[0].data).par[0], JSON.parse(rows[0].data).name], ['osmw123', 5, 'Echunga Golf Club']);
+  assert.ok(!rows[0].data.includes('Rude'));
+  // The same correction again adds nothing, the same card as now adds nothing, and one course holds only so many.
+  await send('fix', fixed); await send('fix', PAR); await send('for', fixed);
+  assert.equal(e.DB.raw.prepare('SELECT COUNT(*) AS n FROM fixes').get().n, 1);
+  for (let i = 0; i < 8; i++) await send('fix', PAR.map((p, h) => (h === i + 1 ? 6 : p)));
+  assert.equal(e.DB.raw.prepare('SELECT COUNT(*) AS n FROM fixes').get().n, 5);
+});
+
+test('a course still waiting to be approved is never changed underneath the owner: a change waits as a correction', async () => {
+  const e = env();
+  await call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ id: 'abcdefgh12345678', name: 'Pinecrest', par: PAR }) });
+  const fixed = PAR.slice(); fixed[17] = 4;
+  await call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ fix: 'abcdefgh12345678', id: 'abcdefgh12345678', name: 'Something Rude', par: fixed }) });
+  const row = e.DB.raw.prepare("SELECT name, status, data FROM courses WHERE id = 'abcdefgh12345678'").get();
+  assert.deepEqual([row.name, row.status, JSON.parse(row.data).par[17]], ['Pinecrest', 'new', 5]);
+  const fix = e.DB.raw.prepare('SELECT course, data FROM fixes').all();
+  assert.deepEqual([fix.length, fix[0].course, JSON.parse(fix[0].data).name, JSON.parse(fix[0].data).par[17]], [1, 'abcdefgh12345678', 'Something Rude', 4]);
+  // A correction for a course the library has never heard of is simply a new course, kept back.
+  await call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ fix: 'zzzzzzzz12345678', id: 'zzzzzzzz12345678', name: 'Lone Pine', par: PAR }) });
+  assert.equal(e.DB.raw.prepare("SELECT status FROM courses WHERE id = 'zzzzzzzz12345678'").get().status, 'new');
+});
+
+test('saving a card with nothing changed sends no correction, and a tee keeps the name the library already shows', async () => {
+  const e = env();
+  seed(e.DB, [{ id: 'osmw9', name: 'Mount Osmond', par: PAR, tees: [{ name: 'Mens', dot: '#5B8DEF', m: PAR.map(p => p * 90), rating: 70.1, slope: 121 }, { name: 'Blue', dot: '#EAEAEA', m: null }] }]);
+  const now = JSON.parse(e.DB.raw.prepare("SELECT data FROM courses WHERE id = 'osmw9'").get().data);
+  const send = c => call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ fix: 'osmw9', ...c }) });
+  await send(now);
+  assert.equal(e.DB.raw.prepare('SELECT COUNT(*) AS n FROM fixes').get().n, 0);
+  await send({ ...now, tees: [{ ...now.tees[0], slope: 124 }, { ...now.tees[1], name: 'Rude words' }] });
+  const fix = JSON.parse(e.DB.raw.prepare('SELECT data FROM fixes').get().data);
+  assert.deepEqual([fix.tees[0].name, fix.tees[0].slope, fix.tees[1].name], ['Mens', 124, 'Blue']);
+});
+
 test('the library can be read in full as open data, approved courses only', async () => {
   const e = env();
   seed(e.DB, [{ id: 'zzhidden', name: 'Hidden', par: PAR, status: 'new' }]);

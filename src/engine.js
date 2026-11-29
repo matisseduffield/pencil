@@ -6,25 +6,49 @@
 
   var KEY = 'pencil.v1';
   var ACCENT = '#FF8C4A';
-  var DEFAULTS = { scores: 'colour', totals: 'strokes', holeInfo: 'par', tee: 0, length: 'all', units: 'm', screen: 'on', after: 'next' };
+  var DEFAULTS = { scores: 'colour', totals: 'strokes', holeInfo: 'par', tee: 0, length: 'all', units: 'm', screen: 'on', after: 'next', fmt: 'strokes' };
 
   // ---- saved state ----
 
   function fresh() {
-    return { v: 1, me: null, settings: Object.assign({}, DEFAULTS), rounds: [], courses: {}, friends: [], current: null, seen: null };
+    return { v: 1, me: null, settings: Object.assign({}, DEFAULTS), rounds: [], courses: {}, friends: [], hcps: {}, current: null, seen: null };
+  }
+  // Make sure every part is there and is the right kind of thing, whatever saved it: this phone, an older
+  // version, or a backup file that may have been damaged or made by hand. Null if it is not Pencil's.
+  // Anything that would stop a screen drawing is left out, not mended.
+  function isList(v, each) { return Array.isArray(v) && v.every(each); }
+  function numOrNone(v) { return v == null || typeof v === 'number'; }
+  function okTee(t) { return t && typeof t === 'object' && (t.m == null || isList(t.m, numOrNone)); }
+  function okRound(r) {
+    return r && typeof r.id === 'string' && typeof r.date === 'string' && r.course && typeof r.course.name === 'string'
+      && isList(r.course.par, numOrNone) && (r.course.si == null || isList(r.course.si, numOrNone)) && (r.course.tee == null || okTee(r.course.tee))
+      && Array.isArray(r.players) && r.players.length > 0
+      && r.players.every(function (p) { return p && typeof p.name === 'string' && isList(p.s, numOrNone) && numOrNone(p.hcp); });
+  }
+  function okCourse(c) {
+    return c && typeof c.name === 'string' && isList(c.par, numOrNone) && (c.si == null || isList(c.si, numOrNone)) && Array.isArray(c.tees) && c.tees.length > 0 && c.tees.every(okTee);
+  }
+  function tidy(s) {
+    if (!s || typeof s !== 'object' || s.v !== 1) return null;
+    s.me = s.me && typeof s.me === 'object' && typeof s.me.name === 'string' ? s.me : null;
+    if (s.me && typeof s.me.hcp !== 'number') s.me.hcp = null;
+    s.settings = Object.assign({}, DEFAULTS, s.settings && typeof s.settings === 'object' ? s.settings : null);
+    s.rounds = Array.isArray(s.rounds) ? s.rounds.filter(okRound) : [];
+    var courses = {}, from = s.courses && typeof s.courses === 'object' ? s.courses : {};
+    Object.keys(from).forEach(function (id) { if (okCourse(from[id])) { from[id].id = id; courses[id] = from[id]; } });
+    s.courses = courses;
+    s.friends = Array.isArray(s.friends) ? s.friends.filter(function (f) { return typeof f === 'string'; }) : [];
+    // The handicap each friend last played off.
+    var hcps = {}, had = s.hcps && typeof s.hcps === 'object' ? s.hcps : {};
+    Object.keys(had).forEach(function (name) { if (typeof had[name] === 'number') hcps[name] = had[name]; });
+    s.hcps = hcps;
+    if (!s.rounds.some(function (r) { return r.id === s.current && !r.done; })) s.current = null;
+    return s;
   }
   function load() {
     try {
-      var s = JSON.parse(localStorage.getItem(KEY));
-      if (s && s.v === 1) {
-        // Make sure every part is there and is the right kind of thing, whatever saved it.
-        s.settings = Object.assign({}, DEFAULTS, s.settings);
-        s.rounds = Array.isArray(s.rounds) ? s.rounds.filter(function (r) { return r && r.id && r.course && Array.isArray(r.course.par) && Array.isArray(r.players) && r.players.length; }) : [];
-        s.courses = s.courses && typeof s.courses === 'object' ? s.courses : {};
-        s.friends = Array.isArray(s.friends) ? s.friends : [];
-        if (!s.rounds.some(function (r) { return r.id === s.current && !r.done; })) s.current = null;
-        return s;
-      }
+      var s = tidy(JSON.parse(localStorage.getItem(KEY)));
+      if (s) return s;
     } catch (e) { /* unreadable: start again */ }
     return fresh();
   }
@@ -252,6 +276,9 @@
     // Put the cursor in the field with this data-k once the next draw is done.
     focus: function (k) { wantFocus = k; },
     reset: function () { P.state = fresh(); save(); if (P.lib) P.lib.forget(); go('#/welcome'); render(); },
+    // What a backup file holds, read back: null if it is not one. `restore` puts it in place of everything here.
+    read: function (text) { try { var f = JSON.parse(text); return f && f.app === 'pencil' ? tidy(f.state) : null; } catch (e) { return null; } },
+    restore: function (state) { P.state = state; save(); if (P.lib) P.lib.forget(); go(state.me ? '#/' : '#/welcome'); render(); },
     tabs: function () { return []; }
   };
 

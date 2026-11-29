@@ -31,6 +31,16 @@
   </div>
   </sc-if>
 
+  <sc-if value="{{hasTees}}">
+    <div role="group" aria-label="Tees" style="display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 4px">
+      <sc-for list="{{tees}}" as="t">
+        <button aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="height: 44px; border: 0; padding: 0; background: none; font: inherit; font-size: 17px; color: {{t.fg}}; cursor: pointer">
+          <span style="display: flex; align-items: center; gap: 7px; padding-bottom: 3px; border-bottom: 2px solid {{t.line}}"><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: {{t.dot}}"></span>{{t.label}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </sc-if>
+
   <section aria-labelledby="holes-label" style="margin-top: 16px">
     <div style="height: 26px; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0; font-size: 15px; color: #A0A0A3">
       <span id="holes-label">Holes <span style="color: #6E6E72">&#183; {{doneCount}} of {{count}} complete</span></span>
@@ -42,7 +52,7 @@
           <button aria-pressed="{{h.on}}" aria-label="{{h.aria}}" onClick="{{h.select}}" style="height: 70px; border: 0; border-radius: 10px; padding: 0 0 8px; background: {{h.bg}}; font: inherit; color: #EAEAEA; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px">
             <span style="font-size: 12px; color: {{h.numColor}}">{{h.n}}</span>
             <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 24px; line-height: 1">{{h.par}}</span>
-            <span aria-hidden="true" style="width: 14px; height: {{h.bar}}px; border-radius: 2px; background: {{h.color}}"></span>
+            <span aria-hidden="true" style="height: 14px; display: flex; align-items: flex-end"><span style="width: 14px; height: {{h.bar}}px; border-radius: 2px; background: {{h.color}}"></span></span>
           </button>
         </sc-for>
       </div>
@@ -76,6 +86,18 @@
     <label style="display: flex; align-items: center; height: 50px">
       <span style="flex: 1; font-size: 17px">{{lenLabel}}</span>
       <input class="num" data-k="len" type="text" inputmode="numeric" maxlength="3" placeholder="From the card" value="{{selLen}}" onChange="{{setLen}}" style="width: 150px; height: 36px; border: 0; border-bottom: 1px solid #3A3A3D; padding: 0; background: none; color: #EAEAEA; text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 22px">
+    </label>
+  </section>
+
+  <section aria-label="{{teeTitle}}" style="margin-top: 14px; border-top: 1px solid #BDBDC0">
+    <div style="display: flex; align-items: center; height: 52px; font-family: 'Source Serif 4', Georgia, serif; font-size: 22px">{{teeTitle}}</div>
+    <label style="display: flex; align-items: center; height: 50px">
+      <span style="flex: 1; font-size: 17px">Rating</span>
+      <input class="num" data-k="rating" type="text" inputmode="decimal" maxlength="4" placeholder="From the card" value="{{selRating}}" onChange="{{setRating}}" style="width: 150px; height: 36px; border: 0; border-bottom: 1px solid #3A3A3D; padding: 0; background: none; color: #EAEAEA; text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 22px">
+    </label>
+    <label style="display: flex; align-items: center; height: 50px">
+      <span style="flex: 1; font-size: 17px">Slope</span>
+      <input class="num" data-k="slope" type="text" inputmode="numeric" maxlength="3" placeholder="From the card" value="{{selSlope}}" onChange="{{setSlope}}" style="width: 150px; height: 36px; border: 0; border-bottom: 1px solid #3A3A3D; padding: 0; background: none; color: #EAEAEA; text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 22px">
     </label>
   </section>
 

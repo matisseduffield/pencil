@@ -42,12 +42,12 @@
     };
   });
   var mode = new URLSearchParams(location.search).get('demo');
-  var state = { v: 1, me: { name: 'Sam', hcp: null }, settings: {}, rounds: rounds, courses: {}, friends: ['Jo', 'Alex', 'Robin', 'Kit'], current: null, seen: '1.0.0' };
+  var state = { v: 1, me: { name: 'Sam', hcp: null }, settings: {}, rounds: rounds, courses: {}, friends: ['Jo', 'Alex', 'Robin', 'Kit'], hcps: { Jo: 18, Alex: 4 }, current: null, seen: '1.0.0' };
   COURSES.forEach(function (c) { state.courses[c.id] = c; });
   if (mode === 'new') { state.rounds = []; state.friends = []; }
   if (mode === 'one') state.rounds = rounds.slice(-1);
   if (mode === 'none') { localStorage.removeItem('pencil.v1'); location.replace('/' + location.hash); return; }
-  if (mode === 'playing') {
+  if (mode === 'playing' || mode === 'stb') {
     var c = COURSES[0], blank = function (a) { return a.concat(Array(12).fill(null)); };
     state.rounds.push({
       id: 'now', date: L.isoDate(new Date()), courseId: c.id, play: 'all', hole: 6, done: false,
@@ -55,6 +55,8 @@
       players: [{ name: 'Sam', me: true, s: blank([4, 5, 3, 5, 4, 5]) }, { name: 'Jo', s: blank([5, 4, 4, 6, 4, 4]) }, { name: 'Alex', s: blank([4, 4, 3, 3, 5, 4]) }]
     });
     state.current = 'now';
+    // The same round scored in Stableford points, each player off their handicap for the day.
+    if (mode === 'stb') { var now = state.rounds[state.rounds.length - 1]; now.fmt = 'stableford'; [8, 18, 4].forEach(function (h, i) { now.players[i].hcp = h; }); }
   }
   localStorage.setItem('pencil.v1', JSON.stringify(state));
   location.replace('/' + location.hash);

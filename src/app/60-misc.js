@@ -69,17 +69,28 @@
     ] }
   ];
 
+  // What a backup holds, in a line: "Sam \u00b7 23 rounds, last 15 Nov".
+  function found(state) {
+    var n = state.rounds.filter(function (r) { return r.done; }).length, last = state.rounds.map(function (r) { return r.date; }).sort().pop();
+    return (state.me ? state.me.name + ' \u00b7 ' : '') + n + (n === 1 ? ' round' : ' rounds') + (last ? ', last ' + L.fmtDate(last) : '') + '. It replaces everything on this phone.';
+  }
+
   // Every finished round as a spreadsheet file, one row a player.
   function exportAll(st) {
-    var rows = [['Date', 'Course', 'Tee', 'Player', 'Total'].concat(Array.from({ length: 18 }, function (_, i) { return 'H' + (i + 1); }))];
+    var rows = [['Date', 'Course', 'Tee', 'Player', 'Total', 'Points'].concat(Array.from({ length: 18 }, function (_, i) { return 'H' + (i + 1); }))];
     st.rounds.filter(function (r) { return r.done; }).forEach(function (r) {
       r.players.forEach(function (p, i) {
-        rows.push([r.date, r.course.name, (r.course.tee && r.course.tee.name) || '', p.name, L.totals(r, i).strokes]
+        rows.push([r.date, r.course.name, (r.course.tee && r.course.tee.name) || '', p.name, L.totals(r, i).strokes, r.fmt === 'stableford' ? L.stableford(r, i).points : '']
           .concat(Array.from({ length: 18 }, function (_, h) { return p.s[h] == null ? '' : p.s[h]; })));
       });
     });
     var csv = rows.map(function (r) { return r.map(function (c) { c = String(c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
     P.share.file('pencil-rounds.csv', 'text/csv', csv);
+  }
+
+  // Everything on this phone as one file, to keep somewhere safe or move to another phone.
+  function backup(st) {
+    P.share.file('pencil-backup-' + S.today() + '.json', 'application/json', JSON.stringify({ app: 'pencil', made: S.today(), state: st }));
   }
 
   P.views.settings = {
@@ -110,6 +121,24 @@
           }) };
         }),
         exportAll: function () { exportAll(ctx.state); },
+        backup: function () { backup(ctx.state); },
+        // Restore asks for the file first, says what is in it, and replaces what is here on a second tap.
+        pickFile: function (e) {
+          var file = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (!file || file.size > 8e6) return ctx.set({ found: null, bad: !!file });
+          var reader = new FileReader();
+          reader.onload = function () {
+            var state = P.read(String(reader.result));
+            ctx.set({ found: state, bad: !state });
+          };
+          reader.readAsText(file);
+        },
+        restoreNote: ctx.ui.bad ? 'That isn\u2019t a Pencil backup.' : ctx.ui.found ? found(ctx.ui.found) : '',
+        restoreColor: ctx.ui.bad ? '#EC6A6E' : '#A0A0A3',
+        canRestore: !!ctx.ui.found,
+        restore: function () { if (ctx.ui.found) P.restore(ctx.ui.found); },
+        cancelRestore: function () { ctx.set({ found: null, bad: false }); },
         // Everything Pencil keeps is on this phone, so this is how to delete it all: rounds, names, courses, settings.
         eraseLabel: ctx.ui.sure ? 'Tap again to erase everything' : 'Erase', eraseColor: ctx.ui.sure ? '#EC6A6E' : '#A0A0A3',
         erase: function () {

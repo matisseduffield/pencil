@@ -161,11 +161,12 @@
       var st = ctx.state, c = st.courses[ctx.args[0]];
       if (!c) return { redirect: '#/courses' };
       if (!S.hasCard(c)) return { redirect: S.playHref(c) };
-      var n = c.par.length, tee = c.tees[S.defaultTee(c, st.settings.tee)];
+      if (ctx.ui.tee == null || !c.tees[ctx.ui.tee]) ctx.ui.tee = S.defaultTee(c, st.settings.tee);
+      var n = c.par.length, tee = c.tees[ctx.ui.tee];
       var units = st.settings.units, par = sum(c.par), length = S.total(tee.m, 0, n, units), bits = [];
       if (par) bits.push('Par ' + par);
       if (length) bits.push(L.fmtInt(length) + ' ' + S.unit(units));
-      bits.push(tee.name ? tee.name + ' tees' : n + ' holes');
+      bits.push(c.tees.length > 1 ? n + ' holes' : tee.name ? tee.name + ' tees' : n + ' holes');
       var mine = S.roundsAt(st, c.id), scores = mine.map(L.myScore);
       var lastHere = st.rounds.filter(function (r) { return r.done && r.courseId === c.id; }).pop();
       var halves = [];
@@ -186,7 +187,13 @@
           var t = L.totals(r, L.meIndex(r));
           return { date: L.fmtDate(r.date), href: '#/summary/' + r.id, who: st.me.name, score: t.strokes, vs: t.over == null ? '' : L.vsPar(t.over), strip: S.strip(r) };
         })(lastHere),
-        mine: !!c.mine, editHref: '#/edit/' + c.id
+        hasTees: c.tees.length > 1,
+        tees: c.tees.map(function (t, i) {
+          var on = i === ctx.ui.tee;
+          return { label: t.name || 'Tee ' + (i + 1), dot: t.dot, on: on ? 'true' : 'false', fg: on ? '#EAEAEA' : '#8D8F96', line: on ? '#EAEAEA' : 'transparent', pick: function () { ctx.set({ tee: i }); } };
+        }),
+        rated: S.rated(tee),
+        editLabel: c.mine && !c.lib ? 'Edit course' : 'Edit the card', editHref: '#/edit/' + c.id
       };
     }
   };
@@ -200,7 +207,8 @@
         // '#/add/for/<id>' is typing the card for a course the library has by name only.
         var st = ctx.state, ui = ctx.ui, old = editing ? st.courses[ctx.args[0]] : null;
         var base = !editing && ctx.args[0] === 'for' ? st.courses[ctx.args[1]] : null;
-        if (editing && (!old || !old.mine)) return { redirect: '#/courses' };
+        var lib = !!(old && (old.lib || !old.mine));          // a library course, as against one this player added
+        if (editing && (!old || !S.hasCard(old))) return { redirect: '#/courses' };
         if (!editing && ctx.args[0] === 'for' && (!base || S.hasCard(base))) return { redirect: base ? '#/new/' + base.id : '#/play' };
         // '#/add/scanned/<hole>' corrects a card that was just scanned, before it is saved: the numbers come
         // from the scan, for the tee being looked at, and Done hands them back to the check screen.
@@ -209,13 +217,22 @@
         var yards = st.settings.units === 'yd';
         if (!ui.pars) {
           var blank = function (v) { return Array.from({ length: 18 }, function () { return v; }); };
-          var from0 = scan ? scan.course : old, tee0 = from0 ? from0.tees[scan ? scan.tee || 0 : 0] : null;
+          var from0 = scan ? scan.course : old;
           var text = function (list, show) { return list.map(function (v) { return v == null ? '' : String(show ? show(v) : v); }).concat(blank('')).slice(0, 18); };
           ui.name = scan ? (scan.base ? scan.base.name : scan.course.name) : old ? old.name : base ? base.name : (ctx.args[0] || '');
           ui.count = from0 ? from0.par.length : 18;
           ui.pars = from0 ? from0.par.concat(blank(4)).slice(0, 18) : blank(4);
           ui.idx = from0 && from0.si ? text(from0.si) : blank('');
-          ui.len = tee0 && tee0.m ? text(tee0.m, function (v) { return S.dist(v, st.settings.units); }) : blank('');
+          // Each tee's lengths, rating and slope as typed. `ui.len` is the tee being looked at.
+          ui.tees = (from0 ? from0.tees : [{}]).map(function (t) {
+            return {
+              name: t.name || '', dot: t.dot || '#EAEAEA', was: t.m || null,
+              len: t.m ? text(t.m, function (v) { return S.dist(v, st.settings.units); }) : blank(''),
+              rating: t.rating == null ? '' : String(t.rating), slope: t.slope == null ? '' : String(t.slope)
+            };
+          });
+          ui.tk = scan ? Math.min(scan.tee || 0, ui.tees.length - 1) : 0;
+          ui.len = ui.tees[ui.tk].len;
           ui.sel = scan ? Math.max(0, Math.min(ui.count - 1, Number(ctx.args[1]) || 0)) : 0;
           ui.touched = {};
         }
@@ -236,11 +253,22 @@
         var name = (ui.name || '').trim(), ok = name.length >= 2;
 
         function save() {
-          var m = ui.len.slice(0, count).map(function (v) { v = Number(v); return v ? (yards ? L.fromYards(v) : v) : 0; });
+          var typed = function (t, was) {
+            return Object.assign({}, was || {}, {
+              name: t.name, dot: t.dot,
+              m: t.len.slice(0, count).map(function (v, i) {
+                var kept = t.was && t.was[i];
+                if (kept && String(S.dist(kept, st.settings.units)) === String(v)) return kept;
+                v = Number(v);
+                return v ? (yards ? L.fromYards(v) : v) : 0;
+              }),
+              rating: Number(String(t.rating).replace(',', '.')) || null, slope: Number(t.slope) || null
+            });
+          };
           if (scan) {
             // Back to the check screen with the corrected numbers; the holes that were changed are no longer in doubt.
             var c = scan.course, k = scan.tee || 0, teeName = (c.tees[k].name || 'Tee ' + (k + 1)).toLowerCase();
-            var fixed = L.cleanCourse({ name: c.name || 'x x', par: ui.pars.slice(0, count), si: ui.idx.slice(0, count).map(Number), tees: c.tees.map(function (t, i) { return i === k ? Object.assign({}, t, { m: m }) : t; }) });
+            var fixed = L.cleanCourse({ name: c.name || 'x x', par: ui.pars.slice(0, count), si: ui.idx.slice(0, count).map(Number), tees: c.tees.map(function (t, i) { return i === k ? typed(ui.tees[ui.tk], t) : t; }) });
             if (fixed.error) return;
             if (count !== c.par.length) fixed.course.tees.forEach(function (t, i) { if (i !== k) t.m = null; });
             scan.course = Object.assign({}, fixed.course, { name: c.name });
@@ -263,25 +291,37 @@
           if (!ok) return;
           var out = L.cleanCourse({
             name: name, par: ui.pars.slice(0, count), si: ui.idx.slice(0, count).map(Number),
-            tees: [Object.assign({}, old ? old.tees[0] : {}, { m: m })]
+            tees: ui.tees.map(function (t) { return typed(t); })
           });
           if (out.error) return;
           var course = out.course;
           course.id = old ? old.id : base ? base.id : L.newId();
           course.mine = true;
-          if (base) { course.name = base.name; if (base.lat != null) { course.lat = base.lat; course.lng = base.lng; } }
+          var kept = base || old;
+          if (base || lib) { course.name = kept.name; course.lib = true; }  // a library course keeps its name
+          if (kept && kept.lat != null) { course.lat = kept.lat; course.lng = kept.lng; }
           ctx.update(function (s) { s.courses[course.id] = course; });
-          if (base) P.lib.add(Object.assign({ for: base.id }, course)); else if (!old) P.lib.add(course);
+          // A new course, the first card for a library course, or a correction to a card: all are sent on.
+          P.lib.add(Object.assign(base ? { for: base.id } : old ? { fix: old.id } : {}, course));
           ctx.go(old ? '#/course/' + course.id : '#/new/' + course.id, true);
         }
         function edit(key, value) { ui[key][sel] = value; ui.touched[sel] = true; ctx.set({}); }
         return {
-          title: 'Add a course', heading: scan ? 'Fix the card' : old ? 'Edit course' : base ? 'Add the card' : 'Add a course',
-          nameLocked: !!base || !!scan, saveLabel: scan ? 'Done' : 'Save',
+          title: 'Add a course', heading: scan ? 'Fix the card' : old ? (lib ? 'Edit the card' : 'Edit course') : base ? 'Add the card' : 'Add a course',
+          nameLocked: !!base || !!scan || lib, saveLabel: scan ? 'Done' : 'Save',
           // A new course, or a card for one, can be scanned in place of typing.
           hasSwitch: !old && !scan, scanHref: '#/scan' + (base ? '/for/' + base.id : name ? '/named/' + encodeURIComponent(name) : ''),
           hasSizes: !scan,
-          hasNotice: !old && !scan, notice: base ? 'Saved on your phone, and sent on for other players.' : 'Saved on your phone. Other players see it once it\u2019s approved.',
+          hasNotice: !scan, notice: old ? 'Saved on your phone. Other players see the change once it\u2019s checked.' : base ? 'Saved on your phone, and sent on for other players.' : 'Saved on your phone. Other players see it once it\u2019s approved.',
+          hasTees: ui.tees.length > 1 && !scan,
+          tees: ui.tees.map(function (t, i) {
+            var on = i === ui.tk;
+            return { label: t.name || 'Tee ' + (i + 1), dot: t.dot, on: on ? 'true' : 'false', fg: on ? '#EAEAEA' : '#8D8F96', line: on ? '#EAEAEA' : 'transparent', pick: function () { ui.len = ui.tees[i].len; ctx.set({ tk: i }); } };
+          }),
+          teeTitle: ui.tees[ui.tk].name ? ui.tees[ui.tk].name + ' tees' : 'Tee',
+          selRating: ui.tees[ui.tk].rating, selSlope: ui.tees[ui.tk].slope,
+          setRating: function (e) { ui.tees[ui.tk].rating = e.target.value.replace(/[^0-9.,]/g, '').slice(0, 4); ctx.set({}); },
+          setSlope: function (e) { ui.tees[ui.tk].slope = e.target.value.replace(/[^0-9]/g, '').slice(0, 3); ctx.set({}); },
           name: ui.name || '', setName: function (e) { ui.name = e.target.value; ctx.set({}); },
           save: save, saveOff: !ok && !scan, saveOpacity: ok || scan ? 1 : 0.4,
           total: total, count: count, doneCount: done, nines: nines,

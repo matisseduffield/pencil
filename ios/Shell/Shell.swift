@@ -244,10 +244,10 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         present(sheet, animated: true)
     }
 
-    /// A card picture or the export, written to the app's temporary folder and handed to the share sheet.
-    /// Only those two kinds of file, and only one is kept at a time.
+    /// A card picture, the spreadsheet export or a backup, written to the app's temporary folder and handed
+    /// to the share sheet. Only those three kinds of file, and only one is kept at a time.
     private func shareFile(name: String, mime: String, data: String) {
-        let kinds = ["image/png": "png", "text/csv": "csv"]
+        let kinds = ["image/png": "png", "text/csv": "csv", "application/json": "json"]
         guard let ext = kinds[mime], data.count < 12 * 1024 * 1024, let bytes = Data(base64Encoded: data), !bytes.isEmpty else { return }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("shared", isDirectory: true)
         try? FileManager.default.removeItem(at: folder)

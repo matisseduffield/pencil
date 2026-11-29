@@ -51,7 +51,7 @@
 
   // ---- a round ----
   // round = { id, date, courseId, course: { name, par[], si[]|null, tee: { name, dot, m[]|null, rating, slope } },
-  //           play: 'all' | 'front' | 'back', players: [{ name, me, s[] }], hole, done }
+  //           play: 'all' | 'front' | 'back', players: [{ name, me, s[], hcp? }], hole, done, fmt?: 'stableford' }
 
   // Which hole numbers (0-based) this round covers.
   function holesIn(round) {
@@ -236,6 +236,49 @@
     return handicap(rounds.filter(function (r) { return r.date < date; }), start).index;
   }
 
+  // ---- Stableford ----
+  // A round may be scored in points: round.fmt === 'stableford', and each player has `hcp`, the whole
+  // number of shots they play off that day (null plays off scratch).
+
+  // The handicap for the day from an index: index x slope / 113 + (rating - par), as for the caps above.
+  function courseHandicap(index, tee, par) {
+    if (index == null) return null;
+    tee = tee || {};
+    return Math.round(index * (tee.slope || 113) / 113 + ((tee.rating || par) - par));
+  }
+
+  // Shots a player gets on each hole of the course, hardest holes first by stroke index. Holes with no index
+  // come after the ones that have one, in hole order. A plus handicap (negative here) gives shots back,
+  // easiest holes first. A nine-hole course takes half the handicap.
+  function shotsFor(round, hcp) {
+    var par = round.course.par, n = par.length, si = round.course.si;
+    var ch = hcp == null ? 0 : Math.round(n === 9 ? hcp / 2 : hcp);
+    var order = par.map(function (_, i) { return i; }).sort(function (a, b) {
+      var x = si && si[a] ? si[a] : 100 + a, y = si && si[b] ? si[b] : 100 + b;
+      return x - y || a - b;
+    });
+    var rank = [];
+    order.forEach(function (h, k) { rank[h] = k + 1; });
+    return par.map(function (_, i) {
+      if (ch >= 0) { var base = Math.floor(ch / n), extra = ch - base * n; return base + (rank[i] <= extra ? 1 : 0); }
+      return rank[i] > n - Math.min(n, -ch) ? -1 : 0;
+    });
+  }
+
+  // Net par is 2 points, one better 3, one worse 1, and so on; never less than nothing.
+  function points(strokes, par, shots) {
+    if (strokes == null || !par) return null;
+    return Math.max(0, par + (shots || 0) + 2 - strokes);
+  }
+
+  // One player's points: the total, hole by hole, and the shots they get on each hole.
+  function stableford(round, p) {
+    var pl = round.players[p], shots = shotsFor(round, pl.hcp), par = round.course.par, total = 0, thru = 0;
+    var each = par.map(function (_, i) { return points(pl.s[i], par[i], shots[i]); });
+    holesIn(round).forEach(function (i) { if (each[i] != null) { total += each[i]; thru++; } });
+    return { points: total, thru: thru, each: each, shots: shots };
+  }
+
   // ---- courses ----
 
   function totalMetres(m, from, to) {
@@ -344,6 +387,7 @@
     myRounds: myRounds, myScore: myScore, average: average, byPar: byPar,
     countRule: countRule, strokesGiven: strokesGiven, adjustedGross: adjustedGross, differential: differential,
     indexFrom: indexFrom, handicap: handicap, indexBefore: indexBefore, ratingOf: ratingOf,
+    courseHandicap: courseHandicap, shotsFor: shotsFor, points: points, stableford: stableford,
     totalMetres: totalMetres, toYards: toYards, fromYards: fromYards, parseHcp: parseHcp, fmtHcp: fmtHcp, km: km, kmLabel: kmLabel, cleanCourse: cleanCourse,
     isoDate: isoDate, parseDate: parseDate, fmtDate: fmtDate, fmtInt: fmtInt, newId: newId, round1: round1
   };

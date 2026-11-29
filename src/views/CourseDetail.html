@@ -11,7 +11,19 @@
   <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 6px">
     <h1 style="margin: 0; font-size: 36px; font-weight: 500; line-height: 1.1">{{name}}</h1>
     <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 20px">{{line}}</span>
+  <sc-if value="{{rated}}">
+    <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 16px; color: #A0A0A3">{{rated}}</span>
+  </sc-if>
   </div>
+  <sc-if value="{{hasTees}}">
+    <div role="group" aria-label="Tees" style="display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 10px">
+      <sc-for list="{{tees}}" as="t">
+        <button aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="height: 44px; border: 0; padding: 0; background: none; font: inherit; font-size: 17px; color: {{t.fg}}; cursor: pointer">
+          <span style="display: flex; align-items: center; gap: 7px; padding-bottom: 3px; border-bottom: 2px solid {{t.line}}"><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: {{t.dot}}"></span>{{t.label}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </sc-if>
 
   <sc-if value="{{hasRecord}}">
   <section aria-label="Your record here" style="margin-top: 26px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #BDBDC0">
@@ -66,10 +78,8 @@
     </a>
   </section>
   </sc-if>
-  <sc-if value="{{mine}}">
-    <div style="flex: 1; min-height: 20px"></div>
-    <div style="display: flex; justify-content: center; font-size: 15px">
-      <a href="{{editHref}}" style="height: 44px; padding: 0 14px; display: flex; align-items: center; color: #8D8F96; text-decoration: none">Edit course</a>
-    </div>
-  </sc-if>
+  <div style="flex: 1; min-height: 20px"></div>
+  <div style="display: flex; justify-content: center; font-size: 15px">
+    <a href="{{editHref}}" style="height: 44px; padding: 0 14px; display: flex; align-items: center; color: #8D8F96; text-decoration: none">{{editLabel}}</a>
+  </div>
 </div>

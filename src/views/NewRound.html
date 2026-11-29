@@ -42,11 +42,21 @@
       </div>
     </div>
     </sc-if>
+    <div style="display: flex; align-items: center; height: 52px">
+      <span id="fmt-label" style="width: 64px; flex: none; font-size: 15px; color: #A0A0A3">Scoring</span>
+      <div role="group" aria-labelledby="fmt-label" style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+        <sc-for list="{{formats}}" as="o">
+          <button aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="height: 44px; border: 0; padding: 0; background: none; font: inherit; font-size: 18px; color: {{o.fg}}; cursor: pointer; display: flex; align-items: center; justify-content: center">
+            <span style="padding-bottom: 3px; border-bottom: 2px solid {{o.line}}">{{o.label}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </div>
   </section>
 
   <section aria-labelledby="order-label" style="margin-top: 28px">
     <div style="height: 28px; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0">
-      <span id="order-label" style="font-size: 15px; color: #A0A0A3">Tee order</span>
+      <span id="order-label" style="font-size: 15px; color: #A0A0A3">{{orderTitle}}</span>
       <sc-if value="{{canAdd}}">
         <button onClick="{{add}}" style="height: 32px; border: 0; padding: 0; background: none; font: inherit; font-size: 17px; font-weight: 500; color: {{accent}}; cursor: pointer">Add</button>
       </sc-if>
@@ -56,6 +66,10 @@
         <li style="display: flex; align-items: center; height: 54px; gap: 16px">
           <span style="width: 18px; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 20px; color: #A0A0A3">{{p.n}}</span>
           <span style="flex: 1; min-width: 0; font-size: 21px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.name}}</span>
+          <sc-if value="{{p.hasHcp}}">
+            <input class="pname" data-k="{{p.hcpKey}}" type="text" inputmode="tel" maxlength="3" placeholder="Hcp" aria-label="{{p.hcpLabel}}" value="{{p.hcp}}" onChange="{{p.setHcp}}" style="width: 52px; height: 40px; border: 0; border-bottom: 1px solid #3A3A3D; padding: 0; background: none; color: #EAEAEA; text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 22px; outline: none">
+          </sc-if>
+          <sc-if value="{{p.gap}}"><span aria-hidden="true" style="width: 44px; flex: none"></span></sc-if>
           <sc-if value="{{p.canRemove}}">
             <button aria-label="{{p.removeLabel}}" onClick="{{p.remove}}" style="width: 44px; height: 44px; border: 0; padding: 0; background: none; color: #6E6E72; display: flex; align-items: center; justify-content: center; cursor: pointer">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>

@@ -88,8 +88,16 @@
   function usualGroup(st) {
     var me = { name: st.me.name, me: true }, last = st.rounds[st.rounds.length - 1];
     if (!last) return [me];
-    return last.players.map(function (p) { return p.me ? me : { name: p.name }; }).slice(0, 4);
+    return last.players.map(function (p) { return p.me ? me : { name: p.name, hcp: hcpText(st.hcps[p.name]) }; }).slice(0, 4);
   }
+  function hcpText(v) { return v == null ? '' : v < 0 ? '+' + (-v) : String(v); }
+  // What was typed as a handicap for the day, as a whole number ("+2" is two better than scratch).
+  function hcpOf(text) {
+    var t = String(text == null ? '' : text).trim(), plus = t.charAt(0) === '+', n = parseInt(plus ? t.slice(1) : t, 10);
+    return isNaN(n) ? null : plus ? -Math.min(9, n) : Math.min(54, n);
+  }
+  function pts(n) { return n + (n === 1 ? ' pt' : ' pts'); }
+  S.pts = pts;
 
   P.views.new = {
     tpl: 'NewRound',
@@ -102,6 +110,7 @@
         ui.players = usualGroup(st);
         ui.tee = defaultTee(c, st.settings.tee);
         ui.play = c.par.length === 18 ? st.settings.length : 'all';
+        ui.fmt = st.settings.fmt === 'stableford' ? 'stableford' : 'strokes';
       }
       var n = c.par.length, tee = c.tees[ui.tee] || c.tees[0], players = ui.players;
       var from = ui.play === 'back' ? 9 : 0, to = ui.play === 'front' ? 9 : n;
@@ -115,7 +124,7 @@
         name = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 20);
         if (!name || players.length >= 4) return;
         if (players.some(function (p) { return p.name.toLowerCase() === name.toLowerCase(); })) return;
-        players.push({ name: name });
+        players.push({ name: name, hcp: hcpText(st.hcps[name]) });
       }
       function commit() {
         if (!ui.adding) return;
@@ -125,14 +134,23 @@
       // Leaving the name field keeps the name. It waits a moment first: redrawing at once would take the
       // button away from under the finger that is tapping it.
       function leave() { setTimeout(function () { if (ui === ctx.ui && /^#\/new\//.test(location.hash)) commit(); }, 250); }
-      var hasTees = c.tees.length > 1, hasHoles = n === 18;
+      var hasTees = c.tees.length > 1, hasHoles = n === 18, stb = ui.fmt === 'stableford';
+      // My own handicap for the day follows the tee until I type one.
+      var myHcp = L.courseHandicap(S.hcp(st).index, tee, sum(c.par) * (n === 9 ? 2 : 1));
       var lastHere = st.rounds.filter(function (r) { return r.done && r.courseId === c.id; }).pop();
       var friends = st.friends.filter(function (f) { return !players.some(function (p) { return p.name === f; }); }).slice(0, 6);
 
       return {
         title: 'New round', course: c.name, line: bits.join(' · '),
         hasTees: hasTees, hasHoles: hasHoles, teeCols: c.tees.length <= 4 ? c.tees.length : 3,
-        setRule: hasTees || hasHoles ? '1px solid #BDBDC0' : '0', setPad: hasTees || hasHoles ? 6 : 0,
+        setRule: '1px solid #BDBDC0', setPad: 6,
+        formats: [['strokes', 'Strokes'], ['stableford', 'Stableford']].map(function (f) {
+          var o = choice(ui.fmt === f[0]);
+          o.label = f[1];
+          o.pick = function () { ctx.set({ fmt: f[0] }); };
+          return o;
+        }),
+        orderTitle: stb ? 'Tee order and handicaps' : 'Tee order',
         tees: c.tees.map(function (t, i) {
           var o = choice(i === ui.tee);
           o.label = t.name || 'Tee ' + (i + 1); o.dot = t.dot;
@@ -148,6 +166,14 @@
         order: players.map(function (p, i) {
           return {
             n: i + 1, name: p.name, canRemove: !p.me, removeLabel: 'Remove ' + p.name,
+            hasHcp: stb, gap: stb && !!p.me, hcpKey: 'hcp' + i, hcpLabel: p.name + ', handicap today',
+            hcp: p.hcp != null ? p.hcp : (p.me ? hcpText(myHcp) : ''),
+            setHcp: function (e) {
+              var t = e.target.value.replace(/[^0-9+]/g, '').replace(/(?!^)\+/g, '').slice(0, 3), v = hcpOf(t);
+              if (v != null && Math.abs(v) !== parseInt(t.replace('+', ''), 10)) t = hcpText(v);     // past the limit: brought back to it
+              p.hcp = t;
+              if (t !== e.target.value) e.target.value = t;
+            },
             remove: function () { players.splice(i, 1); ctx.set({}); },
             moveLabel: i === 0 ? 'Move ' + p.name + ' to last' : 'Move ' + p.name + ' up',
             moveUp: function () {
@@ -184,8 +210,18 @@
             s.rounds.push({
               id: id, date: S.today(), courseId: c.id, play: ui.play, hole: from, done: false,
               course: { name: c.name, par: c.par.slice(), si: c.si ? c.si.slice() : null, tee: { name: tee.name, dot: tee.dot, m: tee.m ? tee.m.slice() : null, rating: tee.rating, slope: tee.slope } },
-              players: players.map(function (p) { return { name: p.name, me: !!p.me, s: c.par.map(function () { return null; }) }; })
+              players: players.map(function (p) {
+                var out = { name: p.name, me: !!p.me, s: c.par.map(function () { return null; }) };
+                if (stb) out.hcp = p.hcp != null && p.hcp !== '' ? hcpOf(p.hcp) : (p.me && (p.hcp == null) ? myHcp : null);
+                return out;
+              })
             });
+            var made = s.rounds[s.rounds.length - 1];
+            if (stb) {
+              made.fmt = 'stableford';
+              made.players.forEach(function (p) { if (!p.me && p.hcp != null) s.hcps[p.name] = p.hcp; });
+            }
+            s.settings.fmt = ui.fmt;
             s.current = id;
             players.forEach(function (p) { if (!p.me && s.friends.indexOf(p.name) < 0) s.friends.unshift(p.name); });
             s.friends = s.friends.slice(0, 12);
@@ -211,7 +247,9 @@
     st.friends = st.friends.filter(function (name) {
       return st.rounds.some(function (r) { return r.players.some(function (p) { return p.name === name; }); });
     });
+    Object.keys(st.hcps).forEach(function (name) { if (st.friends.indexOf(name) < 0) delete st.hcps[name]; });
   }
+  function shotsWord(n) { return n > 0 ? ' \u00b7 ' + n + (n === 1 ? ' shot' : ' shots') : n < 0 ? ' \u00b7 gives one' : ''; }
   function everyoneDone(r) { return r.players.every(function (_, i) { return L.isComplete(r, i); }); }
   function finish(st, r) {
     r.done = true;
@@ -227,6 +265,7 @@
       var h = Math.max(first, Math.min(lastHole, r.hole == null ? first : r.hole));
       var sel = Math.min(ui.sel || 0, r.players.length - 1), par = r.course.par[h], COL = '#232326';
       var vsMode = st.settings.totals === 'vspar';
+      var stb = r.fmt === 'stableford', sf = stb ? r.players.map(function (_, i) { return L.stableford(r, i); }) : null;
 
       function go(to) {
         ctx.ui.sel = 0; ctx.ui.menu = false; ctx.ui.more = false;
@@ -245,8 +284,8 @@
       var blocks = nines.map(function (idx, k) {
         var parSum = sum(idx.map(function (j) { return r.course.par[j]; }));
         return {
-          sumLabel: holes.length === 9 && r.course.par.length === 9 ? 'Tot' : (idx[0] === 0 ? 'Out' : 'In'),
-          parSum: parSum || '',
+          sumLabel: stb ? 'Pts' : holes.length === 9 && r.course.par.length === 9 ? 'Tot' : (idx[0] === 0 ? 'Out' : 'In'),
+          parSum: stb ? '' : parSum || '',
           heads: idx.map(function (j) {
             var cur = j === h;
             return { n: j + 1, label: 'Go to hole ' + (j + 1), fg: cur ? '#EAEAEA' : '#A0A0A3', bg: cur ? COL : 'transparent', go: function () { go(j); } };
@@ -265,7 +304,7 @@
               };
             });
             return {
-              name: pl.name, cells: cells, sum: any ? (vsMode && parSum ? L.vsPar(over) : total) : '',
+              name: pl.name, cells: cells, sum: !any ? '' : stb ? sum(idx.map(function (j) { return sf[i].each[j]; })) : (vsMode && parSum ? L.vsPar(over) : total),
               selected: on ? 'true' : 'false', label: 'Score ' + pl.name,
               bg: on ? '#1F1F22' : 'transparent', weight: on ? 600 : 400, nameColor: on ? ctx.accent : '#EAEAEA',
               select: function () { ctx.set({ sel: i }); }
@@ -276,7 +315,7 @@
 
       var current = r.players[sel].s[h], base = par || 4;
       function key(v) {
-        var on = current === v, word = par ? L.wordFor(v, par) : '';
+        var on = current === v, word = !par ? '' : stb ? pts(L.points(v, par, sf[sel].shots[h])) : L.wordFor(v, par);
         return {
           n: v, word: word, on: on ? 'true' : 'false', aria: v + (word ? ', ' + word : ''),
           color: S.paint(st, v, par), cls: S.mark(st, v, par),
@@ -291,7 +330,14 @@
       for (v = Math.max(1, base - 3); v < base - 1; v++) extra.push(key(v));
       for (v = base + 4; v <= top; v++) extra.push(key(v));
       var past = current != null && current > top;
-      extra.push({
+      // In Stableford nobody counts past the score that earns nothing: picking up records exactly that score.
+      var wipe = par ? par + 2 + (stb ? sf[sel].shots[h] : 0) : null;
+      if (stb && wipe != null) extra.push({
+        n: wipe, word: 'Pick up', on: current === wipe ? 'true' : 'false', aria: 'Pick up, no points',
+        color: '#A0A0A3', cls: '', line: current === wipe ? '#EAEAEA' : 'transparent', sub: current === wipe ? '#EAEAEA' : '#A0A0A3',
+        pick: function () { pick(wipe); }
+      });
+      else extra.push({
         n: past ? current : '+', word: past ? 'Add one' : 'More', on: past ? 'true' : 'false', aria: 'One more stroke',
         color: past ? S.paint(st, current, par) : '#A0A0A3', cls: '', line: 'transparent', sub: past ? '#EAEAEA' : '#A0A0A3',
         pick: function () {
@@ -319,8 +365,8 @@
         moreOpen: !!ui.more, toggleMore: function () { ctx.set({ more: !ui.more }); },
         otherN: other ? current : '…', otherCls: other ? S.mark(st, current, par) : '',
         otherColor: other ? S.paint(st, current, par) : '#A0A0A3', otherSub: other ? '#EAEAEA' : '#A0A0A3', otherLine: other ? '#EAEAEA' : 'transparent',
-        pickLabel: r.players[sel].name + ' on hole ' + (h + 1),
-        pickTotal: t.thru ? (t.over == null ? t.strokes : L.vsPar(t.over, 'Level')) + ' thru ' + t.thru : 'Not started',
+        pickLabel: r.players[sel].name + ' on hole ' + (h + 1) + (stb ? shotsWord(sf[sel].shots[h]) : ''),
+        pickTotal: !t.thru ? 'Not started' : (stb ? pts(sf[sel].points) : t.over == null ? t.strokes : L.vsPar(t.over, 'Level')) + ' thru ' + t.thru,
         menuOpen: !!ui.menu, toggleMenu: function () { ctx.set({ menu: !ui.menu }); },
         share: function () { ctx.set({ menu: false }); P.shareCard(st, r); },
         atStart: at === 0, prevLabel: 'Hole ' + (at === 0 ? h + 1 : h), prevColor: at === 0 ? '#5A5A5D' : '#A0A0A3',
@@ -352,6 +398,7 @@
         strip: S.strip(r), cols: Math.min(4, r.players.length),
         players: r.players.map(function (p, i) {
           var t = L.totals(r, i);
+          if (r.fmt === 'stableford') return { name: p.name, total: t.thru ? L.stableford(r, i).points : S.DASH, vs: t.thru ? 'pts' : '', vsC: '#A0A0A3' };
           return { name: p.name, total: t.thru ? t.strokes : S.DASH, vs: t.thru && t.over != null ? L.vsPar(t.over) : '', vsC: t.over < 0 ? '#6AA8F0' : t.over === 0 ? '#4DBB7F' : '#A0A0A3' };
         }),
         partial: partial && played > 0,
@@ -411,6 +458,9 @@
         outs: sums(front), ins: sums(back), totals: sums(holes),
         hasPar: totalPar > 0,
         vs: r.players.map(function (_, i) { var t = L.totals(r, i); return t.thru && t.over != null ? L.vsPar(t.over) : ''; }),
+        hasPts: r.fmt === 'stableford',
+        hcps: r.players.map(function (p) { return hcpText(p.hcp || 0); }),
+        pts: r.players.map(function (_, i) { var x = r.fmt === 'stableford' ? L.stableford(r, i) : null; return x && x.thru ? x.points : ''; }),
         canEdit: r.done, editHref: '#/round/' + r.id,
         removeLabel: ctx.ui.sure ? 'Tap again to delete' : 'Delete round', removeColor: ctx.ui.sure ? '#EC6A6E' : '#8D8F96',
         remove: function () {
@@ -444,7 +494,7 @@
         tableCls: st.settings.scores === 'classic' ? 'cl' : '',
         cardHref: '#/card/' + r.id, share: function () { P.shareCard(st, r); },
         course: r.course.name,
-        line1: r.players[me].name + ' · ' + t.strokes + (t.over == null ? '' : ' (' + L.vsPar(t.over) + ')'),
+        line1: r.players[me].name + ' · ' + (r.fmt === 'stableford' ? pts(L.stableford(r, me).points) + ' · ' : '') + t.strokes + (t.over == null ? '' : ' (' + L.vsPar(t.over) + ')'),
         line2: L.fmtDate(r.date, 'long') + (totalPar ? ' · Par ' + totalPar : ''),
         two: two, halfCols: two ? 'minmax(0, 1fr) 1px minmax(0, 1fr)' : 'minmax(0, 1fr)',
         front: half(a), back: two ? half(back) : [],

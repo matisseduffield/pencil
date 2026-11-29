@@ -71,6 +71,20 @@
         </sc-for>
       </div>
       </sc-if>
+      <sc-if value="{{hasPts}}">
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) repeat({{cols}}, {{colW}}px); align-items: center; height: 32px; padding: 0 4px; margin-top: 4px; border-top: 1px solid #BDBDC0; color: #A0A0A3">
+        <span>Handicap</span>
+        <sc-for list="{{hcps}}" as="s">
+          <span style="text-align: right">{{s}}</span>
+        </sc-for>
+      </div>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) repeat({{cols}}, {{colW}}px); align-items: center; height: 32px; padding: 0 4px">
+        <span>Points</span>
+        <sc-for list="{{pts}}" as="s">
+          <span style="text-align: right; font-weight: 600">{{s}}</span>
+        </sc-for>
+      </div>
+      </sc-if>
     </div>
   </section>
   <sc-if value="{{canEdit}}">

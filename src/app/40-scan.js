@@ -213,7 +213,7 @@
         var course = out.course, base = scan.base;
         course.id = base ? base.id : L.newId();
         course.mine = true;
-        if (base) { course.name = base.name; if (base.lat != null) { course.lat = base.lat; course.lng = base.lng; } }
+        if (base) { course.name = base.name; course.lib = true; if (base.lat != null) { course.lat = base.lat; course.lng = base.lng; } }
         ctx.update(function (s) { s.courses[course.id] = course; });
         P.lib.add(Object.assign({ src: 'scan' }, base ? { for: base.id } : {}, course));
         drop();
@@ -245,7 +245,7 @@
         nameLocked: !!scan.base, nameOpen: !scan.base, name: ui.name || '',
         setName: function (e) { ui.name = e.target.value; ctx.set({}); },
         save: save, saveOff: !ok, saveOpacity: ok ? 1 : 0.4,
-        line: bits.join(' · '), unit: tee.m ? S.unit(units) : '',
+        line: bits.join(' · '), rated: S.rated(tee), unit: tee.m ? S.unit(units) : '',
         hasTees: c.tees.length > 1,
         tees: c.tees.map(function (t, i) {
           var on = i === ui.tee;

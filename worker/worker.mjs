@@ -105,7 +105,16 @@ async function exportAll(url, request, env) {
 // - The card for a course already in the library that has none (a name from OpenStreetMap, say): it fills
 //   that course for everyone straight away. Only numbers are taken; the name and place stay as they were,
 //   and only the first card sent is used.
+// - A different card for a course that already has one (a correction): kept aside in `fixes`, and nothing
+//   anyone sees changes until the owner accepts it. The same goes for a change to a course that is still
+//   waiting to be approved: what the owner has read is never swapped for something else underneath them.
 // - A course that is not in the library: stored as 'new' and not shown to anyone else until approved.
+const FIXES_WAITING = 5;                 // for one course; more than that are dropped until these are looked at
+// A card with its parts in one order, so two can be compared by what they say.
+const sameCard = (a, b) => {
+  const flat = c => JSON.stringify([c.name, c.par, c.si || null, (c.tees || []).map(t => [t.name || '', t.dot || '', t.m || null, t.rating ?? null, t.slope ?? null])]);
+  return flat(a) === flat(b);
+};
 async function add(request, env) {
   if (!(await allow(env, 'add', request, ADDS_A_DAY))) return json({ error: 'slow_down' }, 429);
   const text = await request.text();
@@ -115,15 +124,31 @@ async function add(request, env) {
   const out = L.cleanCourse(body || {});
   if (out.error) return json({ error: out.error }, 400);
   const c = out.course;
-  if (typeof body.for === 'string' && body.for.length <= 40) {
-    const base = await env.DB.prepare("SELECT id, data FROM courses WHERE id = ? AND status = 'ok'").bind(body.for).first();
-    if (base) {
-      // Numbers only: a tee keeps its name only if it is a plain tee word, so nothing typed here is published unread.
-      const tees = c.tees.map(t => ({ ...t, name: TEE_WORDS.includes(t.name.toLowerCase()) ? t.name : '' }));
-      const filled = JSON.stringify({ name: JSON.parse(base.data).name, par: c.par, si: c.si, tees });
-      const done = await env.DB.prepare("UPDATE courses SET data = ?, holes = ?, src = src || '+user' WHERE id = ? AND status = 'ok' AND holes = 0 RETURNING id").bind(filled, c.par.length, base.id).first();
-      return json({ id: base.id, filled: !!done });
+  const fixing = typeof body.fix === 'string' && body.fix.length <= 40;
+  const target = fixing ? body.fix : typeof body.for === 'string' && body.for.length <= 40 ? body.for : null;
+  const base = target ? await env.DB.prepare("SELECT id, data, status FROM courses WHERE id = ? AND status IN ('ok', 'new')").bind(target).first() : null;
+  if (base && (base.status === 'ok' || fixing)) {
+    const now = JSON.parse(base.data);
+    let next, done = null;
+    if (base.status === 'ok') {
+      // Numbers only. A tee keeps a name only if it is a plain tee word, or is the name that tee already has
+      // in the library, so nothing typed here is published unread.
+      const sameTees = c.tees.length === (now.tees || []).length;
+      const tees = c.tees.map((t, k) => ({ ...t, name: TEE_WORDS.includes(t.name.toLowerCase()) ? t.name : (sameTees && now.tees[k].name) || '' }));
+      next = { name: now.name, par: c.par, si: c.si, tees };
+      done = await env.DB.prepare("UPDATE courses SET data = ?, holes = ?, src = src || '+user' WHERE id = ? AND status = 'ok' AND holes = 0 RETURNING id").bind(JSON.stringify(next), c.par.length, base.id).first();
+    } else {
+      // Still waiting to be approved, so it is read in full before anyone sees it: the name as typed.
+      next = { name: c.name, par: c.par, si: c.si, tees: c.tees };
     }
+    if (!done && !sameCard(now, next)) {
+      const data = JSON.stringify(next);
+      const waiting = await env.DB.prepare('SELECT COUNT(*) AS n, SUM(data = ?) AS same FROM fixes WHERE course = ?').bind(data, base.id).first();
+      if (waiting.n < FIXES_WAITING && !waiting.same) {
+        await env.DB.prepare('INSERT INTO fixes (id, course, data, created) VALUES (?, ?, ?, ?)').bind(L.newId(), base.id, data, dayString(0)).run();
+      }
+    }
+    return json(base.status === 'ok' ? { id: base.id, filled: !!done } : { id: base.id });
   }
   const id = /^[a-z0-9]{16}$/.test(body.id || '') ? body.id : L.newId();
   const data = JSON.stringify({ name: c.name, par: c.par, si: c.si, tees: c.tees });

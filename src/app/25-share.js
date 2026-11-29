@@ -50,7 +50,7 @@
   function mine(r, who) {
     var o = page(), g = o.g, p = o.p, s = r.players[who].s, par = r.course.par, t = L.totals(r, who), c = L.counts(r, who), totalPar = L.parOf(r);
     p.fit(r.course.name, PAD, 172, '500', 92, SANS, W - PAD * 2);
-    p.text(r.players[who].name + ' · ' + t.strokes + (t.over == null ? '' : ' (' + L.vsPar(t.over) + ')'), PAD, 252, '400 52px ' + SANS);
+    p.text(r.players[who].name + ' · ' + (r.fmt === 'stableford' ? S.pts(L.stableford(r, who).points) + ' · ' : '') + t.strokes + (t.over == null ? '' : ' (' + L.vsPar(t.over) + ')'), PAD, 252, '400 52px ' + SANS);
     p.text(L.fmtDate(r.date, 'long') + (totalPar ? ' · Par ' + totalPar : ''), PAD, 322, '400 44px ' + SANS, '#A0A0A3');
     var halves = halvesOf(r), top = 400, colW = (W - PAD * 2) / halves.length, rowH = 74, f = '400 48px ' + SERIF;
     halves.forEach(function (idx, k) {
@@ -90,7 +90,7 @@
     var o = page(), p = o.p, par = r.course.par, n = r.players.length, totalPar = L.parOf(r), halves = halvesOf(r), holes = L.holesIn(r);
     p.fit(r.course.name, PAD, 160, '500', 84, SANS, W - PAD * 2);
     p.text(L.fmtDate(r.date, 'long') + (totalPar ? ' · Par ' + totalPar : ''), PAD, 226, '400 42px ' + SANS, '#A0A0A3');
-    var rows = holes.length + halves.length + (halves.length > 1 ? 1 : 0) + (totalPar ? 1 : 0);
+    var rows = holes.length + halves.length + (halves.length > 1 ? 1 : 0) + (totalPar ? 1 : 0) + (r.fmt === 'stableford' ? 1 : 0);
     var top = 280, rowH = Math.min(58, Math.floor((H - 210 - top - 70) / rows)), size = Math.round(rowH * 0.72), f = '400 ' + size + 'px ' + SERIF, bold = '600 ' + size + 'px ' + SERIF;
     var right = W - PAD, colW = Math.min(170, (W - PAD * 2 - 330) / n), y = top + 56;
     function col(i) { return right - (n - 1 - i) * colW; }
@@ -128,6 +128,11 @@
       y += rowH;
       p.text('Vs par', PAD, y, f);
       r.players.forEach(function (pl, i) { var t = L.totals(r, i); p.text(t.thru && t.over != null ? L.vsPar(t.over) : '', col(i), y, f, '#EAEAEA', 'right'); });
+    }
+    if (r.fmt === 'stableford') {
+      y += rowH;
+      p.text('Points', PAD, y, bold);
+      r.players.forEach(function (pl, i) { var x = L.stableford(r, i); p.text(x.thru ? x.points : '', col(i), y, bold, '#EAEAEA', 'right'); });
     }
     p.brand();
     return o.cv;
