@@ -62,8 +62,8 @@ a:focus-visible { outline: 2px solid #FF8C4A; outline-offset: 3px; border-radius
 .say h2 { margin: 0; padding-top: 18px; border-top: 1px solid #BDBDC0; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 42px; line-height: 1.08; letter-spacing: -0.01em; }
 .say p { margin: 16px 0 0; font-size: 18px; color: #A0A0A3; }
 
-.facts { margin: 120px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #BDBDC0; }
-.facts li { padding: 18px 20px 0; text-align: center; font-size: 15px; color: #A0A0A3; }
+.facts { margin: 120px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #BDBDC0; }
+.facts li { padding: 18px 16px 0; text-align: center; font-size: 15px; color: #A0A0A3; text-wrap: balance; }
 .facts li + li { border-left: 1px solid #3A3A3D; }
 .facts strong { display: block; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 24px; line-height: 1.2; color: #EAEAEA; margin-bottom: 4px; }
 
