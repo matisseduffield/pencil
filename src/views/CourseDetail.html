@@ -1,0 +1,75 @@
+<div class="screen v-CourseDetail" style="--px: 20px; --pb: 84px; position: relative; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; height: 48px; margin: 0 -14px; flex: none">
+    <a href="#/courses" data-back style="height: 44px; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 2px; font-size: 17px; color: #A0A0A3; text-decoration: none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Courses
+    </a>
+    <span style="flex: 1"></span>
+    <a href="{{playHref}}" style="height: 44px; padding: 0 14px; display: flex; align-items: center; color: {{accent}}; font-size: 17px; font-weight: 500; text-decoration: none">Play here</a>
+  </header>
+
+  <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-size: 36px; font-weight: 500; line-height: 1.1">{{name}}</h1>
+    <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 20px">{{line}}</span>
+  </div>
+
+  <sc-if value="{{hasRecord}}">
+  <section aria-label="Your record here" style="margin-top: 26px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #BDBDC0">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 12px">
+      <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 32px; line-height: 1.1">{{rounds}}</span>
+      <span style="font-size: 14px; color: #A0A0A3">Rounds</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 12px; border-left: 1px solid #3A3A3D">
+      <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 32px; line-height: 1.1">{{best}}</span>
+      <span style="font-size: 14px; color: #A0A0A3">Best</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 12px; border-left: 1px solid #3A3A3D">
+      <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 32px; line-height: 1.1">{{avg}}</span>
+      <span style="font-size: 14px; color: #A0A0A3">Average</span>
+    </div>
+  </section>
+  </sc-if>
+
+  <section aria-label="Holes" style="margin-top: 26px; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; font-size: 19px; display: grid; grid-template-columns: {{halfCols}}">
+    <sc-for list="{{halves}}" as="half">
+      <sc-if value="{{half.divider}}">
+        <div style="background: #BDBDC0"></div>
+      </sc-if>
+      <div style="display: flex; flex-direction: column">
+        <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 36px; align-items: center; border-bottom: 1px solid #BDBDC0">
+          <span style="text-align: center">Hole</span><span style="text-align: right">Par</span><span style="text-align: right; padding-right: 10px">{{unit}}</span>
+        </div>
+        <sc-for list="{{half.rows}}" as="r">
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">{{r.n}}</span><span style="text-align: right">{{r.par}}</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">{{r.len}}</span>
+          </div>
+        </sc-for>
+        <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 38px; align-items: center; border-top: 1px solid #BDBDC0">
+          <span style="text-align: center">{{half.label}}</span><span style="text-align: right; font-weight: 600">{{half.par}}</span><span style="text-align: right; padding-right: 10px">{{half.len}}</span>
+        </div>
+      </div>
+    </sc-for>
+  </section>
+
+  <sc-if value="{{hasLast}}">
+  <section aria-labelledby="lasttime-label" style="margin-top: 26px">
+    <div style="height: 28px; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0; font-size: 15px; color: #A0A0A3">
+      <span id="lasttime-label">Last time here</span>
+      <span>{{last.date}}</span>
+    </div>
+    <a href="{{last.href}}" style="display: flex; flex-direction: column; padding-top: 12px; color: #EAEAEA; text-decoration: none">
+      <span style="display: flex; justify-content: space-between; align-items: baseline">
+        <span style="font-size: 17px">{{last.who}}</span>
+        <span><span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 26px; line-height: 1">{{last.score}}</span> <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">{{last.vs}}</span></span>
+      </span>
+      <span aria-hidden="true" style="display: flex; gap: 3px; margin-top: 10px"><sc-for list="{{last.strip}}" as="c"><span style="flex: 1; height: 6px; border-radius: 2px; background: {{c}}"></span></sc-for></span>
+    </a>
+  </section>
+  </sc-if>
+  <sc-if value="{{mine}}">
+    <div style="flex: 1; min-height: 20px"></div>
+    <div style="display: flex; justify-content: center; font-size: 15px">
+      <a href="{{editHref}}" style="height: 44px; padding: 0 14px; display: flex; align-items: center; color: #8D8F96; text-decoration: none">Edit course</a>
+    </div>
+  </sc-if>
+</div>

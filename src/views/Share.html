@@ -1,0 +1,25 @@
+<div class="screen v-Share" style="--px: 20px; --pb: 20px; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; height: 48px; margin: 0 -14px; flex: none">
+    <a href="#/" data-back aria-label="Close" style="width: 44px; height: 44px; color: #EAEAEA; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+    </a>
+    <h1 style="flex: 1; margin: 0; font-size: 17px; font-weight: 400; color: #A0A0A3">Share</h1>
+  </header>
+
+  <sc-if value="{{hasGroup}}">
+    <div role="group" aria-label="Whose card" style="display: flex; gap: 22px; margin-top: 6px; flex: none">
+      <sc-for list="{{modes}}" as="o">
+        <button aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="height: 44px; border: 0; padding: 0; background: none; font: inherit; font-size: 20px; color: {{o.fg}}; cursor: pointer">
+          <span style="padding-bottom: 3px; border-bottom: 2px solid {{o.line}}">{{o.label}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <div style="flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 18px 0">
+    <img alt="{{alt}}" src="{{src}}" style="display: block; max-width: 100%; max-height: calc(100dvh - 240px - var(--sat) - var(--sab)); border-radius: 10px; box-shadow: 0 0 0 1px #2E2E31, 0 18px 40px rgba(0,0,0,.5)">
+  </div>
+
+  <button onClick="{{send}}" style="flex: none; height: 56px; border: 0; border-radius: 16px; background: {{accent}}; color: #171719; font: inherit; font-size: 18px; font-weight: 600; cursor: pointer">Share</button>
+</div>

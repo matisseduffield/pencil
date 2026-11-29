@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One-colour version for themed icons: the pencil, its flag and the edge of the green. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.74"
+        android:scaleY="0.74"
+        android:translateX="11.84"
+        android:translateY="7.75">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="3.4" android:pathData="M47,71.5 C33,73 20.5,78 22,86 C24,95 35,99 54,100 C71,101 90,97 92,86 C93.4,78 83,73.5 65,71.4" />
+        <path android:fillColor="#FFFFFF" android:pathData="M64.5,23 C70,21.8 77,24.6 84,23.2 L84,38.2 C77,39.6 70,36.8 64.5,38 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M51.9,20 H60.1 Q61.5,20 61.5,21.4 V69 L56,85 L50.5,69 V21.4 Q50.5,20 51.9,20 Z" />
+    </group>
+</vector>

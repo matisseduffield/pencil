@@ -1,0 +1,64 @@
+<style>
+.v-ChooseCourse input::placeholder{color:#8D8F96}
+.v-ChooseCourse .search{transition:box-shadow .15s}
+.v-ChooseCourse .search:focus-within{box-shadow:inset 0 0 0 1.5px #FF8C4A}
+.v-ChooseCourse .search input{outline:none}
+</style>
+<div class="screen v-ChooseCourse" style="--px: 20px; --pb: 20px; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; gap: 6px; height: 48px; margin-right: -12px; flex: none">
+    <div class="search" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; height: 40px; padding: 0 2px 0 12px; border-radius: 12px; background: #232326; box-shadow: inset 0 0 0 1px #2E2E31">
+      <label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A0A0A3" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search courses</span>
+        <input type="search" data-k="q" placeholder="Search courses" autocomplete="off" autocorrect="off" enterkeyhint="search" value="{{q}}" onChange="{{setQ}}" style="flex: 1; min-width: 0; height: 38px; border: 0; padding: 0; background: none; color: #EAEAEA; font: inherit; font-size: 16px">
+      </label>
+      <button aria-label="Courses near me" onClick="{{locate}}" style="width: 36px; height: 36px; flex: none; border: 0; border-radius: 10px; padding: 0; background: none; color: #4DBB7F; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4L4 11l7 2 2 7z"></path></svg>
+      </button>
+    </div>
+    <a href="#/" data-back aria-label="Close" style="width: 44px; height: 44px; flex: none; color: #EAEAEA; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+    </a>
+  </header>
+
+  <ul class="noscroll" aria-label="Courses" style="list-style: none; margin: 10px 0 0; padding: 0">
+    <sc-for list="{{courses}}" as="c">
+      <li>
+        <a href="{{c.href}}" aria-label="{{c.aria}}" style="display: flex; flex-direction: column; gap: 10px; padding: 14px 0 14px; border-bottom: 1px solid #2A2A2D; color: #EAEAEA; text-decoration: none">
+          <span style="display: flex; align-items: baseline; gap: 12px">
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 21px">{{c.name}}</span>
+              <span style="font-size: 14px; color: {{c.noteColor}}">{{c.note}}</span>
+            </span>
+            <span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px">
+              <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 24px; line-height: 1; color: {{c.rightColor}}">{{c.right}}</span>
+              <span style="font-size: 12px; color: #A0A0A3">{{c.rightLabel}}</span>
+            </span>
+          </span>
+          <span aria-hidden="true" style="display: flex; align-items: flex-end; gap: 3px; height: 14px">
+            <sc-for list="{{c.shape}}" as="h">
+              <span style="flex: 1; max-width: 16px; height: {{h.h}}px; border-radius: 2px; background: {{h.c}}"></span>
+            </sc-for>
+          </span>
+        </a>
+      </li>
+    </sc-for>
+    <li>
+      <a href="{{addHref}}" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; height: 72px; border-bottom: 1px solid #2A2A2D; text-decoration: none">
+        <span style="font-size: 17px; color: {{accent}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{addLabel}}</span>
+        <span style="width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid {{accent}}; color: {{accent}}; display: flex; align-items: center; justify-content: center; box-sizing: border-box">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 7h10"></path><path d="M7 2v10"></path></svg>
+        </span>
+      </a>
+    </li>
+  </ul>
+  <div style="flex: 1"></div>
+
+  <p style="margin: 12px 0 0; flex: none; display: flex; justify-content: center; gap: 18px; font-size: 13px; color: #A0A0A3">
+    <span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 6px; border-radius: 2px; background: #2F6B45"></span>Par 3</span>
+    <span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 10px; border-radius: 2px; background: #3E9A61"></span>Par 4</span>
+    <span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 14px; border-radius: 2px; background: #6FD08F"></span>Par 5</span>
+  </p>
+  <p style="margin: 14px 0 0; flex: none; text-align: center; font-size: 12px"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color: #6E6E72; text-decoration: none">Course data &#169; OpenStreetMap contributors</a></p>
+</div>

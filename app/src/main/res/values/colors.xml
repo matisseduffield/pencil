@@ -1,0 +1,5 @@
+<resources>
+    <!-- The page background in src/app.css, so there is no flash before the first screen paints. -->
+    <color name="page_bg">#171719</color>
+    <color name="icon_bg">#1D2A22</color>
+</resources>

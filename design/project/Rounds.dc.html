@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rounds</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#171719}
+.screen{box-sizing:border-box;width:100%;min-height:844px;padding:12px var(--px,20px) var(--pb,20px)}
+.tabs{position:absolute;left:0;right:0;bottom:0;z-index:5;background:#121214;border-top:1px solid #2A2A2D}
+:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+input, textarea { -webkit-user-select: text; user-select: text; }
+img { -webkit-user-drag: none; }
+@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes tab-in { from { opacity: 0; } }
+#app.in > 
+#app.in.tab > .screen { animation: tab-in .12s ease-out both; }
+@media (prefers-reduced-motion: reduce) { #app.in > .screen { animation: none; } }
+a { color: #EAEAEA; }
+button, a { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+button:disabled { cursor: default !important; }
+input { font: inherit; border-radius: 0; }
+[hidden] { display: none !important; }
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+.screen {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(12px + var(--sat)) var(--px, 20px) calc(var(--pb, 20px) + var(--sab));
+}
+.screen::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: var(--sat); background: var(--bar, #171719); z-index: 8; pointer-events: none; }
+.v-Scan, .v-EndRound { --bar: transparent; }
+.tabs nav {
+  max-width: 480px;
+  margin: 0 auto;
+  height: 68px;
+  box-sizing: border-box;
+  padding: 4px 6px 6px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+}
+#warn {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 9;
+  margin: 0; padding: calc(6px + var(--sat)) 16px 6px;
+  background: #E9B949; color: #171719; text-align: center; font-size: 13px; font-weight: 500;
+}
+.mk { display: inline-flex; align-items: center; justify-content: center; width: 1.3em; height: 1.3em; box-sizing: border-box; line-height: 1; padding-bottom: .08em; }
+.mk-b { border: 1.25px solid currentColor; border-radius: 50%; }
+.mk-e { border: 1.25px solid currentColor; border-radius: 50%; outline: 1.25px solid currentColor; outline-offset: 2px; }
+.mk-o { border: 1.25px solid currentColor; border-radius: 3px; }
+.mk-d { border: 1.25px solid currentColor; border-radius: 3px; outline: 1.25px solid currentColor; outline-offset: 2px; }
+.pname::placeholder { color: #5A5A5D; }
+.v-ChooseCourse input::placeholder{color:#8D8F96}
+.v-ChooseCourse .search{transition:box-shadow .15s}
+.v-ChooseCourse .search:focus-within{box-shadow:inset 0 0 0 1.5px #FF8C4A}
+.v-ChooseCourse .search input{outline:none}
+.v-Courses input::placeholder{color:#8D8F96}
+.v-Courses .search{transition:box-shadow .15s}
+.v-Courses .search:focus-within{box-shadow:inset 0 0 0 1.5px #FF8C4A}
+.v-Courses .search input{outline:none}
+.v-EnterPars .name::placeholder{color:#5A5A5D}
+.v-EnterPars .name{outline:none}
+.v-EnterPars .namewrap:focus-within{border-bottom-color:#FF8C4A}
+.v-EnterPars .num::placeholder{color:#4A4A4D}
+.v-EnterPars .num{outline:none}
+.v-EnterPars .num:focus{border-bottom-color:#FF8C4A !important}
+.v-Main .cl .mk{font-size:15px;padding-bottom:.115em}
+/* The score keys and the hole buttons are always in reach: on a short phone the card scrolls behind them. */
+.v-Main .dock{position:sticky;bottom:0;z-index:1;flex:none;background:#171719;margin:0 -20px calc(-20px - var(--sab));padding:0 20px var(--sab)}
+.v-Main .row{scroll-margin:12px 0 280px}
+.v-Scan label{cursor:pointer}
+.v-Scan input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@keyframes v-scan-sweep{0%{top:8%}50%{top:88%}100%{top:8%}}
+.v-ScanCheck .name::placeholder{color:#5A5A5D}
+.v-ScanCheck .name{outline:none}
+.v-ScanCheck .namewrap:focus-within{border-bottom-color:#FF8C4A}
+.v-Scorecard .cl .mk{font-size:16px;padding-bottom:.115em}
+.v-Summary .cl .mk{font-size:18px;padding-bottom:.045em}
+.v-Welcome .field::placeholder{color:#3F3F43}
+.v-Welcome .field{outline:none;caret-color:#FF8C4A}
+.v-WhatsNew .sf{font-family:'Source Serif 4',Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+.v-WhatsNew .t{font-size:17px;font-weight:500;margin-top:14px}
+.v-WhatsNew .mk{width:1.35em;height:1.35em}
+.v-WhatsNew .mk-c{border:1.25px solid currentColor;border-radius:50%}
+.v-WhatsNew .mk-s{border:1.25px solid currentColor;border-radius:2px}
+.v-WhatsNew .mk-d{border:1.25px solid currentColor;border-radius:2px;outline:0;box-shadow:0 0 0 2px #171719,0 0 0 3.25px currentColor}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
+
+<div class="screen v-Rounds" style="--px: 20px; --pb: 84px; position: relative; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; height: 48px; flex: none">
+    <h1 style="margin: 0; font-size: 17px; font-weight: 400; color: #A0A0A3">Rounds</h1>
+  </header>
+
+  <div role="group" aria-label="Year" style="display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 6px; flex: none; min-height: 44px">
+    
+      <button aria-pressed="true" style="height: 44px; border: 0; padding: 0; background: none; font: inherit; font-size: 20px; color: #EAEAEA; cursor: pointer">
+        <span style="padding-bottom: 3px; border-bottom: 2px solid #EAEAEA">2026</span>
+      </button>
+    
+      <button aria-pressed="false" style="height: 44px; border: 0; padding: 0; background: none; font: inherit; font-size: 20px; color: #8D8F96; cursor: pointer">
+        <span style="padding-bottom: 3px; border-bottom: 2px solid transparent">2025</span>
+      </button>
+    
+  </div>
+
+  <p style="margin: 6px 0 0; flex: none; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 20px"><span style="color: #6E6E72"></span>20 rounds<span style="color: #6E6E72"> · </span>average 82.8<span style="color: #6E6E72"> · </span>best 78</p>
+
+  <div style="margin-top: 14px">
+    
+      <section aria-label="November">
+        <div style="position: sticky; top: var(--sat); z-index: 1; background: #171719; height: 40px; box-sizing: border-box; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0; font-size: 15px">
+          <span>November</span>
+          <span style="color: #A0A0A3">3 rounds · avg 79.7</span>
+        </div>
+        
+          <a href="Summary.dc.html" aria-label="Riverside, 15 November 2026, 78" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">15 Nov</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Riverside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 600">78</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+6</span>
+          </a>
+        
+          <a href="Summary.dc.html" aria-label="Lakeside, 7 November 2026, 81" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">7 Nov</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Lakeside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">81</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+9</span>
+          </a>
+        
+          <a href="Summary.dc.html" aria-label="Riverside, 1 November 2026, 80" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">1 Nov</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Riverside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">80</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+8</span>
+          </a>
+        
+      </section>
+    
+      <section aria-label="October">
+        <div style="position: sticky; top: var(--sat); z-index: 1; background: #171719; height: 40px; box-sizing: border-box; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0; font-size: 15px">
+          <span>October</span>
+          <span style="color: #A0A0A3">4 rounds · avg 83.5</span>
+        </div>
+        
+          <a href="Summary.dc.html" aria-label="Riverside, 25 October 2026, 84" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">25 Oct</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Riverside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">84</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+12</span>
+          </a>
+        
+          <a href="Summary.dc.html" aria-label="Lakeside, 18 October 2026, 83" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">18 Oct</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Lakeside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">83</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+11</span>
+          </a>
+        
+          <a href="Summary.dc.html" aria-label="Riverside, 11 October 2026, 82" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">11 Oct</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Riverside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">82</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+10</span>
+          </a>
+        
+          <a href="Summary.dc.html" aria-label="Lakeside, 4 October 2026, 85" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">4 Oct</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Lakeside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">85</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+13</span>
+          </a>
+        
+      </section>
+    
+      <section aria-label="September">
+        <div style="position: sticky; top: var(--sat); z-index: 1; background: #171719; height: 40px; box-sizing: border-box; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0; font-size: 15px">
+          <span>September</span>
+          <span style="color: #A0A0A3">4 rounds · avg 82.0</span>
+        </div>
+        
+          <a href="Summary.dc.html" aria-label="Riverside, 27 September 2026, 79" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">27 Sep</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Riverside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">79</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+7</span>
+          </a>
+        
+          <a href="Summary.dc.html" aria-label="Riverside, 20 September 2026, 86" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">20 Sep</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Riverside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">86</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+14</span>
+          </a>
+        
+          <a href="Summary.dc.html" aria-label="Lakeside, 13 September 2026, 80" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">13 Sep</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Lakeside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">80</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+8</span>
+          </a>
+        
+          <a href="Summary.dc.html" aria-label="Riverside, 6 September 2026, 83" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">6 Sep</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Riverside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">83</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+11</span>
+          </a>
+        
+      </section>
+    
+      <section aria-label="August">
+        <div style="position: sticky; top: var(--sat); z-index: 1; background: #171719; height: 40px; box-sizing: border-box; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0; font-size: 15px">
+          <span>August</span>
+          <span style="color: #A0A0A3">5 rounds · avg 82.8</span>
+        </div>
+        
+          <a href="Summary.dc.html" aria-label="Riverside, 30 August 2026, 81" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">30 Aug</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Riverside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">81</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+9</span>
+          </a>
+        
+          <a href="Summary.dc.html" aria-label="Lakeside, 23 August 2026, 87" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">23 Aug</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Lakeside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">87</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+15</span>
+          </a>
+        
+          <a href="Summary.dc.html" aria-label="Riverside, 16 August 2026, 84" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">16 Aug</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Riverside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">84</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+12</span>
+          </a>
+        
+          <a href="Summary.dc.html" aria-label="Riverside, 9 August 2026, 80" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">9 Aug</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Riverside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">80</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+8</span>
+          </a>
+        
+          <a href="Summary.dc.html" aria-label="Lakeside, 2 August 2026, 82" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">2 Aug</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Lakeside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">82</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+10</span>
+          </a>
+        
+      </section>
+    
+      <section aria-label="July">
+        <div style="position: sticky; top: var(--sat); z-index: 1; background: #171719; height: 40px; box-sizing: border-box; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0; font-size: 15px">
+          <span>July</span>
+          <span style="color: #A0A0A3">4 rounds · avg 85.0</span>
+        </div>
+        
+          <a href="Summary.dc.html" aria-label="Riverside, 26 July 2026, 85" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">26 Jul</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Riverside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">85</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+13</span>
+          </a>
+        
+          <a href="Summary.dc.html" aria-label="Riverside, 19 July 2026, 83" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">19 Jul</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Riverside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">83</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+11</span>
+          </a>
+        
+          <a href="Summary.dc.html" aria-label="Lakeside, 12 July 2026, 84" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">12 Jul</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Lakeside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">84</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+12</span>
+          </a>
+        
+          <a href="Summary.dc.html" aria-label="Riverside, 5 July 2026, 88" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">5 Jul</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Riverside<span style="font-size: 13px; color: #8D8F96"></span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: 400">88</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+16</span>
+          </a>
+        
+      </section>
+    
+  </div>
+  
+</div>
+
+<div class="tabs">
+  <nav aria-label="Main">
+    
+      
+      
+        <a href="HomeIdle.dc.html" aria-current="false" style="height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #8D8F96; text-decoration: none">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"></path><path d="M6 10v10h12V10"></path></svg>Home
+        </a>
+      
+    
+      
+      
+        <a href="Rounds.dc.html" aria-current="page" style="height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #EAEAEA; text-decoration: none">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"></path><path d="M6 4h11l-2.5 4L17 12H6"></path></svg>Rounds
+        </a>
+      
+    
+      
+        <a href="ChooseCourse.dc.html" aria-label="New round" style="justify-self: center; width: 56px; height: 56px; margin-top: -30px; border-radius: 50%; background: #FF8C4A; color: #171719; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 6px #171719; text-decoration: none">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+        </a>
+      
+      
+    
+      
+      
+        <a href="Handicap.dc.html" aria-current="false" style="height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #8D8F96; text-decoration: none">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l5-5 4 3 7-8"></path><path d="M15 7h5v5"></path></svg>Handicap
+        </a>
+      
+    
+      
+      
+        <a href="Courses.dc.html" aria-current="false" style="height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #8D8F96; text-decoration: none">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"></path><path d="M14 11a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"></path></svg>Courses
+        </a>
+      
+    
+  </nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+// A picture of the real app with made-up data, made by scripts/boards.mjs. Change the app, not this file.
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<style>
+.v-WhatsNew .sf{font-family:'Source Serif 4',Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+.v-WhatsNew .t{font-size:17px;font-weight:500;margin-top:14px}
+.v-WhatsNew .mk{width:1.35em;height:1.35em}
+.v-WhatsNew .mk-c{border:1.25px solid currentColor;border-radius:50%}
+.v-WhatsNew .mk-s{border:1.25px solid currentColor;border-radius:2px}
+.v-WhatsNew .mk-d{border:1.25px solid currentColor;border-radius:2px;outline:0;box-shadow:0 0 0 2px #171719,0 0 0 3.25px currentColor}
+</style>
+<div class="screen v-WhatsNew" style="--px: 20px; --pb: 24px; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; height: 48px; margin-left: -14px; flex: none">
+    <a href="#/about" data-back aria-label="Back" style="width: 44px; height: 44px; color: #EAEAEA; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-size: 17px; font-weight: 400; color: #A0A0A3">What's new</h1>
+  </header>
+
+  <section aria-label="Version 1.0" style="margin-top: 14px; display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid #BDBDC0">
+    <span class="sf" style="font-size: 64px; line-height: 1">1.0</span>
+    <span style="font-size: 15px; color: #A0A0A3">29 November 2026</span>
+  </section>
+
+  <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 46px; padding-top: 36px">
+
+    <li>
+      <div aria-hidden="true" class="sf" style="display: flex; align-items: center; gap: 14px; font-size: 26px; height: 40px">
+        <span style="display: flex; gap: 10px"><span style="color: #6AA8F0">3</span><span style="color: #4DBB7F">4</span><span style="color: #E9B949">5</span><span style="color: #EF8A4C">6</span><span style="color: #EC6A6E">7</span></span>
+        <span style="width: 1px; height: 28px; background: #3A3A3D"></span>
+        <span style="display: flex; gap: 8px; font-size: 22px"><span class="mk mk-c">3</span><span class="mk">4</span><span class="mk mk-s">5</span><span class="mk mk-d">6</span></span>
+      </div>
+      <div class="t">Colour or classic scorecards</div>
+    </li>
+
+    <li>
+      <div aria-hidden="true" style="display: grid; grid-template-columns: repeat(5, 52px); gap: 6px">
+        <sc-for list="{{keys}}" as="k">
+          <span style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-bottom: 6px; border-bottom: 2px solid {{k.line}}">
+            <span class="sf" style="font-size: 26px; line-height: 1.1; color: {{k.c}}">{{k.n}}</span>
+            <span style="font-size: 11px; color: {{k.lc}}">{{k.w}}</span>
+          </span>
+        </sc-for>
+      </div>
+      <div class="t">One tap per score</div>
+    </li>
+
+    <li>
+      <div aria-hidden="true" style="display: flex; align-items: flex-end; gap: 16px">
+        <span style="position: relative; display: flex; align-items: flex-end; gap: 4px; height: 52px; width: 230px">
+          <sc-for list="{{bars}}" as="b">
+            <span style="flex: 1; height: {{b.h}}px; border-radius: 2px 2px 0 0; background: {{b.c}}"></span>
+          </sc-for>
+          <span style="position: absolute; left: 0; right: 0; bottom: 22px; border-top: 1.5px dashed #EAEAEA; opacity: .55"></span>
+        </span>
+        <span class="sf" style="font-size: 40px; line-height: .9">7.4</span>
+      </div>
+      <div class="t">Your handicap index</div>
+    </li>
+
+    <li>
+      <div aria-hidden="true" style="display: flex; align-items: center; gap: 16px">
+        <span style="width: 210px; box-sizing: border-box; padding: 10px 12px 11px; border-radius: 8px; background: #0F0F10; border: 1px solid #2E2E31; display: flex; flex-direction: column; gap: 8px">
+          <span style="display: flex; justify-content: space-between; align-items: baseline">
+            <span style="font-size: 14px; font-weight: 500">Riverside <span style="font-weight: 400; color: #A0A0A3">&#183; Sam</span></span>
+            <span class="sf" style="font-size: 20px; line-height: 1">76 <span style="font-size: 13px; color: #A0A0A3">+4</span></span>
+          </span>
+          <span style="display: flex; gap: 2px"><span style="flex: 1; height: 4px; border-radius: 1px; background: #4DBB7F"></span><span style="flex: 1; height: 4px; border-radius: 1px; background: #E9B949"></span><span style="flex: 1; height: 4px; border-radius: 1px; background: #4DBB7F"></span><span style="flex: 1; height: 4px; border-radius: 1px; background: #4DBB7F"></span><span style="flex: 1; height: 4px; border-radius: 1px; background: #4DBB7F"></span><span style="flex: 1; height: 4px; border-radius: 1px; background: #E9B949"></span><span style="flex: 1; height: 4px; border-radius: 1px; background: #4DBB7F"></span><span style="flex: 1; height: 4px; border-radius: 1px; background: #4DBB7F"></span><span style="flex: 1; height: 4px; border-radius: 1px; background: #E9B949"></span><span style="flex: 1; height: 4px; border-radius: 1px; background: #4DBB7F"></span><span style="flex: 1; height: 4px; border-radius: 1px; background: #4DBB7F"></span><span style="flex: 1; height: 4px; border-radius: 1px; background: #4DBB7F"></span><span style="flex: 1; height: 4px; border-radius: 1px; background: #E9B949"></span><span style="flex: 1; height: 4px; border-radius: 1px; background: #4DBB7F"></span><span style="flex: 1; height: 4px; border-radius: 1px; background: #6AA8F0"></span><span style="flex: 1; height: 4px; border-radius: 1px; background: #4DBB7F"></span><span style="flex: 1; height: 4px; border-radius: 1px; background: #E9B949"></span><span style="flex: 1; height: 4px; border-radius: 1px; background: #4DBB7F"></span></span>
+        </span>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4DBB7F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"></path><path d="M8 8l4-4 4 4"></path><path d="M5 12v7h14v-7"></path></svg>
+      </div>
+      <div class="t">Share your card as a picture</div>
+    </li>
+  </ol>
+</div>

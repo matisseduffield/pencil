@@ -1,0 +1,63 @@
+<div class="screen v-Settings" style="--px: 20px; --pb: 20px; display: flex; flex-direction: column; position: relative">
+
+  <header style="display: flex; align-items: center; height: 48px; margin-left: -14px; flex: none">
+    <a href="#/" data-back aria-label="Back" style="width: 44px; height: 44px; color: #EAEAEA; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-size: 17px; font-weight: 400; color: #A0A0A3">Settings</h1>
+  </header>
+
+  <section aria-labelledby="style-label" style="margin-top: 10px">
+    <div style="height: 26px; padding-bottom: 6px; display: flex; align-items: end; border-bottom: 1px solid #BDBDC0">
+      <span id="style-label" style="font-size: 15px; color: #A0A0A3">Scores</span>
+    </div>
+    <div role="radiogroup" aria-labelledby="style-label" style="display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr)">
+      <sc-for list="{{styles}}" as="o">
+        <sc-if value="{{o.divider}}">
+          <span aria-hidden="true" style="background: #3A3A3D; margin: 16px 0"></span>
+        </sc-if>
+        <button role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="height: 112px; border: 0; padding: 0; background: none; font: inherit; color: #EAEAEA; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; opacity: {{o.opacity}}">
+          <span aria-hidden="true" style="display: flex; gap: 8px; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 24px">
+            <sc-for list="{{o.sample}}" as="c">
+              <span class="mk {{c.cls}}" style="color: {{c.color}}">{{c.v}}</span>
+            </sc-for>
+          </span>
+          <span style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+            <span style="font-size: 16px">{{o.label}}</span>
+            <span style="width: 22px; height: 2px; background: {{o.line}}"></span>
+          </span>
+        </button>
+      </sc-for>
+    </div>
+  </section>
+
+  <sc-for list="{{groups}}" as="g">
+    <section aria-label="{{g.name}}" style="margin-top: 20px">
+      <div style="height: 26px; padding-bottom: 6px; display: flex; align-items: end; border-bottom: 1px solid #BDBDC0">
+        <span style="font-size: 15px; color: #A0A0A3">{{g.name}}</span>
+      </div>
+      <sc-for list="{{g.rows}}" as="r">
+        <div role="group" aria-label="{{r.label}}" style="display: flex; align-items: center; gap: 10px; height: 48px">
+          <span style="flex: 1; font-size: 17px">{{r.label}}</span>
+          <span style="display: flex; gap: 2px; margin-right: -6px">
+            <sc-for list="{{r.options}}" as="o">
+              <button aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: {{o.fg}}; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: {{o.gap}}px; padding-bottom: 3px; border-bottom: 2px solid {{o.line}}"><span aria-hidden="true" style="width: {{o.dotSize}}px; height: {{o.dotSize}}px; border-radius: 50%; background: {{o.dot}}"></span>{{o.label}}</span>
+              </button>
+            </sc-for>
+          </span>
+        </div>
+      </sc-for>
+    </section>
+  </sc-for>
+
+  <div style="flex: 1"></div>
+
+  <nav aria-label="More" style="display: flex; justify-content: center; align-items: center; font-size: 15px">
+    <button onClick="{{exportAll}}" style="height: 44px; border: 0; padding: 0 14px; background: none; font: inherit; color: #A0A0A3; cursor: pointer">Export</button>
+    <span aria-hidden="true" style="width: 1px; height: 14px; background: #3A3A3D"></span>
+    <button onClick="{{erase}}" style="height: 44px; border: 0; padding: 0 14px; background: none; font: inherit; color: {{eraseColor}}; cursor: pointer">{{eraseLabel}}</button>
+    <span aria-hidden="true" style="width: 1px; height: 14px; background: #3A3A3D"></span>
+    <a href="#/about" style="height: 44px; padding: 0 14px; display: flex; align-items: center; color: #A0A0A3; text-decoration: none">About</a>
+  </nav>
+</div>

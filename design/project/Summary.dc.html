@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Round summary</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#171719}
+.screen{box-sizing:border-box;width:100%;min-height:844px;padding:12px var(--px,20px) var(--pb,20px)}
+.tabs{position:absolute;left:0;right:0;bottom:0;z-index:5;background:#121214;border-top:1px solid #2A2A2D}
+:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+input, textarea { -webkit-user-select: text; user-select: text; }
+img { -webkit-user-drag: none; }
+@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes tab-in { from { opacity: 0; } }
+#app.in > 
+#app.in.tab > .screen { animation: tab-in .12s ease-out both; }
+@media (prefers-reduced-motion: reduce) { #app.in > .screen { animation: none; } }
+a { color: #EAEAEA; }
+button, a { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+button:disabled { cursor: default !important; }
+input { font: inherit; border-radius: 0; }
+[hidden] { display: none !important; }
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+.screen {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(12px + var(--sat)) var(--px, 20px) calc(var(--pb, 20px) + var(--sab));
+}
+.screen::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: var(--sat); background: var(--bar, #171719); z-index: 8; pointer-events: none; }
+.v-Scan, .v-EndRound { --bar: transparent; }
+.tabs nav {
+  max-width: 480px;
+  margin: 0 auto;
+  height: 68px;
+  box-sizing: border-box;
+  padding: 4px 6px 6px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+}
+#warn {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 9;
+  margin: 0; padding: calc(6px + var(--sat)) 16px 6px;
+  background: #E9B949; color: #171719; text-align: center; font-size: 13px; font-weight: 500;
+}
+.mk { display: inline-flex; align-items: center; justify-content: center; width: 1.3em; height: 1.3em; box-sizing: border-box; line-height: 1; padding-bottom: .08em; }
+.mk-b { border: 1.25px solid currentColor; border-radius: 50%; }
+.mk-e { border: 1.25px solid currentColor; border-radius: 50%; outline: 1.25px solid currentColor; outline-offset: 2px; }
+.mk-o { border: 1.25px solid currentColor; border-radius: 3px; }
+.mk-d { border: 1.25px solid currentColor; border-radius: 3px; outline: 1.25px solid currentColor; outline-offset: 2px; }
+.pname::placeholder { color: #5A5A5D; }
+.v-ChooseCourse input::placeholder{color:#8D8F96}
+.v-ChooseCourse .search{transition:box-shadow .15s}
+.v-ChooseCourse .search:focus-within{box-shadow:inset 0 0 0 1.5px #FF8C4A}
+.v-ChooseCourse .search input{outline:none}
+.v-Courses input::placeholder{color:#8D8F96}
+.v-Courses .search{transition:box-shadow .15s}
+.v-Courses .search:focus-within{box-shadow:inset 0 0 0 1.5px #FF8C4A}
+.v-Courses .search input{outline:none}
+.v-EnterPars .name::placeholder{color:#5A5A5D}
+.v-EnterPars .name{outline:none}
+.v-EnterPars .namewrap:focus-within{border-bottom-color:#FF8C4A}
+.v-EnterPars .num::placeholder{color:#4A4A4D}
+.v-EnterPars .num{outline:none}
+.v-EnterPars .num:focus{border-bottom-color:#FF8C4A !important}
+.v-Main .cl .mk{font-size:15px;padding-bottom:.115em}
+/* The score keys and the hole buttons are always in reach: on a short phone the card scrolls behind them. */
+.v-Main .dock{position:sticky;bottom:0;z-index:1;flex:none;background:#171719;margin:0 -20px calc(-20px - var(--sab));padding:0 20px var(--sab)}
+.v-Main .row{scroll-margin:12px 0 280px}
+.v-Scan label{cursor:pointer}
+.v-Scan input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@keyframes v-scan-sweep{0%{top:8%}50%{top:88%}100%{top:8%}}
+.v-ScanCheck .name::placeholder{color:#5A5A5D}
+.v-ScanCheck .name{outline:none}
+.v-ScanCheck .namewrap:focus-within{border-bottom-color:#FF8C4A}
+.v-Scorecard .cl .mk{font-size:16px;padding-bottom:.115em}
+.v-Summary .cl .mk{font-size:18px;padding-bottom:.045em}
+.v-Welcome .field::placeholder{color:#3F3F43}
+.v-Welcome .field{outline:none;caret-color:#FF8C4A}
+.v-WhatsNew .sf{font-family:'Source Serif 4',Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+.v-WhatsNew .t{font-size:17px;font-weight:500;margin-top:14px}
+.v-WhatsNew .mk{width:1.35em;height:1.35em}
+.v-WhatsNew .mk-c{border:1.25px solid currentColor;border-radius:50%}
+.v-WhatsNew .mk-s{border:1.25px solid currentColor;border-radius:2px}
+.v-WhatsNew .mk-d{border:1.25px solid currentColor;border-radius:2px;outline:0;box-shadow:0 0 0 2px #171719,0 0 0 3.25px currentColor}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
+
+<div class="screen v-Summary" style="--px: 20px; --pb: 24px; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; height: 48px; margin: 0 -14px; flex: none">
+    <a href="Scorecard.dc.html" aria-label="Full scorecard" style="width: 44px; height: 44px; border-radius: 14px; color: #EAEAEA; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="display: flex; align-items: center; gap: 2px">
+      <button aria-label="Share card" style="width: 44px; height: 44px; border-radius: 14px; border: 0; padding: 0; background: none; color: #EAEAEA; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"></path><path d="M8 8l4-4 4 4"></path><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"></path></svg>
+      </button>
+      <a href="HomeIdle.dc.html" style="height: 44px; padding: 0 14px; display: flex; align-items: center; color: #FF8C4A; font-size: 17px; font-weight: 500; text-decoration: none">Done</a>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px">
+    <h1 style="margin: 0 0 6px; font-size: 36px; font-weight: 500; line-height: 1.1">Riverside</h1>
+    <span style="font-size: 22px">Sam · 78 (+6)</span>
+    <span style="font-size: 22px">15 November 2026 · Par 72</span>
+  </div>
+
+  <section class="" aria-label="Your scores by hole" style="margin-top: 30px; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; font-size: 22px; display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr)">
+    <div style="display: flex; flex-direction: column">
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 42px; align-items: center; border-bottom: 1px solid #BDBDC0; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 14px; color: #A0A0A3">
+        <span style="text-align: center">Hole</span><span style="text-align: right">Par</span><span style="text-align: right; padding-right: 10px">Score</span>
+      </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">1</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 10px; color: #4DBB7F"><span class="mk ">4</span></span>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">2</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 10px; color: #E9B949"><span class="mk ">5</span></span>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">3</span><span style="text-align: right">3</span><span style="text-align: right; padding-right: 10px; color: #4DBB7F"><span class="mk ">3</span></span>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">4</span><span style="text-align: right">5</span><span style="text-align: right; padding-right: 10px; color: #4DBB7F"><span class="mk ">5</span></span>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">5</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 10px; color: #4DBB7F"><span class="mk ">4</span></span>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">6</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 10px; color: #E9B949"><span class="mk ">5</span></span>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">7</span><span style="text-align: right">3</span><span style="text-align: right; padding-right: 10px; color: #4DBB7F"><span class="mk ">3</span></span>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">8</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 10px; color: #4DBB7F"><span class="mk ">4</span></span>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">9</span><span style="text-align: right">5</span><span style="text-align: right; padding-right: 10px; color: #E9B949"><span class="mk ">6</span></span>
+        </div>
+      
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 42px; align-items: center; border-top: 1px solid #BDBDC0">
+        <span style="text-align: center">Out</span><span style="text-align: right">36</span><span style="text-align: right; padding-right: 10px; font-weight: 600">39</span>
+      </div>
+    </div>
+    
+    <div style="background: #BDBDC0"></div>
+    <div style="display: flex; flex-direction: column">
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 42px; align-items: center; border-bottom: 1px solid #BDBDC0; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 14px; color: #A0A0A3">
+        <span style="text-align: center">Hole</span><span style="text-align: right">Par</span><span style="text-align: right; padding-right: 4px">Score</span>
+      </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">10</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 4px; color: #E9B949"><span class="mk ">5</span></span>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">11</span><span style="text-align: right">3</span><span style="text-align: right; padding-right: 4px; color: #4DBB7F"><span class="mk ">3</span></span>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">12</span><span style="text-align: right">5</span><span style="text-align: right; padding-right: 4px; color: #4DBB7F"><span class="mk ">5</span></span>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">13</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 4px; color: #E9B949"><span class="mk ">5</span></span>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">14</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 4px; color: #4DBB7F"><span class="mk ">4</span></span>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">15</span><span style="text-align: right">3</span><span style="text-align: right; padding-right: 4px; color: #4DBB7F"><span class="mk ">3</span></span>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">16</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 4px; color: #4DBB7F"><span class="mk ">4</span></span>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">17</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 4px; color: #E9B949"><span class="mk ">5</span></span>
+        </div>
+      
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">18</span><span style="text-align: right">5</span><span style="text-align: right; padding-right: 4px; color: #4DBB7F"><span class="mk ">5</span></span>
+        </div>
+      
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 42px; align-items: center; border-top: 1px solid #BDBDC0">
+        <span style="text-align: center">In</span><span style="text-align: right">36</span><span style="text-align: right; padding-right: 4px; font-weight: 600">39</span>
+      </div>
+    </div>
+    
+  </section>
+
+  <section aria-label="Results by hole" style="margin-top: 30px; display: flex; flex-direction: column; gap: 18px">
+    <div role="img" aria-label="Each hole in order, coloured by result" style="display: flex; gap: 3px">
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #4DBB7F"></span>
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #E9B949"></span>
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #4DBB7F"></span>
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #4DBB7F"></span>
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #4DBB7F"></span>
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #E9B949"></span>
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #4DBB7F"></span>
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #4DBB7F"></span>
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #E9B949"></span>
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #E9B949"></span>
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #4DBB7F"></span>
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #4DBB7F"></span>
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #E9B949"></span>
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #4DBB7F"></span>
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #4DBB7F"></span>
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #4DBB7F"></span>
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #E9B949"></span>
+      
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: #4DBB7F"></span>
+      
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #BDBDC0">
+      
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 12px; border-left: 0">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 36px; line-height: 1.1; color: #6E6E72">0</span>
+          <span style="font-size: 14px; color: #A0A0A3">Birdies</span>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 12px; border-left: 1px solid #4A4A4D">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 36px; line-height: 1.1; color: #4DBB7F">12</span>
+          <span style="font-size: 14px; color: #A0A0A3">Pars</span>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 12px; border-left: 1px solid #4A4A4D">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 36px; line-height: 1.1; color: #E9B949">6</span>
+          <span style="font-size: 14px; color: #A0A0A3">Bogeys</span>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 12px; border-left: 1px solid #4A4A4D">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 36px; line-height: 1.1; color: #6E6E72">0</span>
+          <span style="font-size: 14px; color: #A0A0A3">Doubles</span>
+        </div>
+      
+    </div>
+  </section>
+
+</div>
+
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+// A picture of the real app with made-up data, made by scripts/boards.mjs. Change the app, not this file.
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

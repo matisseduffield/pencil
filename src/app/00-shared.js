@@ -1,0 +1,192 @@
+// Things more than one screen needs: the tab bar, colours for a hole strip, the course library and location.
+(function () {
+  'use strict';
+  var L = window.L, P = window.P;
+
+  var GREEN = { 3: '#2F6B45', 4: '#3E9A61', 5: '#6FD08F', 6: '#6FD08F' };
+  var EMPTY = '#333336';
+  var DASH = '–';
+
+  var TABS = [
+    { id: 'home', label: 'Home', href: '#/', d1: 'M4 11l8-7 8 7', d2: 'M6 10v10h12V10' },
+    { id: 'rounds', label: 'Rounds', href: '#/rounds', d1: 'M6 21V4', d2: 'M6 4h11l-2.5 4L17 12H6' },
+    { plus: true },
+    { id: 'handicap', label: 'Handicap', href: '#/handicap', d1: 'M4 17l5-5 4 3 7-8', d2: 'M15 7h5v5' },
+    { id: 'courses', label: 'Courses', href: '#/courses', d1: 'M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z', d2: 'M14 11a2 2 0 1 1-4 0 2 2 0 0 1 4 0z' }
+  ];
+  P.tabs = function (active) {
+    return TABS.map(function (t) {
+      if (t.plus) return { plus: true };
+      var on = t.id === active;
+      return { tab: true, label: t.label, href: t.href, d1: t.d1, d2: t.d2, current: on ? 'page' : 'false', color: on ? '#EAEAEA' : '#8D8F96' };
+    });
+  };
+
+  var S = P.S = {
+    DASH: DASH, EMPTY: EMPTY, GREEN: GREEN,
+
+    today: function () { return L.isoDate(new Date()); },
+    round: function (st, id) {
+      for (var i = 0; i < st.rounds.length; i++) if (st.rounds[i].id === id) return st.rounds[i];
+      return null;
+    },
+    current: function (st) { return st.current ? S.round(st, st.current) : null; },
+    // The round an address means: its id if it gives one, else the one being played.
+    roundFor: function (ctx) { return ctx.args[0] ? S.round(ctx.state, ctx.args[0]) : S.current(ctx.state); },
+    hcp: function (st) { return L.handicap(st.rounds, st.me && st.me.hcp != null ? st.me.hcp : null); },
+    num: function (v, places) { return v == null ? DASH : v.toFixed(places == null ? 1 : places); },
+
+    // Bars for a course's pars: taller and lighter for longer holes.
+    shape: function (par, heights, dim) {
+      var h = heights || { 3: 6, 4: 10, 5: 14, 6: 14 };
+      return par.map(function (p, i) {
+        return { h: h[p] || h[4], c: dim && dim(i) ? '#2A2A2D' : (GREEN[p] || GREEN[4]) };
+      });
+    },
+    // One colour per hole in play for a player; holes without a score are grey.
+    strip: function (round, p) {
+      var s = round.players[p == null ? L.meIndex(round) : p].s, par = round.course.par;
+      return L.holesIn(round).map(function (i) { return s[i] == null ? EMPTY : (par[i] ? L.colorFor(s[i], par[i]) : '#6E6E72'); });
+    },
+    paint: function (st, v, par) { return st.settings.scores === 'classic' ? '#EAEAEA' : L.colorFor(v, par); },
+    mark: function (st, v, par) { return st.settings.scores === 'classic' ? L.markFor(v, par) : ''; },
+
+    // A course can be in the library with a name and a place but no card yet.
+    hasCard: function (c) { return c.par.length > 0; },
+    // Where tapping a course goes when starting a round: straight in, or to typing its card first.
+    playHref: function (c) { return c.par.length ? '#/new/' + c.id : '#/scan/for/' + c.id; },
+    courseLine: function (c) {
+      if (!c.par.length) return 'No card yet';
+      var par = c.par.reduce(function (t, p) { return t + p; }, 0);
+      return (par ? 'Par ' + par + ' · ' : '') + c.par.length + ' holes';
+    },
+    // My finished rounds over the whole of a course (all 9 of a nine-hole course count), newest first.
+    roundsAt: function (st, courseId) {
+      return st.rounds.filter(function (r) { return r.done && r.courseId === courseId && L.isComplete(r) && L.holesIn(r).length === r.course.par.length; })
+        .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    },
+    // Finished rounds of any length, oldest first.
+    doneRounds: function (st) {
+      return st.rounds.filter(function (r) { return r.done; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    },
+    dist: function (m, units) { return units === 'yd' ? L.toYards(m) : Math.round(m); },
+    // The length of holes `from` up to `to`, as the sum of the numbers shown hole by hole. Null if any is missing.
+    total: function (m, from, to, units) {
+      if (!m) return null;
+      for (var t = 0, i = from; i < to; i++) { if (!m[i]) return null; t += S.dist(m[i], units); }
+      return t;
+    },
+    // Library courses pile up as people search. Keep the newest `limit` that are neither played nor typed in here.
+    prune: function (limit) {
+      var st = P.state, used = {};
+      st.rounds.forEach(function (r) { used[r.courseId] = true; });
+      var spare = Object.keys(st.courses).filter(function (id) { return !st.courses[id].mine && !used[id]; });
+      spare.slice(0, Math.max(0, spare.length - limit)).forEach(function (id) { delete st.courses[id]; });
+    },
+    unit: function (units) { return units === 'yd' ? 'yd' : 'm'; }
+  };
+
+  // ---- the phone app around the page ----
+  // Inside the Android or iPhone app there is a window.pencilApp to pass messages through; in a browser there
+  // is none, and each caller falls back to what a browser can do.
+  var port = window.pencilApp && window.pencilApp.postMessage ? window.pencilApp : null, quietLocate = false;
+  P.app = {
+    on: !!port, info: null,
+    send: function (msg) {
+      if (!port) return false;
+      try { port.postMessage(JSON.stringify(msg)); } catch (e) { return false; }
+      return true;
+    },
+    // A tick under the thumb, where the phone allows it.
+    tick: function () { P.app.send({ type: 'haptic' }); }
+  };
+  if (port) {
+    port.onmessage = function (e) {
+      var msg;
+      try { msg = JSON.parse(e.data); } catch (x) { return; }
+      if (msg.type !== 'info') return;
+      P.app.info = msg;                                // { version, location, camera }: the last two say what the phone already allows
+      if (quietLocate && msg.location) { quietLocate = false; P.lib.locate(true); }
+      P.render();
+    };
+    P.app.send({ type: 'hello' });
+  }
+
+  // ---- the shared course library ----
+  // Courses the phone has seen are kept in state.courses so they work with no signal.
+  // The app's own pages are bundled in the app, so the server is always named in full.
+
+  // (Only the preview on this computer, which is on a numbered port, talks to itself.)
+  var API = (location.protocol === 'http:' && location.port && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) ? '' : 'https://icant.golf';
+  var lib = { list: [], at: 0, busy: false, failed: false, q: '', next: null, stale: false };
+  var here = null;                                   // { lat, lng } once the phone has said where it is
+
+  // Only the course itself is saved: its name, pars, indexes, tees and where it is.
+  function keep(courses) {
+    courses.forEach(function (c) {
+      if (P.state.courses[c.id] && P.state.courses[c.id].mine) return;
+      var saved = { id: c.id, name: c.name, par: c.par, si: c.si || null, tees: c.tees };
+      if (c.lat != null && c.lng != null) { saved.lat = c.lat; saved.lng = c.lng; }
+      delete P.state.courses[c.id];                  // put back at the end: the most lately seen are kept longest
+      P.state.courses[c.id] = saved;
+    });
+    S.prune(200);
+    P.save();
+  }
+
+  P.lib = {
+    here: function () { return here; },
+    list: function () { return lib.list; },
+    busy: function () { return lib.busy; },
+    // Ask the server for courses: near the phone if it knows where it is, matching `q` if given.
+    // The position is rounded to two decimal places (about a kilometre) before it leaves the phone.
+    fetch: function (q) {
+      q = (q || '').trim();
+      if (lib.busy) { lib.next = q; return; }        // one is out already: ask again when it is back
+      if (lib.at && q === lib.q && Date.now() - lib.at < 60000 && !lib.failed && !lib.stale) return;
+      lib.busy = true; lib.q = q; lib.stale = false; lib.next = null;
+      var url = API + '/api/courses?limit=30' + (q ? '&q=' + encodeURIComponent(q) : '') + (here ? '&lat=' + here.lat.toFixed(2) + '&lng=' + here.lng.toFixed(2) : '');
+      fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (body) {
+        lib.list = body.courses || []; lib.failed = false; keep(lib.list);
+      }).catch(function () { lib.failed = true; }).then(function () {
+        var next = lib.next;
+        lib.busy = false; lib.at = Date.now(); lib.next = null;
+        P.render();
+        if (next != null && (next !== lib.q || lib.stale)) P.lib.fetch(next);
+      });
+    },
+    // Send a typed-in course to the library. It stays on this phone whether or not that works.
+    add: function (course) {
+      fetch(API + '/api/courses', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(course) }).catch(function () {});
+    },
+    // Send a photo of a scorecard (already shrunk) to be read. Gives { course, unsure }, or fails with the
+    // server's word for what went wrong ('not_a_card', 'slow_down', ...), or 'offline'.
+    scan: function (blob) {
+      return fetch(API + '/api/scan', { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob }).then(function (r) {
+        return r.json().then(function (body) {
+          if (!r.ok || !body.course) throw new Error(body.error || 'reader_failed');
+          return body;
+        });
+      }, function () { throw new Error('offline'); });
+    },
+    // Ask the phone where it is. `quiet` only uses a permission already given.
+    locate: function (quiet) {
+      if (!navigator.geolocation) return;
+      var ask = function () {
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          lib.stale = true; P.lib.fetch(lib.next != null ? lib.next : lib.q);
+        }, function () {}, { maximumAge: 600000, timeout: 10000 });
+      };
+      if (!quiet) return ask();
+      // In the phone app, the app says whether location has already been allowed.
+      if (P.app.on) { if (!P.app.info) quietLocate = true; else if (P.app.info.location) ask(); return; }
+      if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: 'geolocation' }).then(function (p) { if (p.state === 'granted') ask(); }).catch(function () {});
+      }
+    },
+    // Erase: drop what is only held in memory too.
+    forget: function () { here = null; lib.list = []; lib.at = 0; lib.q = ''; lib.next = null; lib.stale = false; },
+    km: function (c) { return here && c.lat != null ? L.km(here.lat, here.lng, c.lat, c.lng) : null; }
+  };
+})();

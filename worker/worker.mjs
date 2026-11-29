@@ -1,0 +1,360 @@
+// Pencil's server: the shared course library, and reading a scorecard photo.
+// A Cloudflare Worker at icant.golf. Everything under /api/ comes here; the website's own pages are
+// static files served before the Worker runs (see wrangler.toml).
+//
+//   GET  /api/courses?q=&lat=&lng=&limit=   courses by name, or nearest first
+//   POST /api/courses                       someone typed a course in (kept back until approved), or typed
+//                                           the card for a course that had none (used straight away)
+//   GET  /api/export?after=                 the whole library, a page at a time: it is open data
+//   POST /api/scan                          a photo of a scorecard -> the course on it
+//
+// No accounts, no cookies, no logs written by this code. The only thing it keeps about a caller is a
+// scrambled form of their IP address, for two days, to count requests (see fingerprint()).
+import Anthropic from '@anthropic-ai/sdk';
+import L from '../src/lib.js';
+
+const CORS = { 'access-control-allow-origin': '*' };
+const json = (body, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...CORS },
+});
+
+const ADDS_A_DAY = 20;            // courses one phone may send in a day
+const SCANS_A_DAY = 12;           // card photos one phone may send in a day
+const SCANS_A_DAY_ALL = 300;      // and everyone together, so a flood cannot run up the bill (about US$3 to $5 a day at most)
+const EXPORTS_A_DAY = 300;         // pages of the open library one phone or computer may fetch in a day
+const TEE_WORDS = ['black', 'blue', 'white', 'yellow', 'red', 'green', 'gold', 'silver', 'orange', 'purple', 'back', 'middle', 'front', 'forward', 'championship', 'club', 'men', 'women', 'ladies', 'seniors', 'juniors'];
+const MAX_PHOTO = 3 * 1024 * 1024;
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith('/api/')) {
+      return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
+    }
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: { ...CORS, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
+    }
+    try {
+      if (url.pathname === '/api/courses' && request.method === 'GET') return await search(url, request, env);
+      if (url.pathname === '/api/courses' && request.method === 'POST') return await add(request, env);
+      if (url.pathname === '/api/scan' && request.method === 'POST') return await scan(request, env);
+      if (url.pathname === '/api/export' && request.method === 'GET') return await exportAll(url, request, env);
+      return json({ error: 'not_found' }, 404);
+    } catch (e) {
+      return json({ error: 'server' }, 500);
+    }
+  },
+
+  // Nightly: forget the request counts from before yesterday.
+  async scheduled(event, env) {
+    await env.DB.prepare('DELETE FROM limits WHERE day < ?').bind(dayString(-1)).run();
+  },
+};
+
+// ---- courses ----
+
+// A course as the app gets it. Nothing about the caller goes in: the app works out distances itself.
+function toCourse(row) {
+  const c = JSON.parse(row.data);
+  c.id = row.id;
+  if (row.lat != null) { c.lat = row.lat; c.lng = row.lng; }
+  return c;
+}
+const num = v => (v == null || v === '' || isNaN(Number(v)) ? null : Number(v));
+
+// Courses matching `q`, or the nearest ones. With no place given, Cloudflare's rough guess from the
+// caller's IP address (city level) is used to put nearby courses first. Neither place is stored or sent back.
+async function search(url, request, env) {
+  const q = (url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 60);
+  const limit = Math.max(1, Math.min(50, Math.round(num(url.searchParams.get('limit')) || 30)));
+  let lat = num(url.searchParams.get('lat')), lng = num(url.searchParams.get('lng'));
+  if ((lat == null || lng == null) && request.cf && request.cf.latitude != null) { lat = num(request.cf.latitude); lng = num(request.cf.longitude); }
+  const from = lat != null && lng != null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+
+  let rows = [];
+  if (q) {
+    const like = '%' + q.replace(/[\\%_]/g, '\\$&') + '%';
+    rows = (await env.DB.prepare("SELECT id, data, lat, lng FROM courses WHERE status = 'ok' AND name_lc LIKE ? ESCAPE '\\' LIMIT 300").bind(like).all()).results;
+  } else if (from) {
+    // Widen the box until there are enough: about 65 km, then 280 km, then 900 km.
+    for (const deg of [0.6, 2.5, 8]) {
+      const wide = deg / Math.max(0.2, Math.cos(from.lat * Math.PI / 180));
+      rows = (await env.DB.prepare("SELECT id, data, lat, lng FROM courses WHERE status = 'ok' AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? LIMIT 500")
+        .bind(from.lat - deg, from.lat + deg, from.lng - wide, from.lng + wide).all()).results;
+      if (rows.length >= limit) break;
+    }
+  }
+  const far = r => (from && r.lat != null ? L.km(from.lat, from.lng, r.lat, r.lng) : Infinity);
+  rows.sort((a, b) => far(a) - far(b) || a.id.localeCompare(b.id));
+  return json({ courses: rows.slice(0, limit).map(toCourse) });
+}
+
+// The library is open data (it contains OpenStreetMap data, so the Open Database License asks for this).
+// Approved courses only, 1,000 at a time in id order; pass the last id back as `after` for the next page.
+const LICENCE = 'Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/';
+const CREDIT = 'Contains information from OpenStreetMap, © OpenStreetMap contributors, https://www.openstreetmap.org/copyright';
+async function exportAll(url, request, env) {
+  if (!(await allow(env, 'export', request, EXPORTS_A_DAY))) return json({ error: 'slow_down' }, 429);
+  const after = (url.searchParams.get('after') || '').slice(0, 40);
+  const rows = (await env.DB.prepare("SELECT id, data, lat, lng, src FROM courses WHERE status = 'ok' AND id > ? ORDER BY id LIMIT 1000").bind(after).all()).results;
+  return json({ licence: LICENCE, attribution: CREDIT, courses: rows.map(r => ({ ...toCourse(r), source: r.src })), next: rows.length === 1000 ? rows[999].id : null });
+}
+
+// A course someone typed in or scanned.
+// - The card for a course already in the library that has none (a name from OpenStreetMap, say): it fills
+//   that course for everyone straight away. Only numbers are taken; the name and place stay as they were,
+//   and only the first card sent is used.
+// - A course that is not in the library: stored as 'new' and not shown to anyone else until approved.
+async function add(request, env) {
+  if (!(await allow(env, 'add', request, ADDS_A_DAY))) return json({ error: 'slow_down' }, 429);
+  const text = await request.text();
+  if (text.length > 20000) return json({ error: 'too_big' }, 413);
+  let body;
+  try { body = JSON.parse(text); } catch (e) { return json({ error: 'bad_json' }, 400); }
+  const out = L.cleanCourse(body || {});
+  if (out.error) return json({ error: out.error }, 400);
+  const c = out.course;
+  if (typeof body.for === 'string' && body.for.length <= 40) {
+    const base = await env.DB.prepare("SELECT id, data FROM courses WHERE id = ? AND status = 'ok'").bind(body.for).first();
+    if (base) {
+      // Numbers only: a tee keeps its name only if it is a plain tee word, so nothing typed here is published unread.
+      const tees = c.tees.map(t => ({ ...t, name: TEE_WORDS.includes(t.name.toLowerCase()) ? t.name : '' }));
+      const filled = JSON.stringify({ name: JSON.parse(base.data).name, par: c.par, si: c.si, tees });
+      const done = await env.DB.prepare("UPDATE courses SET data = ?, holes = ?, src = src || '+user' WHERE id = ? AND status = 'ok' AND holes = 0 RETURNING id").bind(filled, c.par.length, base.id).first();
+      return json({ id: base.id, filled: !!done });
+    }
+  }
+  const id = /^[a-z0-9]{16}$/.test(body.id || '') ? body.id : L.newId();
+  const data = JSON.stringify({ name: c.name, par: c.par, si: c.si, tees: c.tees });
+  await env.DB.prepare("INSERT OR IGNORE INTO courses (id, name, name_lc, holes, lat, lng, data, status, src, created) VALUES (?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)")
+    .bind(id, c.name, c.name.toLowerCase(), c.par.length, c.lat ?? null, c.lng ?? null, data, body.src === 'scan' ? 'scan' : 'user', dayString(0)).run();
+  return json({ id });
+}
+
+// ---- reading a scorecard photo ----
+// Claude reads the photo; plain arithmetic checks what it read (see doubts(), sums() and build()).
+// There are two readers. Measured on 2026-11-29 (README, "Reading a scorecard photo"): 'careful' read every
+// test card with no mistakes at about 1 US cent a photo; 'quick' costs a twentieth of that and is as good on
+// a sharp photo, but got about one number in eight wrong on tilted, glary ones. The owner chose accuracy,
+// so 'careful' reads every photo. SCAN_FIRST and SCAN_SECOND in wrangler.toml can change that: a second
+// reader, if set, re-reads a photo whose first read failed a check, and the better answer is used.
+// The app shrinks the photo first. The photo is passed on and then dropped: it is never written to the
+// database or anywhere else by this code.
+const READERS = {
+  quick: { model: 'claude-haiku-5-5', thinking: { type: 'disabled' }, effort: 'low', max_tokens: 3000 },
+  careful: { model: 'claude-sonnet-5-5', thinking: { type: 'adaptive' }, effort: 'medium', max_tokens: 12000 },
+};
+
+const ROW_TOTALS = { type: 'array', items: { type: 'integer' } };
+const CARD = {
+  type: 'object', additionalProperties: false,
+  required: ['is_scorecard', 'name', 'holes', 'par', 'par_totals', 'stroke_index', 'units', 'tees', 'unsure'],
+  properties: {
+    is_scorecard: { type: 'boolean' },
+    name: { type: 'string' },
+    holes: { type: 'integer', enum: [9, 18] },
+    par: { type: 'array', items: { type: 'integer' } },
+    par_totals: ROW_TOTALS,
+    stroke_index: { type: 'array', items: { type: 'integer' } },
+    units: { type: 'string', enum: ['metres', 'yards'] },
+    tees: {
+      type: 'array',
+      items: {
+        type: 'object', additionalProperties: false, required: ['name', 'colour', 'lengths', 'totals', 'rating', 'slope'],
+        properties: {
+          name: { type: 'string' },
+          colour: { type: 'string', enum: ['black', 'blue', 'white', 'yellow', 'red', 'green', 'gold', 'other'] },
+          lengths: { type: 'array', items: { type: 'integer' } },
+          totals: ROW_TOTALS,
+          rating: { type: 'number' },
+          slope: { type: 'integer' },
+        },
+      },
+    },
+    unsure: { type: 'array', items: { type: 'string' } },
+  },
+};
+const PROMPT = `This is a photo of a golf scorecard. Read the printed numbers and fill in the fields.
+- holes: 9 or 18.
+- An 18-hole card is usually two tables, holes 1 to 9 and holes 10 to 18. Each table has its own par row, its own index row and its own length rows. Copy each row from its own table, cell by cell under its hole number. The second table's numbers are different from the first's: never repeat the first table's row for the second.
+- par and stroke_index: one number a hole, in hole order (all of the first table's, then all of the second's). Use 0 for any you cannot read. If a table prints more than one par or index row, use its first.
+- tees: one entry for each row or column of hole lengths, longest first. lengths has one number a hole, 0 if unreadable. rating and slope are 0 unless printed.
+- par_totals, and totals in each tee: the totals PRINTED on the card for that row, as [OUT, IN] (just [total] for nine holes). Copy what is printed; do not add the row up yourself. Use 0 for a total that is not printed.
+- units: whether the lengths are metres or yards.
+- name: the course name if it is printed, otherwise empty.
+- unsure: every cell you had to guess, written like "par 7" or "Blue 12".
+Ignore handwriting. If this is not a golf scorecard, set is_scorecard to false and leave the rest empty.`;
+const DOTS = { black: '#3A3A3D', blue: '#5B8DEF', white: '#EAEAEA', yellow: '#E9B949', red: '#E5604D', green: '#4DBB7F', gold: '#D19A33', other: '#A0A0A3' };
+
+function base64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+// Checks that need no AI, using what is always true of a scorecard. Anything that fails is added to the
+// cells the app asks the player to look at, and sends the photo for a second, more careful read.
+const LENGTHS = { 3: [60, 260], 4: [200, 480], 5: [380, 620], 6: [520, 800] };
+function doubts(course) {
+  const out = [], n = course.par.length, total = course.par.reduce((t, p) => t + p, 0);
+  // A nine is par 27 to 38, eighteen 62 to 74. Outside that, a par has been misread somewhere.
+  if (total < (n === 9 ? 27 : 62) || total > (n === 9 ? 38 : 74)) out.push('par total ' + total);
+  // Each stroke index appears once on a card.
+  if (course.si) {
+    const seen = new Map();
+    course.si.forEach((v, i) => { if (v != null) seen.set(v, (seen.get(v) || []).concat(i + 1)); });
+    for (const holes of seen.values()) if (holes.length > 1) holes.forEach(h => out.push('index ' + h));
+    course.si.forEach((v, i) => { if (v == null || (n === 18 && v > 18)) out.push('index ' + (i + 1)); });
+  }
+  // A hole's length has to suit its par.
+  course.tees.forEach((t, k) => {
+    if (!t.m) return;
+    const label = t.name || 'Tee ' + (k + 1);
+    t.m.forEach((v, i) => {
+      const range = LENGTHS[course.par[i]];
+      if (v == null || (range && (v < range[0] || v > range[1]))) out.push(label + ' ' + (i + 1));
+    });
+  });
+  return out;
+}
+// The card adds its own rows up: OUT and IN are printed. If the numbers read for a nine do not add up to
+// the total printed beside them, something in that nine was misread. `printed` is [out, in] or [total].
+function sums(label, row, printed, out) {
+  (printed || []).slice(0, 2).forEach((want, k) => {
+    const part = row.slice(k * 9, k * 9 + 9);
+    if (!want || part.length < 9 || part.some(v => !v)) return;
+    if (part.reduce((t, v) => t + v, 0) !== want) out.push(label + (row.length === 9 ? ' total' : k ? ' in' : ' out'));
+  });
+}
+
+// One read of the photo by one model. Gives back the card as read, or the reason there is none.
+async function read(client, reader, type, data) {
+  let res;
+  try {
+    res = await client.messages.create({
+      model: reader.model,
+      max_tokens: reader.max_tokens,
+      thinking: reader.thinking,
+      output_config: { effort: reader.effort, format: { type: 'json_schema', schema: CARD } },
+      messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: type, data } }, { type: 'text', text: PROMPT }] }],
+    });
+  } catch (e) {
+    if (e instanceof Anthropic.RateLimitError) return { error: 'busy', status: 503 };
+    if (e instanceof Anthropic.AuthenticationError) return { error: 'key_rejected', status: 503 };   // a key is set, but Anthropic will not take it
+    if (e instanceof Anthropic.APIError) return { error: 'reader_failed', status: 502 };
+    throw e;
+  }
+  const tokens = { model: reader.model, in: res.usage.input_tokens, out: res.usage.output_tokens };
+  // A refusal or a cut-off answer may not be the shape asked for, so only a clean finish is read.
+  if (res.stop_reason !== 'end_turn') return { error: 'unreadable', status: 422, tokens };
+  const block = res.content.find(b => b.type === 'text');
+  let card;
+  try { card = JSON.parse(block.text); } catch (e) { return { error: 'unreadable', status: 422, tokens }; }
+  if (!card.is_scorecard) return { error: 'not_a_card', status: 422, tokens };
+  return { card, tokens };
+}
+
+// Turn what a model read into a course, with every cell worth a second look.
+function build(card) {
+  const n = card.holes === 9 ? 9 : 18, fit = list => (list || []).slice(0, n).concat(Array(n).fill(0)).slice(0, n);
+  const yards = card.units === 'yards', metres = v => (yards ? Math.round(v / 1.09361 * 10) / 10 : v);
+  const flags = [];
+  // The printed totals are checked against the numbers exactly as read, before anything is changed.
+  sums('par', fit(card.par), card.par_totals, flags);
+  (card.tees || []).slice(0, 6).forEach((t, k) => sums(t.name || 'Tee ' + (k + 1), fit(t.lengths), t.totals, flags));
+  // Hole lengths are three-digit numbers and are read far more reliably than the single-digit pars, so the
+  // longest tee's lengths are used to check them. A par that could not be read, or that is impossible for
+  // its hole (a 512 m par 4, a 150 m par 4), is set to the par the length clearly means, and flagged.
+  const long = card.tees && card.tees[0] ? fit(card.tees[0].lengths).map(metres) : [];
+  const implied = m => (m >= 60 && m <= 225 ? 3 : m >= 240 && m <= 420 ? 4 : m >= 450 && m <= 620 ? 5 : 0);
+  const par = fit(card.par).map((p, i) => {
+    const ok = p >= 3 && p <= 6, want = implied(long[i] || 0), range = LENGTHS[p];
+    if (ok && !(want && want !== p && long[i] && (long[i] < range[0] || long[i] > range[1]))) return p;
+    flags.push('par ' + (i + 1));
+    return want || (ok ? p : 4);
+  });
+  const out = L.cleanCourse({
+    name: card.name || 'Scanned course',
+    par,
+    si: fit(card.stroke_index),
+    tees: (card.tees || []).slice(0, 6).map(t => ({
+      name: t.name, dot: DOTS[t.colour] || DOTS.other,
+      m: fit(t.lengths).map(metres),
+      rating: t.rating, slope: t.slope,
+    })),
+  });
+  if (out.error) return { error: 'unreadable', status: 422 };
+  return {
+    course: { ...out.course, name: card.name ? out.course.name : '' },
+    // The model's own notes are kept only when they name a cell ("par 7", "Blue 12"), so the app can point at it.
+    unsure: [...new Set(flags.concat((card.unsure || []).map(String).filter(u => /^[\w' ]{1,20} \d{1,2}$/.test(u)), doubts(out.course)))].slice(0, 60),
+  };
+}
+
+async function scan(request, env) {
+  if (!env.ANTHROPIC_API_KEY && !env.CLAUDE) return json({ error: 'off' }, 503);
+  const type = (request.headers.get('content-type') || '').split(';')[0].trim();
+  if (!PHOTO_TYPES.includes(type)) return json({ error: 'not_a_photo' }, 415);
+  if (Number(request.headers.get('content-length')) > MAX_PHOTO) return json({ error: 'too_big' }, 413);
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (!bytes.length || bytes.length > MAX_PHOTO) return json({ error: 'too_big' }, 413);
+  if (!(await allow(env, 'scan', request, SCANS_A_DAY))) return json({ error: 'slow_down' }, 429);
+  if (!(await allowAll(env, 'scan:all', Number(env.SCANS_A_DAY_ALL) || SCANS_A_DAY_ALL))) return json({ error: 'busy' }, 503);
+
+  const client = env.CLAUDE || new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  const data = base64(bytes), tokens = [];
+  const firstReader = READERS[env.SCAN_FIRST] || READERS.careful;
+  const secondReader = READERS[env.SCAN_SECOND] || null;
+  const attempt = async reader => {
+    const r = await read(client, reader, type, data);
+    if (r.tokens) tokens.push(r.tokens);
+    return r.card ? build(r.card) : r;
+  };
+  let best = await attempt(firstReader);
+  // A key or service problem will not be cured by asking again. Anything else, or any doubt, gets the second read.
+  const giveUp = best.error && best.status !== 422;
+  if (!giveUp && secondReader && secondReader !== firstReader && (best.error || best.unsure.length)) {
+    const second = await attempt(secondReader);
+    if (!second.error && (best.error || second.unsure.length <= best.unsure.length)) best = second;
+  }
+  if (best.error) return json({ error: best.error }, best.status);
+  return json({ course: best.course, unsure: best.unsure, tokens });
+}
+
+// ---- counting requests ----
+
+function dayString(offset) {
+  return new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+}
+async function saltOf(env) {
+  let row = await env.DB.prepare("SELECT v FROM meta WHERE k = 'salt'").first();
+  if (!row) {
+    const v = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
+    await env.DB.prepare("INSERT OR IGNORE INTO meta (k, v) VALUES ('salt', ?)").bind(v).run();
+    row = await env.DB.prepare("SELECT v FROM meta WHERE k = 'salt'").first();
+  }
+  return row.v;
+}
+// The caller's IP address mixed with a secret and today's date, then hashed and cut short. The address
+// itself is never stored, and tomorrow's value for the same address is different.
+async function fingerprint(env, request, day) {
+  const ip = network(request.headers.get('cf-connecting-ip') || 'local');
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode((await saltOf(env)) + '|' + day + '|' + ip));
+  return Array.from(new Uint8Array(hash).slice(0, 8), b => b.toString(16).padStart(2, '0')).join('');
+}
+// An IPv6 home or phone has a whole /64 network of addresses, so those are counted as one caller:
+// the address is written out in full (the "::" shorthand expanded) and its first four groups kept.
+function network(ip) {
+  if (!ip.includes(':')) return ip;
+  const [head, tail] = ip.split('::'), h = head ? head.split(':') : [], t = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? h : h.concat(Array(Math.max(0, 8 - h.length - t.length)).fill('0'), t);
+  return groups.slice(0, 4).map(g => g.replace(/^0+(?=.)/, '').toLowerCase()).join(':');
+}
+async function allowAll(env, key, max) {
+  const row = await env.DB.prepare('INSERT INTO limits (key, day, n) VALUES (?, ?, 1) ON CONFLICT (key, day) DO UPDATE SET n = n + 1 RETURNING n').bind(key, dayString(0)).first();
+  return row.n <= max;
+}
+async function allow(env, kind, request, max) {
+  return allowAll(env, kind + ':' + (await fingerprint(env, request, dayString(0))), max);
+}

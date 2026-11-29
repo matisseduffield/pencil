@@ -1,0 +1,71 @@
+<style>
+.v-Courses input::placeholder{color:#8D8F96}
+.v-Courses .search{transition:box-shadow .15s}
+.v-Courses .search:focus-within{box-shadow:inset 0 0 0 1.5px #FF8C4A}
+.v-Courses .search input{outline:none}
+</style>
+<div class="screen v-Courses" style="--px: 20px; --pb: 84px; position: relative; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; height: 48px; margin-right: -14px; flex: none">
+    <h1 style="margin: 0; font-size: 17px; font-weight: 400; color: #A0A0A3">Courses</h1>
+    <a href="#/scan" style="height: 44px; padding: 0 14px; display: flex; align-items: center; font-size: 17px; font-weight: 500; color: {{accent}}; text-decoration: none">Add</a>
+  </header>
+
+  <div class="search" style="margin-top: 8px; flex: none; display: flex; align-items: center; gap: 4px; height: 50px; padding: 0 4px 0 16px; border-radius: 16px; background: #232326; box-shadow: inset 0 0 0 1px #2E2E31">
+    <label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#A0A0A3" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search courses</span>
+      <input type="search" data-k="q" placeholder="Search courses" autocomplete="off" autocorrect="off" enterkeyhint="search" value="{{q}}" onChange="{{setQ}}" style="flex: 1; min-width: 0; height: 48px; border: 0; padding: 0; background: none; color: #EAEAEA; font: inherit; font-size: 18px">
+    </label>
+    <button aria-label="Courses near me" onClick="{{locate}}" style="width: 42px; height: 42px; flex: none; border: 0; border-radius: 12px; padding: 0; background: none; color: #4DBB7F; display: flex; align-items: center; justify-content: center; cursor: pointer">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4L4 11l7 2 2 7z"></path></svg>
+    </button>
+  </div>
+
+  <sc-if value="{{hasPlayed}}">
+  <section aria-labelledby="played-label" style="margin-top: 30px">
+    <div style="height: 28px; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0; font-size: 15px; color: #A0A0A3">
+      <span id="played-label">Played</span>
+      <span>Best</span>
+    </div>
+    <sc-for list="{{played}}" as="c">
+      <a href="{{c.href}}" style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #2A2A2D; color: #EAEAEA; text-decoration: none">
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 21px">{{c.name}}</span>
+          <span style="font-size: 14px; color: #A0A0A3">{{c.note}}</span>
+          <span aria-hidden="true" style="display: flex; align-items: flex-end; gap: 3px; height: 14px; margin-top: 8px">
+            <sc-for list="{{c.shape}}" as="h">
+              <span style="flex: 1; max-width: 14px; height: {{h.h}}px; border-radius: 2px; background: {{h.c}}"></span>
+            </sc-for>
+          </span>
+        </span>
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 28px">{{c.best}}</span>
+      </a>
+    </sc-for>
+  </section>
+  </sc-if>
+
+  <sc-if value="{{hasNearby}}">
+  <section aria-labelledby="near-label" style="margin-top: 30px">
+    <div style="height: 28px; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0; font-size: 15px; color: #A0A0A3">
+      <span id="near-label">{{nearTitle}}</span>
+      <span>{{nearRight}}</span>
+    </div>
+    <sc-for list="{{nearby}}" as="c">
+      <a href="{{c.href}}" style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #2A2A2D; color: #EAEAEA; text-decoration: none">
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 21px">{{c.name}}</span>
+          <span style="font-size: 14px; color: #A0A0A3">{{c.note}}</span>
+          <span aria-hidden="true" style="display: flex; align-items: flex-end; gap: 3px; height: 14px; margin-top: 8px">
+            <sc-for list="{{c.shape}}" as="h">
+              <span style="flex: 1; max-width: 14px; height: {{h.h}}px; border-radius: 2px; background: {{h.c}}"></span>
+            </sc-for>
+          </span>
+        </span>
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 18px; color: #A0A0A3">{{c.km}}</span>
+      </a>
+    </sc-for>
+  </section>
+  </sc-if>
+  <p style="margin: 22px 0 0; flex: none; text-align: center; font-size: 12px"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color: #6E6E72; text-decoration: none">Course data &#169; OpenStreetMap contributors</a></p>
+</div>

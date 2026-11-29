@@ -1,0 +1,216 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const L = require('../src/lib.js');
+
+const PAR = [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 3, 5, 4, 4, 3, 4, 4, 5];
+const SI = [7, 11, 15, 3, 1, 9, 17, 5, 13, 8, 16, 2, 6, 12, 18, 4, 10, 14];
+function round(scores, extra = {}) {
+  return {
+    id: 'r', date: '2026-11-15', done: true, play: 'all',
+    course: { name: 'Riverside', par: PAR, si: SI, tee: { name: 'Back', rating: 71.2, slope: 128 } },
+    players: [{ name: 'Sam', me: true, s: scores }],
+    ...extra,
+  };
+}
+const level = PAR.slice();
+const plus = n => PAR.map((p, i) => p + (i < n ? 1 : 0));
+
+test('score colours follow the result', () => {
+  assert.equal(L.colorFor(3, 4), L.COLORS.under);
+  assert.equal(L.colorFor(2, 5), L.COLORS.under);
+  assert.equal(L.colorFor(4, 4), L.COLORS.par);
+  assert.equal(L.colorFor(5, 4), L.COLORS.bogey);
+  assert.equal(L.colorFor(6, 4), L.COLORS.double);
+  assert.equal(L.colorFor(7, 4), L.COLORS.worse);
+  assert.equal(L.colorFor(9, 4), L.COLORS.worse);
+  assert.equal(L.colorFor(5, null), '#EAEAEA');
+});
+
+test('classic marks', () => {
+  assert.equal(L.markFor(2, 4), 'mk-e');
+  assert.equal(L.markFor(3, 4), 'mk-b');
+  assert.equal(L.markFor(4, 4), '');
+  assert.equal(L.markFor(5, 4), 'mk-o');
+  assert.equal(L.markFor(7, 4), 'mk-d');
+  assert.equal(L.markFor(5, 0), '');
+});
+
+test('words and vs par', () => {
+  assert.equal(L.wordFor(1, 3), 'Ace');
+  assert.equal(L.wordFor(3, 5), 'Eagle');
+  assert.equal(L.wordFor(6, 4), 'Double');
+  assert.equal(L.wordFor(8, 4), '+4');
+  assert.equal(L.vsPar(0), 'E');
+  assert.equal(L.vsPar(0, 'Level'), 'Level');
+  assert.equal(L.vsPar(4), '+4');
+  assert.equal(L.vsPar(-1), '−1');
+});
+
+test('holes in play', () => {
+  assert.equal(L.holesIn(round(level)).length, 18);
+  assert.deepEqual(L.holesIn(round(level, { play: 'front' })), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(L.holesIn(round(level, { play: 'back' }))[0], 9);
+  const nine = round([4, 3, 4], { play: 'back' });
+  nine.course = { name: 'Old Quarry', par: [4, 3, 4, 4, 5, 3, 4, 4, 4] };
+  assert.equal(L.holesIn(nine).length, 9);
+  assert.equal(L.parOf(nine), 35);
+  assert.equal(L.parOf(round(level)), 72);
+  assert.equal(L.parOf(round(level, { play: 'front' })), 36);
+});
+
+test('totals count only the holes scored', () => {
+  const s = [4, 5, 3, 5, 4, 5].concat(Array(12).fill(null));
+  const t = L.totals(round(s, { done: false }), 0);
+  assert.deepEqual(t, { strokes: 26, thru: 6, over: 2, holes: 18 });
+  assert.equal(L.isComplete(round(s)), false);
+  assert.equal(L.isComplete(round(level)), true);
+  assert.equal(L.holesPlayed(round(s)), 6);
+});
+
+test('a course with no par still adds up', () => {
+  const r = round([5, 4, 6].concat(Array(15).fill(null)));
+  r.course = { name: 'Somewhere', par: Array(18).fill(0) };
+  assert.equal(L.totals(r, 0).strokes, 15);
+  assert.equal(L.totals(r, 0).over, null);
+});
+
+test('next player is the next one without a score on the hole', () => {
+  const r = round(level);
+  r.players = [{ name: 'Sam', me: true, s: [4] }, { name: 'Jo', s: [] }, { name: 'Alex', s: [5] }];
+  assert.equal(L.nextPlayer(r, 0, 0), 1);
+  r.players[1].s[0] = 4;
+  assert.equal(L.nextPlayer(r, 0, 1), 1);
+});
+
+test('result counts', () => {
+  const s = level.slice(); s[0] = 3; s[1] = 5; s[2] = 5; s[3] = 8;
+  assert.deepEqual(L.counts(round(s), 0), { under: 1, par: 14, bogey: 1, worse: 2 });
+});
+
+test('only finished full rounds are mine to compare', () => {
+  const list = [
+    round(level, { id: 'a', date: '2026-11-01' }),
+    round(level, { id: 'b', date: '2026-10-01' }),
+    round(level, { id: 'c', done: false }),
+    round(level.slice(0, 9).concat(Array(9).fill(null)), { id: 'd', play: 'front' }),
+    round([4, 4].concat(Array(16).fill(null)), { id: 'e' }),
+  ];
+  assert.deepEqual(L.myRounds(list).map(r => r.id), ['b', 'a']);
+});
+
+test('scoring by par', () => {
+  const out = L.byPar([round(plus(18))]);
+  assert.deepEqual(out.map(x => x.avg), [4, 5, 6]);
+  assert.equal(L.byPar([])[0].avg, null);
+});
+
+test('how many differentials count', () => {
+  assert.equal(L.countRule(2), null);
+  assert.deepEqual(L.countRule(3), { use: 1, adjust: -2 });
+  assert.deepEqual(L.countRule(6), { use: 2, adjust: -1 });
+  assert.deepEqual(L.countRule(11), { use: 3, adjust: 0 });
+  assert.deepEqual(L.countRule(19), { use: 7, adjust: 0 });
+  assert.deepEqual(L.countRule(20), { use: 8, adjust: 0 });
+  assert.deepEqual(L.countRule(40), { use: 8, adjust: 0 });
+});
+
+test('differential from rating and slope', () => {
+  // 78 at 71.2 / 128: (113 / 128) x 6.8 = 6.0
+  assert.equal(L.differential(round(plus(6)), 7.4), 6);
+  // No rating: the course counts as its par at slope 113.
+  const r = round(plus(6)); r.course = { name: 'X', par: PAR };
+  assert.equal(L.differential(r, 7.4), 6);
+});
+
+test('a blow-up hole is capped at net double bogey', () => {
+  const s = level.slice(); s[4] = 12;             // stroke index 1
+  // Index 7.4 at 71.2/128 is a course handicap of 8, so one stroke on index 1: cap is 4 + 2 + 1 = 7.
+  assert.equal(L.adjustedGross(round(s), 7.4), 72 + 3);
+  // With no handicap yet the cap is par + 5.
+  assert.equal(L.adjustedGross(round(s), null), 72 + 5);
+});
+
+test('index needs three rounds and uses the best of the last twenty', () => {
+  assert.equal(L.indexFrom([10, 12]), null);
+  assert.equal(L.indexFrom([10, 12, 14]), 8);               // lowest 1, minus 2
+  assert.equal(L.indexFrom([10, 12, 14, 9, 20]), 9);        // lowest 1
+  const twenty = [20, 6, 7, 8, 9, 10, 11, 12, 13, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30];
+  assert.equal(L.indexFrom(twenty), L.round1((6 + 7 + 8 + 9 + 10 + 11 + 12 + 13) / 8));
+  assert.equal(L.indexFrom([1].concat(twenty)), 9.5);       // the 1 has dropped out of the last twenty
+});
+
+test('handicap summary', () => {
+  const none = L.handicap([], null);
+  assert.equal(none.index, null);
+  assert.equal(none.toGo, 3);
+  assert.equal(L.handicap([], 12.4).index, 12.4);
+  const three = [1, 2, 3].map(n => round(plus(10), { id: 'r' + n, date: '2026-11-0' + n }));
+  const h = L.handicap(three, null);
+  assert.equal(h.played, 3);
+  assert.equal(h.toGo, 0);
+  assert.equal(h.fromRounds, true);
+  assert.equal(h.counting.length, 1);
+  assert.equal(typeof h.index, 'number');
+  assert.equal(L.indexBefore(three, null, '2026-11-03'), null);
+  assert.equal(L.indexBefore(three, 20, '2026-11-03'), 20);
+});
+
+test('cleaning a typed course', () => {
+  assert.equal(L.cleanCourse({ name: ' ', par: PAR }).error, 'name');
+  assert.equal(L.cleanCourse({ name: 'Pinecrest', par: [4, 4] }).error, 'holes');
+  assert.equal(L.cleanCourse({ name: 'Pinecrest', par: PAR.map(() => 9) }).error, 'par');
+  const ok = L.cleanCourse({ name: '  Pine   crest ', par: PAR, si: SI, tees: [{ name: 'White', dot: '#EAEAEA', m: PAR.map(p => p * 90), rating: 70.1, slope: 121 }] });
+  assert.equal(ok.course.name, 'Pine crest');
+  assert.equal(ok.course.tees[0].slope, 121);
+  assert.equal(ok.course.tees[0].m[3], 450);
+  const bare = L.cleanCourse({ name: 'Pinecrest', par: PAR, si: [1, 2] });
+  assert.equal(bare.course.si, null);
+  const part = L.cleanCourse({ name: 'Pinecrest', par: PAR, si: [1].concat(Array(17).fill(0)) });
+  assert.equal(part.course.si[0], 1);
+  assert.equal(part.course.si[1], null);
+  assert.equal(bare.course.tees.length, 1);
+});
+
+test('dates and numbers', () => {
+  assert.equal(L.fmtDate('2026-11-29', 'day'), 'Sunday 29 November');
+  assert.equal(L.fmtDate('2026-11-29', 'long'), '29 November 2026');
+  assert.equal(L.fmtDate('2026-11-15'), '15 Nov');
+  assert.equal(L.fmtDate('2026-11-15', 'wshort'), 'Sun 15 Nov');
+  assert.equal(L.isoDate(new Date(2026, 10, 9)), '2026-11-09');
+  assert.equal(L.fmtInt(6361), '6,361');
+  assert.equal(L.kmLabel(2.14), '2.1');
+  assert.equal(L.kmLabel(12.3), '12');
+  assert.ok(Math.abs(L.km(-34.9285, 138.6007, -34.9285, 138.7007) - 9.12) < 0.2);
+  assert.equal(L.newId().length, 16);
+});
+
+test('an average that lands on a half rounds up', () => {
+  // (1.3 + 5.6) / 2 - 1 is 2.45 on paper, which a plain rounding of the sum gets wrong.
+  assert.equal(L.indexFrom([1.3, 5.6, 9, 9, 9, 9]), 2.5);
+  assert.equal(L.indexFrom([10.1, 10.2, 30, 30, 30, 30, 30]), 10.2);
+});
+
+test('handicaps as people write them', () => {
+  assert.equal(L.parseHcp('12.4'), 12.4);
+  assert.equal(L.parseHcp('12,4'), 12.4);
+  assert.equal(L.parseHcp('+2.1'), -2.1);
+  assert.equal(L.parseHcp('54'), 54);
+  assert.equal(L.parseHcp('124'), null);
+  assert.equal(L.parseHcp(''), null);
+  assert.equal(L.parseHcp('+'), null);
+  assert.equal(L.fmtHcp(-2.1), '+2.1');
+  assert.equal(L.fmtHcp(12), '12.0');
+});
+
+test('a player better than scratch gives strokes back in the cap', () => {
+  // Off +2 on a neutral course the two easiest holes allow one stroke fewer: par + 1, not par + 2.
+  const r = round(PAR.map(p => p + 4), { course: { name: 'Flat', par: PAR, si: SI, tee: {} } });
+  assert.equal(L.adjustedGross(r, -2), 72 + 36 - 2);
+  assert.equal(L.adjustedGross(r, 0), 72 + 36);
+});
+
+test('a length typed in yards comes back as the same number', () => {
+  for (let y = 60; y <= 700; y++) assert.equal(L.toYards(L.fromYards(y)), y);
+  const out = L.cleanCourse({ name: 'Yards', par: PAR, tees: [{ m: PAR.map(() => L.fromYards(415)) }] });
+  assert.equal(L.toYards(out.course.tees[0].m[0]), 415);
+});

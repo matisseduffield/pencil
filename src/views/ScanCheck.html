@@ -1,0 +1,78 @@
+<style>
+.v-ScanCheck .name::placeholder{color:#5A5A5D}
+.v-ScanCheck .name{outline:none}
+.v-ScanCheck .namewrap:focus-within{border-bottom-color:#FF8C4A}
+</style>
+<div class="screen v-ScanCheck" style="--px: 20px; --pb: 20px; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; height: 48px; margin: 0 -14px; flex: none">
+    <a href="{{retakeHref}}" aria-label="Back" style="width: 44px; height: 44px; color: #EAEAEA; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <h1 style="flex: 1; margin: 0; font-size: 17px; font-weight: 400; color: #A0A0A3">Check the card</h1>
+    <button onClick="{{save}}" disabled="{{saveOff}}" style="height: 44px; border: 0; padding: 0 14px; background: none; font: inherit; color: #FF8C4A; font-size: 17px; font-weight: 500; opacity: {{saveOpacity}}; cursor: pointer">Save</button>
+  </header>
+
+  <a href="{{retakeHref}}" aria-label="Take the photo again" style="position: relative; margin-top: 10px; height: 92px; flex: none; border-radius: 12px; overflow: hidden; background: repeating-linear-gradient(135deg, #222225 0 10px, #26262A 10px 20px); display: flex; align-items: flex-end; justify-content: flex-end; padding: 10px 12px; box-sizing: border-box; text-decoration: none">
+    <sc-if value="{{hasPhoto}}">
+      <img alt="" src="{{photo}}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55">
+    </sc-if>
+    <span style="position: relative; font-size: 15px; font-weight: 500; color: #FF8C4A; text-shadow: 0 1px 6px #000">Retake</span>
+  </a>
+
+  <div style="margin-top: 18px; display: flex; flex-direction: column; gap: 4px">
+    <sc-if value="{{nameLocked}}">
+      <span style="font-size: 34px; font-weight: 500; line-height: 1.1">{{name}}</span>
+    </sc-if>
+    <sc-if value="{{nameOpen}}">
+      <label class="namewrap" style="display: block; border-bottom: 1px solid #3A3A3D">
+        <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Course name</span>
+        <input class="name" data-k="name" type="text" placeholder="Course name" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="{{name}}" onChange="{{setName}}" style="width: 100%; height: 46px; border: 0; padding: 0; background: none; color: #EAEAEA; font: inherit; font-size: 30px; font-weight: 500">
+      </label>
+    </sc-if>
+    <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 19px">{{line}}</span>
+  </div>
+
+  <sc-if value="{{hasTees}}">
+    <div role="group" aria-label="Tees found on the card" style="display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 6px">
+      <sc-for list="{{tees}}" as="t">
+        <button aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="height: 44px; border: 0; padding: 0; background: none; font: inherit; font-size: 17px; color: {{t.fg}}; cursor: pointer">
+          <span style="display: flex; align-items: center; gap: 7px; padding-bottom: 3px; border-bottom: 2px solid {{t.line}}"><span aria-hidden="true" style="width: 9px; height: 9px; border-radius: 50%; background: {{t.dot}}"></span>{{t.label}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <section aria-label="What was read from the card" style="margin-top: 14px; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; font-size: 17px; display: grid; grid-template-columns: {{halfCols}}">
+    <sc-for list="{{halves}}" as="half">
+      <sc-if value="{{half.divider}}">
+        <div style="background: #BDBDC0"></div>
+      </sc-if>
+      <div style="display: flex; flex-direction: column">
+        <div style="display: grid; grid-template-columns: 1fr 0.9fr 1fr 1.3fr; height: 34px; align-items: center; border-bottom: 1px solid #BDBDC0; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 13px; color: #A0A0A3">
+          <span style="text-align: center">Hole</span><span style="text-align: right">Par</span><span style="text-align: right">Idx</span><span style="text-align: right; padding-right: 8px">{{unit}}</span>
+        </div>
+        <sc-for list="{{half.rows}}" as="r">
+          <a href="{{r.href}}" aria-label="{{r.aria}}" style="display: grid; grid-template-columns: 1fr 0.9fr 1fr 1.3fr; height: 30px; align-items: center; color: #EAEAEA; text-decoration: none">
+            <span style="text-align: center">{{r.n}}</span>
+            <span style="text-align: right"><span style="color: {{r.parColor}}; border-bottom: {{r.parLine}}">{{r.par}}</span></span>
+            <span style="text-align: right"><span style="color: {{r.idxColor}}; border-bottom: {{r.idxLine}}">{{r.idx}}</span></span>
+            <span style="text-align: right; padding-right: 8px"><span style="color: {{r.lenColor}}; border-bottom: {{r.lenLine}}">{{r.len}}</span></span>
+          </a>
+        </sc-for>
+        <div style="display: grid; grid-template-columns: 1fr 0.9fr 1fr 1.3fr; height: 34px; align-items: center; border-top: 1px solid #BDBDC0">
+          <span style="text-align: center">{{half.label}}</span><span style="text-align: right; font-weight: 600; color: {{half.parColor}}">{{half.par}}</span><span></span><span style="text-align: right; padding-right: 8px; color: {{half.lenColor}}">{{half.len}}</span>
+        </div>
+      </div>
+    </sc-for>
+  </section>
+
+  <p style="margin: 16px 0 0; display: flex; align-items: center; gap: 8px; font-size: 15px; color: {{noteColor}}">
+    <sc-if value="{{hasDoubts}}">
+      <span aria-hidden="true" style="width: 14px; flex: none; border-bottom: 1.5px dotted #E9B949"></span>
+    </sc-if>
+    {{note}}
+  </p>
+  <div style="flex: 1; min-height: 14px"></div>
+  <p style="margin: 0; text-align: center; font-size: 12px; text-wrap: balance; color: #6E6E72">{{notice}}</p>
+</div>

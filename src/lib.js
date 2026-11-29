@@ -1,0 +1,350 @@
+// Pencil's rules: scores, totals, handicap and the small formatting helpers.
+// No DOM in here, so `node --test` can run all of it.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.L = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var COLORS = { under: '#6AA8F0', par: '#4DBB7F', bogey: '#E9B949', double: '#EF8A4C', worse: '#EC6A6E' };
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var WORDS = { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', '0': 'Par', '1': 'Bogey', '2': 'Double', '3': 'Triple' };
+
+  // ---- one score ----
+
+  // Under par blue, par green, bogey amber, double orange, triple or worse red.
+  // With no par there is nothing to compare with, so the score is plain.
+  function colorFor(strokes, par) {
+    if (strokes == null || !par) return '#EAEAEA';
+    var d = strokes - par;
+    if (d < 0) return COLORS.under;
+    if (d === 0) return COLORS.par;
+    if (d === 1) return COLORS.bogey;
+    if (d === 2) return COLORS.double;
+    return COLORS.worse;
+  }
+
+  // Classic card marks: circle one under, double circle two or more under,
+  // square one over, double square two or more over.
+  function markFor(strokes, par) {
+    if (strokes == null || !par) return '';
+    var d = strokes - par;
+    if (d <= -2) return 'mk-e';
+    if (d === -1) return 'mk-b';
+    if (d === 1) return 'mk-o';
+    if (d >= 2) return 'mk-d';
+    return '';
+  }
+
+  function wordFor(strokes, par) {
+    if (strokes === 1) return 'Ace';
+    var d = strokes - par;
+    return WORDS[String(d)] || (d > 0 ? '+' + d : String(d));
+  }
+
+  // "+4", "−1" (a real minus sign) or the word for level.
+  function vsPar(n, level) {
+    if (n === 0) return level == null ? 'E' : level;
+    return n > 0 ? '+' + n : '−' + (-n);
+  }
+
+  // ---- a round ----
+  // round = { id, date, courseId, course: { name, par[], si[]|null, tee: { name, dot, m[]|null, rating, slope } },
+  //           play: 'all' | 'front' | 'back', players: [{ name, me, s[] }], hole, done }
+
+  // Which hole numbers (0-based) this round covers.
+  function holesIn(round) {
+    var n = round.course.par.length, out = [], from = 0, to = n;
+    if (n === 18 && round.play === 'front') to = 9;
+    if (n === 18 && round.play === 'back') from = 9;
+    for (var i = from; i < to; i++) out.push(i);
+    return out;
+  }
+
+  function parOf(round) {
+    return holesIn(round).reduce(function (t, i) { return t + (round.course.par[i] || 0); }, 0);
+  }
+
+  // One player's strokes, how many holes they have a score on, and where they stand against par.
+  function totals(round, p) {
+    var s = round.players[p].s, par = round.course.par, strokes = 0, thru = 0, over = 0, hasPar = true;
+    holesIn(round).forEach(function (i) {
+      if (s[i] == null) return;
+      strokes += s[i]; thru++;
+      if (par[i]) over += s[i] - par[i]; else hasPar = false;
+    });
+    return { strokes: strokes, thru: thru, over: hasPar ? over : null, holes: holesIn(round).length };
+  }
+
+  function isComplete(round, p) {
+    var s = round.players[p == null ? meIndex(round) : p].s;
+    return holesIn(round).every(function (i) { return s[i] != null; });
+  }
+
+  function meIndex(round) {
+    for (var i = 0; i < round.players.length; i++) if (round.players[i].me) return i;
+    return 0;
+  }
+
+  // The holes anyone has scored, in order: used to say "6 of 18".
+  function holesPlayed(round) {
+    return holesIn(round).filter(function (i) {
+      return round.players.some(function (pl) { return pl.s[i] != null; });
+    }).length;
+  }
+
+  // After a score goes in: the next player on this hole still without one, else stay.
+  function nextPlayer(round, hole, from) {
+    var n = round.players.length;
+    for (var k = 1; k <= n; k++) {
+      var c = (from + k) % n;
+      if (round.players[c].s[hole] == null) return c;
+    }
+    return from;
+  }
+
+  // Birdies or better, pars, bogeys, doubles or worse.
+  function counts(round, p) {
+    var out = { under: 0, par: 0, bogey: 0, worse: 0 }, s = round.players[p].s, par = round.course.par;
+    holesIn(round).forEach(function (i) {
+      if (s[i] == null || !par[i]) return;
+      var d = s[i] - par[i];
+      if (d < 0) out.under++; else if (d === 0) out.par++; else if (d === 1) out.bogey++; else out.worse++;
+    });
+    return out;
+  }
+
+  // ---- my rounds ----
+
+  // Finished, full rounds of mine, oldest first. A nine is kept apart: it isn't a score to compare.
+  function myRounds(rounds) {
+    return rounds.filter(function (r) { return r.done && isComplete(r) && holesIn(r).length === 18; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  }
+
+  function myScore(round) { return totals(round, meIndex(round)).strokes; }
+
+  function average(list) {
+    return list.length ? list.reduce(function (t, v) { return t + v; }, 0) / list.length : null;
+  }
+
+  // Average strokes on par 3s, 4s and 5s over the given rounds.
+  function byPar(rounds) {
+    var sum = { 3: 0, 4: 0, 5: 0 }, n = { 3: 0, 4: 0, 5: 0 };
+    rounds.forEach(function (r) {
+      var s = r.players[meIndex(r)].s;
+      holesIn(r).forEach(function (i) {
+        var p = r.course.par[i];
+        if (s[i] == null || !sum.hasOwnProperty(p)) return;
+        sum[p] += s[i]; n[p]++;
+      });
+    });
+    return [3, 4, 5].map(function (p) { return { par: p, avg: n[p] ? sum[p] / n[p] : null }; });
+  }
+
+  // ---- handicap ----
+  // World Handicap System arithmetic. It is a guide for a group, not an official handicap.
+
+  // How many of the lowest differentials count, and the adjustment, for n rounds on record.
+  function countRule(n) {
+    if (n < 3) return null;
+    if (n === 3) return { use: 1, adjust: -2 };
+    if (n === 4) return { use: 1, adjust: -1 };
+    if (n === 5) return { use: 1, adjust: 0 };
+    if (n === 6) return { use: 2, adjust: -1 };
+    if (n <= 8) return { use: 2, adjust: 0 };
+    if (n <= 11) return { use: 3, adjust: 0 };
+    if (n <= 14) return { use: 4, adjust: 0 };
+    if (n <= 16) return { use: 5, adjust: 0 };
+    if (n <= 18) return { use: 6, adjust: 0 };
+    if (n === 19) return { use: 7, adjust: 0 };
+    return { use: 8, adjust: 0 };
+  }
+
+  function round1(x) { return Math.round(x * 10) / 10; }
+
+  // A course with no rating or slope is treated as neutral: rated at its par, slope 113.
+  function ratingOf(round) {
+    var tee = round.course.tee || {};
+    return { rating: tee.rating || parOf(round), slope: tee.slope || 113 };
+  }
+
+  // Strokes a player gets on each hole, from a handicap index. Without stroke indexes they are spread evenly.
+  function strokesGiven(round, index) {
+    var rs = ratingOf(round), par = round.course.par, n = par.length;
+    var ch = index == null ? null : Math.round(index * rs.slope / 113 + (rs.rating - parOf(round)));
+    return par.map(function (_, i) {
+      if (ch == null) return 3;                       // no handicap yet: the cap is par + 5
+      var si = round.course.si && round.course.si[i] ? round.course.si[i] : i + 1;
+      var base = Math.floor(ch / n), extra = ch - base * n;
+      return base + (si <= extra ? 1 : 0);
+    });
+  }
+
+  // Each hole counts for at most a net double bogey.
+  function adjustedGross(round, index) {
+    var me = round.players[meIndex(round)].s, given = strokesGiven(round, index), par = round.course.par;
+    return holesIn(round).reduce(function (t, i) {
+      var cap = par[i] ? par[i] + 2 + given[i] : me[i];
+      return t + Math.min(me[i], cap);
+    }, 0);
+  }
+
+  function differential(round, index) {
+    var rs = ratingOf(round);
+    return round1((113 / rs.slope) * (adjustedGross(round, index) - rs.rating));
+  }
+
+  // The index from a list of differentials, newest last. Null until there are three.
+  function indexFrom(diffs) {
+    var last = diffs.slice(-20), rule = countRule(last.length);
+    if (!rule) return null;
+    var best = last.slice().sort(function (a, b) { return a - b; }).slice(0, rule.use);
+    // Worked in whole tenths, so an average that lands exactly on a half rounds up as it should.
+    var tenths = best.reduce(function (t, d) { return t + Math.round(d * 10); }, 0);
+    return Math.min(54, Math.round(tenths / best.length + rule.adjust * 10) / 10);
+  }
+
+  // Everything the Handicap screen shows. `start` is the handicap typed on first launch, if any.
+  // Each round's differential uses the index as it stood before that round.
+  function handicap(rounds, start) {
+    var mine = myRounds(rounds), diffs = [], index = start == null ? null : start;
+    var rows = mine.map(function (r) {
+      var d = differential(r, index);
+      diffs.push(d);
+      var next = indexFrom(diffs);
+      if (next != null) index = next;
+      return { round: r, diff: d, score: myScore(r), indexAfter: index };
+    });
+    var last = rows.slice(-20), rule = countRule(last.length), counting = [];
+    if (rule) {
+      counting = last.slice().sort(function (a, b) { return a.diff - b.diff; }).slice(0, rule.use);
+    }
+    return {
+      index: rows.length >= 3 ? index : (start == null ? null : start),
+      fromRounds: rows.length >= 3,
+      played: rows.length,
+      toGo: Math.max(0, 3 - rows.length),
+      last: last,
+      counting: counting
+    };
+  }
+
+  // The index as it stood at the end of the day before `date` (an ISO date string).
+  function indexBefore(rounds, start, date) {
+    return handicap(rounds.filter(function (r) { return r.date < date; }), start).index;
+  }
+
+  // ---- courses ----
+
+  function totalMetres(m, from, to) {
+    if (!m) return null;
+    var t = 0;
+    for (var i = from; i < to; i++) { if (!m[i]) return null; t += m[i]; }
+    return t;
+  }
+
+  function toYards(m) { return Math.round(m * 1.09361); }
+  // Lengths are kept in metres to one decimal place, so a length typed in yards comes back as the same number.
+  function fromYards(y) { return Math.round(y / 1.09361 * 10) / 10; }
+
+  // A handicap as people write it: "12.4", "12,4", or "+2.1" for a player better than scratch (kept as -2.1).
+  function parseHcp(text) {
+    var t = String(text == null ? '' : text).trim().replace(',', '.'), plus = t.charAt(0) === '+';
+    var n = parseFloat(plus ? t.slice(1) : t);
+    if (!t || isNaN(n) || n < 0) return null;
+    n = round1(plus ? -n : n);
+    return n >= -9.9 && n <= 54 ? n : null;
+  }
+  function fmtHcp(v) { return v < 0 ? '+' + (-v).toFixed(1) : v.toFixed(1); }
+
+  // Distance between two points in kilometres.
+  function km(lat1, lng1, lat2, lng2) {
+    var R = 6371, rad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function kmLabel(d) { return d < 10 ? d.toFixed(1) : String(Math.round(d)); }
+
+  // Tidy what someone typed for a course, or say what is wrong with it.
+  function cleanCourse(c) {
+    var name = String(c.name || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (name.length < 2) return { error: 'name' };
+    var n = c.par ? c.par.length : 0;
+    if (n !== 9 && n !== 18) return { error: 'holes' };
+    var par = c.par.map(Number);
+    if (par.some(function (p) { return p !== 3 && p !== 4 && p !== 5 && p !== 6; })) return { error: 'par' };
+    var si = null;
+    if (c.si && c.si.some(function (v) { return v; })) {
+      // Holes without an index stay blank; strokes for those fall back to hole order.
+      si = c.si.map(function (v) { v = Math.round(Number(v)); return v >= 1 && v <= 18 ? v : null; });
+      if (si.length !== n || !si.some(function (v) { return v != null; })) si = null;
+    }
+    var tees = (c.tees || []).slice(0, 6).map(function (t) {
+      var m = null;
+      if (t.m && t.m.some(function (v) { return v; })) {
+        m = t.m.map(function (v) { v = Math.round(Number(v) * 10) / 10; return v >= 30 && v <= 800 ? v : null; });
+        if (m.length !== n) m = null;
+      }
+      var rating = Number(t.rating), slope = Math.round(Number(t.slope));
+      return {
+        name: String(t.name || '').trim().slice(0, 16),
+        dot: /^#[0-9A-Fa-f]{6}$/.test(t.dot || '') ? t.dot : '#EAEAEA',
+        m: m,
+        rating: rating >= 50 && rating <= 85 ? round1(rating) : null,
+        slope: slope >= 55 && slope <= 155 ? slope : null
+      };
+    });
+    if (!tees.length) tees = [{ name: '', dot: '#EAEAEA', m: null, rating: null, slope: null }];
+    var out = { name: name, par: par, si: si, tees: tees };
+    if (typeof c.lat === 'number' && typeof c.lng === 'number' && Math.abs(c.lat) <= 90 && Math.abs(c.lng) <= 180) {
+      out.lat = c.lat; out.lng = c.lng;
+    }
+    return { course: out };
+  }
+
+  // ---- dates ----
+  // Dates are kept as 'YYYY-MM-DD' in the phone's own time zone.
+
+  function isoDate(d) {
+    var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function parseDate(iso) {
+    var b = iso.split('-');
+    return new Date(Number(b[0]), Number(b[1]) - 1, Number(b[2]));
+  }
+  // 'long' 29 November 2026 · 'day' Sunday 29 November · 'short' 15 Nov · 'wshort' Sun 15 Nov · 'mid' 22 November
+  function fmtDate(iso, style) {
+    var d = parseDate(iso), mon = MONTHS[d.getMonth()], day = DAYS[d.getDay()];
+    if (style === 'long') return d.getDate() + ' ' + mon + ' ' + d.getFullYear();
+    if (style === 'day') return day + ' ' + d.getDate() + ' ' + mon;
+    if (style === 'wshort') return day.slice(0, 3) + ' ' + d.getDate() + ' ' + mon.slice(0, 3);
+    if (style === 'mid') return d.getDate() + ' ' + mon;
+    return d.getDate() + ' ' + mon.slice(0, 3);
+  }
+
+  function fmtInt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  function newId() {
+    var a = 'abcdefghijklmnopqrstuvwxyz0123456789', out = '', buf = new Uint8Array(16);
+    (typeof crypto !== 'undefined' ? crypto : require('node:crypto').webcrypto).getRandomValues(buf);
+    for (var i = 0; i < 16; i++) out += a[buf[i] % 36];
+    return out;
+  }
+
+  return {
+    COLORS: COLORS, MONTHS: MONTHS,
+    colorFor: colorFor, markFor: markFor, wordFor: wordFor, vsPar: vsPar,
+    holesIn: holesIn, parOf: parOf, totals: totals, isComplete: isComplete, meIndex: meIndex,
+    holesPlayed: holesPlayed, nextPlayer: nextPlayer, counts: counts,
+    myRounds: myRounds, myScore: myScore, average: average, byPar: byPar,
+    countRule: countRule, strokesGiven: strokesGiven, adjustedGross: adjustedGross, differential: differential,
+    indexFrom: indexFrom, handicap: handicap, indexBefore: indexBefore, ratingOf: ratingOf,
+    totalMetres: totalMetres, toYards: toYards, fromYards: fromYards, parseHcp: parseHcp, fmtHcp: fmtHcp, km: km, kmLabel: kmLabel, cleanCourse: cleanCourse,
+    isoDate: isoDate, parseDate: parseDate, fmtDate: fmtDate, fmtInt: fmtInt, newId: newId, round1: round1
+  };
+});

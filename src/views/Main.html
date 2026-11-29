@@ -1,0 +1,115 @@
+<style>
+.v-Main .cl .mk{font-size:15px;padding-bottom:.115em}
+/* The score keys and the hole buttons are always in reach: on a short phone the card scrolls behind them. */
+.v-Main .dock{position:sticky;bottom:0;z-index:1;flex:none;background:#171719;margin:0 -20px calc(-20px - var(--sab));padding:0 20px var(--sab)}
+.v-Main .row{scroll-margin:12px 0 280px}
+</style>
+<div class="screen v-Main" style="--px: 20px; --pb: 20px; display: flex; flex-direction: column; position: relative">
+
+  <header style="display: flex; align-items: center; gap: 2px; height: 48px; margin: 0 -14px; flex: none">
+    <a href="#/" data-back aria-label="Back" style="width: 44px; height: 44px; color: #EAEAEA; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <span style="flex: 1; min-width: 0; font-size: 16px; color: #A0A0A3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{head}}</span>
+    <a href="{{cardHref}}" style="height: 44px; padding: 0 8px; display: flex; align-items: center; font-size: 17px; color: #EAEAEA; text-decoration: none">Card</a>
+    <button aria-label="More" aria-expanded="{{menuOpen}}" onClick="{{toggleMenu}}" style="width: 44px; height: 44px; border: 0; padding: 0; background: none; color: #EAEAEA; display: flex; align-items: center; justify-content: center; cursor: pointer">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.5" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="12" cy="18.5" r="1.6"></circle></svg>
+    </button>
+  </header>
+
+  <sc-if value="{{menuOpen}}">
+    <div style="position: absolute; top: calc(60px + var(--sat)); right: 14px; z-index: 2; width: 210px; background: #0F0F10; box-shadow: inset 0 0 0 1px #3A3A3D, 0 16px 32px rgba(0,0,0,.55); border-radius: 14px; padding: 6px 0; display: flex; flex-direction: column">
+      <button onClick="{{share}}" style="min-height: 46px; padding: 0 18px; border: 0; background: none; color: #EAEAEA; font: inherit; font-size: 17px; text-align: left; cursor: pointer">Share scorecard</button>
+      <a href="#/settings" style="min-height: 46px; padding: 0 18px; display: flex; align-items: center; color: #EAEAEA; font-size: 17px; text-decoration: none">Settings</a>
+      <sc-if value="{{playing}}">
+        <a href="#/end" style="min-height: 46px; padding: 0 18px; display: flex; align-items: center; color: #EAEAEA; font-size: 17px; text-decoration: none">End round</a>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <section aria-label="Hole details" style="display: flex; align-items: flex-end; gap: 18px; margin-top: 6px; flex: none">
+    <h1 aria-label="{{holeTitle}}" style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 104px; font-weight: 400; line-height: .8; letter-spacing: -0.02em">{{holeNo}}</h1>
+    <div style="display: flex; flex-direction: column; gap: 3px; font-size: 20px; padding-bottom: 1px">
+      <sc-for list="{{facts}}" as="x"><span style="color: {{x.c}}">{{x.t}}</span></sc-for>
+    </div>
+  </section>
+
+  <section class="{{tableCls}}" aria-label="Card so far" style="margin-top: 26px; flex: none; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; display: flex; flex-direction: column; gap: 14px">
+    <sc-for list="{{nines}}" as="nine">
+      <div>
+        <div style="display: grid; grid-template-columns: 50px repeat(9, minmax(0, 1fr)) 38px; height: 30px; align-items: center; border-bottom: 1px solid #BDBDC0; font-size: 16px">
+          <span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 14px; color: #A0A0A3">Hole</span>
+          <sc-for list="{{nine.heads}}" as="h">
+            <button aria-label="{{h.label}}" onClick="{{h.go}}" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: {{h.fg}}; background: {{h.bg}}">{{h.n}}</button>
+          </sc-for>
+          <span style="text-align: right; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 14px; color: #A0A0A3">{{nine.sumLabel}}</span>
+        </div>
+        <div style="display: grid; grid-template-columns: 50px repeat(9, minmax(0, 1fr)) 38px; height: 26px; align-items: center; font-size: 15px; color: #A0A0A3">
+          <span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 14px">Par</span>
+          <sc-for list="{{nine.pars}}" as="p">
+            <span style="text-align: center; line-height: 26px; background: {{p.bg}}">{{p.v}}</span>
+          </sc-for>
+          <span style="text-align: right">{{nine.parSum}}</span>
+        </div>
+        <sc-for list="{{nine.rows}}" as="r">
+          <button class="row" data-cur="{{r.selected}}" aria-pressed="{{r.selected}}" aria-label="{{r.label}}" onClick="{{r.select}}" style="width: 100%; display: grid; grid-template-columns: 50px repeat(9, minmax(0, 1fr)) 38px; height: 44px; align-items: center; border: 0; padding: 0; font: inherit; font-size: 19px; color: #EAEAEA; text-align: left; cursor: pointer; background: {{r.bg}}">
+            <span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 16px; font-weight: {{r.weight}}; color: {{r.nameColor}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 4px">{{r.name}}</span>
+            <sc-for list="{{r.cells}}" as="c">
+              <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: {{c.color}}; background: {{c.bg}}"><span class="mk {{c.cls}}">{{c.v}}</span></span>
+            </sc-for>
+            <span style="text-align: right; font-weight: 600">{{r.sum}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </sc-for>
+  </section>
+
+  <div style="flex: 1; min-height: 12px"></div>
+
+  <div class="dock">
+  <section aria-labelledby="pick-label" style="border-top: 1px solid #BDBDC0; padding-top: 12px">
+    <div style="display: flex; justify-content: space-between; align-items: baseline">
+      <span id="pick-label" style="font-size: 16px">{{pickLabel}}</span>
+      <span style="font-size: 15px; color: #A0A0A3">{{pickTotal}}</span>
+    </div>
+    <div role="group" aria-labelledby="pick-label" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: 6px">
+      <sc-for list="{{keys}}" as="k">
+        <button aria-pressed="{{k.on}}" aria-label="{{k.aria}}" onClick="{{k.pick}}" style="height: 78px; border: 0; padding: 0; background: none; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px">
+          <span class="mk {{k.cls}}" style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 28px; color: {{k.color}}">{{k.n}}</span>
+          <span style="font-size: 12px; color: {{k.sub}}">{{k.word}}</span>
+          <span style="width: 22px; height: 2px; background: {{k.line}}"></span>
+        </button>
+      </sc-for>
+      <button aria-expanded="{{moreOpen}}" onClick="{{toggleMore}}" style="height: 78px; border: 0; padding: 0; background: none; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: #A0A0A3">
+        <span class="mk {{otherCls}}" style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 28px; color: {{otherColor}}">{{otherN}}</span>
+        <span style="font-size: 12px; color: {{otherSub}}">Other</span>
+        <span style="width: 22px; height: 2px; background: {{otherLine}}"></span>
+      </button>
+    </div>
+    <sc-if value="{{moreOpen}}">
+      <div role="group" aria-label="Other scores" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid #333336">
+        <sc-for list="{{extra}}" as="k">
+          <button aria-pressed="{{k.on}}" aria-label="{{k.aria}}" onClick="{{k.pick}}" style="height: 66px; border: 0; padding: 0; background: none; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+            <span class="mk {{k.cls}}" style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 24px; color: {{k.color}}">{{k.n}}</span>
+            <span style="font-size: 12px; color: {{k.sub}}">{{k.word}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+  </section>
+
+  <nav aria-label="Holes" style="flex: none; display: flex; justify-content: space-between; align-items: center; height: 66px; margin: 6px -10px 0; border-top: 1px solid #3A3A3D">
+    <button disabled="{{atStart}}" onClick="{{prev}}" style="height: 60px; padding: 0 10px; border: 0; background: none; font: inherit; font-size: 22px; color: {{prevColor}}; cursor: pointer; display: flex; align-items: center; gap: 6px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>{{prevLabel}}
+    </button>
+    <sc-if value="{{isLast}}">
+      <button onClick="{{finish}}" style="height: 60px; padding: 0 10px; border: 0; background: none; font: inherit; font-size: 22px; font-weight: 500; color: {{accent}}; cursor: pointer">{{finishLabel}}</button>
+    </sc-if>
+    <sc-if value="{{notLast}}">
+      <button onClick="{{next}}" style="height: 60px; padding: 0 10px; border: 0; background: none; font: inherit; font-size: 22px; font-weight: 500; color: {{accent}}; cursor: pointer; display: flex; align-items: center; gap: 6px">
+        {{nextLabel}}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+      </button>
+    </sc-if>
+  </nav>
+  </div>
+</div>

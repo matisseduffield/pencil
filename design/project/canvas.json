@@ -1,0 +1,348 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-23T09:00:00Z"
+  },
+  "title": "Golf scoring app",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Home.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Home, playing a round",
+      "is_interactive": true
+    },
+    "HomeIdle.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Home, between rounds",
+      "is_interactive": true
+    },
+    "Rounds.dc.html": {
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Rounds",
+      "is_interactive": true
+    },
+    "Handicap.dc.html": {
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Handicap",
+      "is_interactive": true
+    },
+    "Courses.dc.html": {
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Courses",
+      "is_interactive": true
+    },
+    "CourseDetail.dc.html": {
+      "x": 2350,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Course",
+      "is_interactive": true
+    },
+    "Settings.dc.html": {
+      "x": 2820,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Settings (sliders on Home)",
+      "is_interactive": true
+    },
+    "About.dc.html": {
+      "x": 3290,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "About (Settings, About)",
+      "is_interactive": true
+    },
+    "WhatsNew.dc.html": {
+      "x": 3760,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "What’s new (from About)",
+      "is_interactive": true
+    },
+    "ChooseCourse.dc.html": {
+      "x": 0,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "Choose course (after +)",
+      "is_interactive": true
+    },
+    "NewRound.dc.html": {
+      "x": 470,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "New round",
+      "is_interactive": true
+    },
+    "Main.dc.html": {
+      "x": 940,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "Hole entry",
+      "is_interactive": true
+    },
+    "MainClassic.dc.html": {
+      "x": 1410,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "Hole entry, classic style",
+      "is_interactive": true
+    },
+    "EndRound.dc.html": {
+      "x": 1880,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "End round (hole menu)",
+      "is_interactive": true
+    },
+    "Scorecard.dc.html": {
+      "x": 2350,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "Scorecard",
+      "is_interactive": true
+    },
+    "ScorecardClassic.dc.html": {
+      "x": 2820,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "Scorecard, classic style",
+      "is_interactive": true
+    },
+    "Summary.dc.html": {
+      "x": 3290,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "Round summary",
+      "is_interactive": true
+    },
+    "Share.dc.html": {
+      "x": 3760,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "Share: my card",
+      "is_interactive": true
+    },
+    "ShareGroup.dc.html": {
+      "x": 4230,
+      "y": 1300,
+      "w": 390,
+      "h": 844,
+      "title": "Share: everyone",
+      "is_interactive": true
+    },
+    "AddCourse.dc.html": {
+      "x": 0,
+      "y": 2600,
+      "w": 390,
+      "h": 844,
+      "title": "Add a course: scan the card (Courses, Add)",
+      "is_interactive": true
+    },
+    "ScanReview.dc.html": {
+      "x": 470,
+      "y": 2600,
+      "w": 390,
+      "h": 844,
+      "title": "Check the scanned card",
+      "is_interactive": true
+    },
+    "EnterPars.dc.html": {
+      "x": 940,
+      "y": 2600,
+      "w": 390,
+      "h": 844,
+      "title": "Add a course: type it in",
+      "is_interactive": true
+    },
+    "AddCard.dc.html": {
+      "x": 1410,
+      "y": 2600,
+      "w": 390,
+      "h": 844,
+      "title": "Type the card for a course that has none",
+      "is_interactive": true
+    },
+    "Welcome.dc.html": {
+      "x": 0,
+      "y": 5500,
+      "w": 390,
+      "h": 844,
+      "title": "Welcome",
+      "is_interactive": true
+    },
+    "WelcomeName.dc.html": {
+      "x": 470,
+      "y": 5500,
+      "w": 390,
+      "h": 844,
+      "title": "Welcome: your name",
+      "is_interactive": true
+    },
+    "WelcomeHandicap.dc.html": {
+      "x": 940,
+      "y": 5500,
+      "w": 390,
+      "h": 844,
+      "title": "Welcome: your handicap",
+      "is_interactive": true
+    },
+    "WelcomePlace.dc.html": {
+      "x": 1410,
+      "y": 5500,
+      "w": 390,
+      "h": 844,
+      "title": "Welcome: courses near you",
+      "is_interactive": true
+    },
+    "WelcomeDone.dc.html": {
+      "x": 1880,
+      "y": 5500,
+      "w": 390,
+      "h": 844,
+      "title": "Welcome: done",
+      "is_interactive": true
+    },
+    "HomeEmpty.dc.html": {
+      "x": 2350,
+      "y": 5500,
+      "w": 390,
+      "h": 844,
+      "title": "Home, before any rounds",
+      "is_interactive": true
+    },
+    "HandicapEmpty.dc.html": {
+      "x": 2820,
+      "y": 5500,
+      "w": 390,
+      "h": 844,
+      "title": "Handicap, before 3 rounds",
+      "is_interactive": true
+    },
+    "Brand.dc.html": {
+      "x": 0,
+      "y": 3900,
+      "w": 840,
+      "h": 1020,
+      "title": "Pencil: the icon (C, refined)"
+    }
+  },
+  "order": [
+    "Home.dc.html",
+    "HomeIdle.dc.html",
+    "Rounds.dc.html",
+    "Handicap.dc.html",
+    "Courses.dc.html",
+    "CourseDetail.dc.html",
+    "Settings.dc.html",
+    "About.dc.html",
+    "WhatsNew.dc.html",
+    "ChooseCourse.dc.html",
+    "NewRound.dc.html",
+    "Main.dc.html",
+    "MainClassic.dc.html",
+    "EndRound.dc.html",
+    "Scorecard.dc.html",
+    "ScorecardClassic.dc.html",
+    "Summary.dc.html",
+    "Share.dc.html",
+    "ShareGroup.dc.html",
+    "AddCourse.dc.html",
+    "ScanReview.dc.html",
+    "EnterPars.dc.html",
+    "AddCard.dc.html",
+    "Welcome.dc.html",
+    "WelcomeName.dc.html",
+    "WelcomeHandicap.dc.html",
+    "WelcomePlace.dc.html",
+    "WelcomeDone.dc.html",
+    "HomeEmpty.dc.html",
+    "HandicapEmpty.dc.html",
+    "Brand.dc.html"
+  ],
+  "notes": {
+    "flow": {
+      "x": 0,
+      "y": -300,
+      "text": "The app: footer tabs",
+      "kind": "title1",
+      "maxW": 4150
+    },
+    "round": {
+      "x": 0,
+      "y": 1000,
+      "text": "Playing a round: tap + in the footer",
+      "kind": "title1",
+      "maxW": 4620
+    },
+    "howto": {
+      "x": 4230,
+      "y": 0,
+      "w": 340,
+      "fill": "gray",
+      "size": "m",
+      "text": "These boards are the real app\n\nEvery phone screen here is a picture of the app itself, taken with made-up rounds. They are redrawn from the app whenever it changes, so the design and the app always match.\n\nTap a link on a board to jump to that screen. Buttons that change things only work in the app.\n\nFooter: Home, Rounds, + (new round), Handicap, Courses. Settings is the sliders icon at the top of Home.\n\n+ opens Choose course, then New round, then Start round goes to Hole entry. Finish round shows the Summary, and Done returns to Home."
+    },
+    "adding": {
+      "x": 0,
+      "y": 2300,
+      "text": "Adding a course",
+      "kind": "title1",
+      "maxW": 1800
+    },
+    "data": {
+      "x": 1880,
+      "y": 2600,
+      "w": 420,
+      "fill": "green",
+      "size": "m",
+      "text": "Where course data comes from\n\n1. One shared library at icant.golf. The app searches it by name, or lists the nearest courses.\n\n2. The library starts with every named course OpenStreetMap has, with pars where its mappers added them. A course with a name but no card says “No card yet”: the first player to choose it types the card once, and everyone gets it.\n\n3. Type it in. Name, 9 or 18 holes, then par for each hole; index and length are optional. A course that is not in the library at all works on your phone straight away, and other people see it once it has been approved.\n\n4. Scan the card. One photo, read by Claude, back comes par, index and lengths for each tee. Plain arithmetic then checks it (the card’s own printed totals, lengths against pars), and any number in doubt is shown in amber to check before saving.\n\nWhen details are missing\n\nNo par: scores show in plain white; totals still add up.\n\nNo lengths or index: those lines are left out.\n\nNo rating or slope: the course counts as rated at its par for the handicap."
+    },
+    "brand": {
+      "x": 0,
+      "y": 3600,
+      "text": "Pencil: the name and icon",
+      "kind": "title1",
+      "maxW": 840
+    },
+    "extras": {
+      "x": 0,
+      "y": 5200,
+      "text": "First launch",
+      "kind": "title1",
+      "maxW": 3210
+    }
+  },
+  "designSystems": []
+}

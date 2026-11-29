@@ -1,0 +1,262 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../worker/worker.mjs';
+import { memoryDb, seed, DEMO_COURSES } from '../scripts/d1.mjs';
+
+const PAR = [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 3, 5, 4, 4, 3, 4, 4, 5];
+function env(extra = {}) {
+  const DB = memoryDb();
+  seed(DB, DEMO_COURSES);
+  return { DB, ...extra };
+}
+const call = (e, path, init = {}, cf) => {
+  const req = new Request('https://icant.golf' + path, { ...init, headers: { 'cf-connecting-ip': '203.0.113.7', ...(init.headers || {}) } });
+  if (cf) Object.defineProperty(req, 'cf', { value: cf });
+  return worker.fetch(req, e);
+};
+const body = async res => ({ status: res.status, ...(await res.json()) });
+
+// A pretend Claude: remembers what it was asked and answers with the card it was given.
+function fakeClaude(card, stop = 'end_turn') {
+  const calls = [];
+  return {
+    calls,
+    messages: { create: async req => { calls.push(req); return { stop_reason: stop, content: [{ type: 'text', text: JSON.stringify(card) }], usage: { input_tokens: 1900, output_tokens: 700 } }; } },
+  };
+}
+const YARDS = { 3: 170, 4: 400, 5: 540 };     // believable hole lengths for each par
+const CARD = {
+  is_scorecard: true, name: 'Pinecrest Golf Club', holes: 18, par: PAR, par_totals: [36, 36], stroke_index: [7, 11, 15, 3, 1, 9, 17, 5, 13, 8, 16, 2, 6, 12, 18, 4, 10, 14], units: 'yards',
+  tees: [{ name: 'Blue', colour: 'blue', lengths: PAR.map(p => YARDS[p]), totals: [0, 0], rating: 71.4, slope: 127 }, { name: 'Red', colour: 'red', lengths: PAR.map(p => YARDS[p] - 60), totals: [], rating: 0, slope: 0 }],
+  unsure: ['Blue 12'],
+};
+// Most tests are about one read: the quick reader, with no second read.
+const one = claude => ({ CLAUDE: claude, SCAN_FIRST: 'quick' });
+const photo = (e, type = 'image/jpeg', bytes = new Uint8Array([255, 216, 255, 1, 2, 3])) => call(e, '/api/scan', { method: 'POST', headers: { 'content-type': type }, body: bytes });
+
+test('search by name finds approved courses only', async () => {
+  const e = env();
+  seed(e.DB, [{ id: 'hidden0000000000', name: 'Riverbend Hidden', par: PAR, status: 'new' }]);
+  const out = await body(await call(e, '/api/courses?q=river'));
+  assert.deepEqual(out.courses.map(c => c.name), ['Riverside']);
+  assert.equal(out.courses[0].tees.length, 3);
+  assert.equal((await body(await call(e, '/api/courses?q=100%25'))).courses.length, 0);
+});
+
+test('nearest first when the phone says where it is, and nothing about the caller comes back', async () => {
+  const out = await body(await call(env(), '/api/courses?lat=-34.9&lng=138.58&limit=3'));
+  assert.deepEqual(out.courses.map(c => c.name), ['Riverside', 'Lakeside', 'Highfield']);
+  assert.deepEqual(Object.keys(out.courses[0]).sort(), ['id', 'lat', 'lng', 'name', 'par', 'si', 'tees']);
+});
+
+test('with no place given, the rough place from the network orders the list', async () => {
+  const out = await body(await call(env(), '/api/courses', {}, { latitude: '-35.02', longitude: '138.51' }));
+  assert.equal(out.courses[0].name, 'Bayview');
+  assert.deepEqual((await body(await call(env(), '/api/courses'))).courses, []);
+});
+
+test('a typed-in course is kept back until approved', async () => {
+  const e = env();
+  const res = await body(await call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ id: 'abcdefgh12345678', name: ' Pinecrest ', par: PAR }) }));
+  assert.equal(res.id, 'abcdefgh12345678');
+  assert.equal((await body(await call(e, '/api/courses?q=pinecrest'))).courses.length, 0);
+  const row = e.DB.raw.prepare("SELECT name, status, src FROM courses WHERE id = 'abcdefgh12345678'").get();
+  assert.deepEqual({ ...row }, { name: 'Pinecrest', status: 'new', src: 'user' });
+  e.DB.raw.exec("UPDATE courses SET status = 'ok' WHERE id = 'abcdefgh12345678'");
+  assert.equal((await body(await call(e, '/api/courses?q=pinecrest'))).courses.length, 1);
+});
+
+test('bad courses are refused, and an id cannot overwrite a course', async () => {
+  const e = env();
+  assert.equal((await call(e, '/api/courses', { method: 'POST', body: '{' })).status, 400);
+  assert.equal((await body(await call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ name: 'X', par: PAR }) }))).error, 'name');
+  assert.equal((await call(e, '/api/courses', { method: 'POST', body: 'x'.repeat(20001) })).status, 413);
+  await call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ id: 'riverside0000000', name: 'Vandal', par: PAR }) });
+  assert.equal((await body(await call(e, '/api/courses?q=riverside'))).courses[0].name, 'Riverside');
+});
+
+test('only so many courses a day from one address, and no address is stored', async () => {
+  const e = env();
+  const send = () => call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ name: 'Pinecrest', par: PAR }) });
+  for (let i = 0; i < 20; i++) assert.equal((await send()).status, 200);
+  assert.equal((await send()).status, 429);
+  const keys = e.DB.raw.prepare('SELECT key FROM limits').all().map(r => r.key);
+  assert.equal(keys.length, 1);
+  assert.match(keys[0], /^add:[0-9a-f]{16}$/);
+  assert.ok(!JSON.stringify(e.DB.raw.prepare('SELECT * FROM limits').all()).includes('203.0.113.7'));
+  // Addresses on the same IPv6 network count as one caller.
+  const v6 = ip => call(e, '/api/courses', { method: 'POST', headers: { 'cf-connecting-ip': ip }, body: JSON.stringify({ name: 'Pinecrest', par: PAR }) });
+  await v6('2001:db8:1:2:aaaa::1'); await v6('2001:db8:1:2:bbbb::2'); await v6('2001:0db8:1:2::9');
+  assert.equal(e.DB.raw.prepare('SELECT COUNT(*) AS n FROM limits').get().n, 2);
+  // "::" is written out before the network is taken: 2001:db8::5 is network 2001:db8:0:0, not 2001:db8::5.
+  await v6('2001:db8::5'); await v6('2001:db8:0:0:1:2:3:4');
+  assert.equal(e.DB.raw.prepare('SELECT COUNT(*) AS n FROM limits').get().n, 3);
+  // Someone else is not held up.
+  assert.equal((await call(e, '/api/courses', { method: 'POST', headers: { 'cf-connecting-ip': '198.51.100.2' }, body: JSON.stringify({ name: 'Pinecrest', par: PAR }) })).status, 200);
+});
+
+test('the first card typed for a course with none fills it for everyone, keeping its name and place', async () => {
+  const e = env();
+  seed(e.DB, [{ id: 'osmw123', name: 'Echunga Golf Club', par: [], lat: -35.09, lng: 138.79 }]);
+  e.DB.raw.exec("UPDATE courses SET src = 'osm' WHERE id = 'osmw123'");
+  assert.deepEqual((await body(await call(e, '/api/courses?q=echunga'))).courses[0].par, []);
+  const send = par => call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ for: 'osmw123', name: 'Something Rude', par, lat: 1, lng: 1, tees: [{ name: 'Rude words', m: par.map(p => p * 90) }, { name: 'Blue' }] }) });
+  assert.deepEqual(await body(await send(PAR)), { status: 200, id: 'osmw123', filled: true });
+  assert.deepEqual(await body(await send(PAR.map(() => 3))), { status: 200, id: 'osmw123', filled: false });
+  const c = (await body(await call(e, '/api/courses?q=echunga'))).courses[0];
+  assert.deepEqual([c.name, c.par, c.lat], ['Echunga Golf Club', PAR, -35.09]);
+  // Only numbers and plain tee words get through: nothing typed is published unread.
+  assert.deepEqual(c.tees.map(t => t.name), ['', 'Blue']);
+  assert.equal(c.tees[0].m[0], 360);
+  assert.ok(!JSON.stringify(c).includes('Rude'));
+  assert.deepEqual({ ...e.DB.raw.prepare("SELECT holes, src, status FROM courses WHERE id = 'osmw123'").get() }, { holes: 18, src: 'osm+user', status: 'ok' });
+  // A card "for" a course that is not there is just a new course, kept back as usual.
+  await call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ for: 'nope', name: 'Pinecrest', par: PAR }) });
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM courses WHERE status = 'new'").get().n, 1);
+});
+
+test('the library can be read in full as open data, approved courses only', async () => {
+  const e = env();
+  seed(e.DB, [{ id: 'zzhidden', name: 'Hidden', par: PAR, status: 'new' }]);
+  const out = await body(await call(e, '/api/export'));
+  assert.equal(out.courses.length, 7);
+  assert.match(out.licence, /ODbL/);
+  assert.match(out.attribution, /OpenStreetMap/);
+  assert.equal(out.next, null);
+  assert.equal(out.courses[0].source, 'seed');
+  assert.equal((await body(await call(e, '/api/export?after=oldquarry0000000'))).courses.length, 2);
+});
+
+test('the nightly job forgets old counts', async () => {
+  const e = env();
+  e.DB.raw.exec("INSERT INTO limits (key, day, n) VALUES ('add:old', '2020-01-01', 5)");
+  await call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ name: 'Pinecrest', par: PAR }) });
+  await worker.scheduled({}, e);
+  assert.deepEqual(e.DB.raw.prepare('SELECT key FROM limits').all().map(r => r.key.slice(0, 4)), ['add:']);
+});
+
+test('scanning is off until a key is set', async () => {
+  assert.equal((await body(await photo(env()))).error, 'off');
+});
+
+test('a card photo comes back as a course, in metres (quick reader: the small model, no thinking)', async () => {
+  const claude = fakeClaude(CARD), e = env(one(claude));
+  const out = await body(await photo(e));
+  assert.equal(out.status, 200);
+  assert.equal(out.course.name, 'Pinecrest Golf Club');
+  assert.deepEqual(out.course.par, PAR);
+  assert.equal(out.course.si[4], 1);
+  assert.equal(out.course.tees[0].m[0], Math.round(400 / 1.09361 * 10) / 10);
+  assert.deepEqual([out.course.tees[0].rating, out.course.tees[0].slope, out.course.tees[1].rating], [71.4, 127, null]);
+  assert.equal(out.course.tees[1].dot, '#E5604D');
+  assert.deepEqual(out.unsure, ['Blue 12']);
+  assert.deepEqual(out.tokens, [{ model: 'claude-haiku-5-5', in: 1900, out: 700 }]);
+  const req = claude.calls[0];
+  assert.equal(req.model, 'claude-haiku-5-5');
+  assert.deepEqual(req.thinking, { type: 'disabled' });
+  assert.equal(req.output_config.effort, 'low');
+  assert.equal(req.output_config.format.type, 'json_schema');
+  assert.equal(req.messages[0].content[0].source.media_type, 'image/jpeg');
+  assert.equal(req.messages[0].content[0].source.data, Buffer.from([255, 216, 255, 1, 2, 3]).toString('base64'));
+  // The photo is not kept: nothing new in the library, and no table holds it.
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM courses WHERE src != 'seed'").get().n, 0);
+});
+
+test('an unreadable par is guessed from the hole length and flagged', async () => {
+  const card = { ...CARD, par: PAR.map((p, i) => (i === 6 || i === 8 ? 0 : p)), unsure: [] };   // a par 3 and a par 5
+  const out = await body(await photo(env(one(fakeClaude(card)))));
+  assert.deepEqual([out.course.par[6], out.course.par[8]], [3, 5]);
+  assert.deepEqual(out.unsure, ['par 7', 'par 9']);
+  // With no lengths to go on, the guess is 4.
+  const bare = await body(await photo(env(one(fakeClaude({ ...card, tees: [] })))));
+  assert.equal(bare.course.par[6], 4);
+});
+
+test('a scan is cross-checked for free: repeated indexes, lengths that do not suit the par, an odd total', async () => {
+  const card = { ...CARD, unsure: [],
+    stroke_index: CARD.stroke_index.map((v, i) => (i === 1 ? 7 : v)),                 // holes 1 and 2 both say 7
+    tees: [{ name: 'Blue', colour: 'blue', lengths: PAR.map((p, i) => (i === 2 ? 480 : YARDS[p])), rating: 0, slope: 0 }] };  // a 439 m par 3
+  const out = await body(await photo(env(one(fakeClaude(card)))));
+  assert.deepEqual(out.unsure.sort(), ['Blue 3', 'index 1', 'index 2']);
+  const odd = await body(await photo(env(one(fakeClaude({ ...CARD, par: PAR.map(() => 5), par_totals: [], tees: [], unsure: [] })))));
+  assert.deepEqual(odd.unsure, ['par total 90']);
+  // A clean card raises nothing of its own.
+  assert.deepEqual((await body(await photo(env(one(fakeClaude({ ...CARD, unsure: [] })))))).unsure, []);
+});
+
+test('a par that is impossible for its hole length is corrected from the length, and flagged', async () => {
+  // Holes 1 and 2 swapped with a par 3 and a par 5: 400 yards read as a par 3, and as a par 5.
+  const card = { ...CARD, unsure: [], par: PAR.map((p, i) => (i === 0 ? 3 : i === 1 ? 5 : i === 2 ? 4 : p)) };   // hole 3 is 170 yards
+  const out = await body(await photo(env(one(fakeClaude(card)))));
+  assert.deepEqual(out.course.par, PAR);
+  // The front nine as read adds up to 37, not the 36 printed, so that is flagged as well.
+  assert.deepEqual(out.unsure, ['par out', 'par 1', 'par 2', 'par 3']);
+  // A par that the length allows is left alone, even if another par would also fit.
+  const edge = { ...CARD, unsure: [], tees: [{ name: 'Blue', colour: 'blue', lengths: PAR.map((p, i) => (i === 0 ? 470 : YARDS[p])), rating: 0, slope: 0 }] };  // 430 m par 4
+  assert.equal((await body(await photo(env(one(fakeClaude(edge)))))).course.par[0], 4);
+});
+
+test('the card checks itself: numbers that do not add up to the printed total are flagged', async () => {
+  const card = { ...CARD, unsure: [], par: PAR.map((p, i) => (i === 0 ? 5 : p)), tees: [] };          // front nine reads 37, card prints 36
+  assert.deepEqual((await body(await photo(env(one(fakeClaude(card)))))).unsure, ['par out']);
+  const lengths = PAR.map(p => YARDS[p]), out = lengths.slice(0, 9).reduce((a, b) => a + b, 0), back = lengths.slice(9).reduce((a, b) => a + b, 0);
+  const tee = totals => ({ ...CARD, unsure: [], tees: [{ name: 'Blue', colour: 'blue', lengths, totals, rating: 0, slope: 0 }] });
+  assert.deepEqual((await body(await photo(env(one(fakeClaude(tee([out, back + 10]))))))).unsure, ['Blue in']);
+  assert.deepEqual((await body(await photo(env(one(fakeClaude(tee([out, back]))))))).unsure, []);
+});
+
+test('a doubtful first read is read again by the careful model, and the better answer is used', async () => {
+  const bad = { ...CARD, unsure: [], par: PAR.map((p, i) => (i === 0 ? 5 : p)) };                     // does not add up
+  const good = { ...CARD, unsure: [] };
+  let calls = [];
+  const claude = { messages: { create: async req => { calls.push(req); const card = calls.length === 1 ? bad : good; return { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(card) }], usage: { input_tokens: 100 * calls.length, output_tokens: 50 } }; } } };
+  const out = await body(await photo(env({ CLAUDE: claude, SCAN_FIRST: 'quick', SCAN_SECOND: 'careful' })));
+  assert.deepEqual(out.course.par, PAR);
+  assert.deepEqual(out.unsure, []);
+  assert.deepEqual(calls.map(c => [c.model, c.thinking.type, c.output_config.effort]), [['claude-haiku-5-5', 'disabled', 'low'], ['claude-sonnet-5-5', 'adaptive', 'medium']]);
+  assert.deepEqual(out.tokens.map(x => x.model), ['claude-haiku-5-5', 'claude-sonnet-5-5']);
+  // A clean first read is not read again.
+  calls = [];
+  const clean = { messages: { create: async req => { calls.push(req); return { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(good) }], usage: { input_tokens: 1, output_tokens: 1 } }; } } };
+  await photo(env({ CLAUDE: clean, SCAN_FIRST: 'quick', SCAN_SECOND: 'careful' }));
+  assert.equal(calls.length, 1);
+  // If the second read is worse, the first is kept.
+  calls = [];
+  const worse = { messages: { create: async req => { calls.push(req); const card = calls.length === 1 ? bad : { ...bad, stroke_index: bad.stroke_index.map(() => 1) }; return { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(card) }], usage: { input_tokens: 1, output_tokens: 1 } }; } } };
+  assert.deepEqual((await body(await photo(env({ CLAUDE: worse, SCAN_FIRST: 'quick', SCAN_SECOND: 'careful' })))).unsure, ['par out', 'par 1']);
+});
+
+test('as set up, every photo is read once by the careful model', async () => {
+  const claude = fakeClaude({ ...CARD, unsure: ['Blue 12', 'the ladies rows were ignored', 'par 7'] });
+  const out = await body(await photo(env({ CLAUDE: claude })));
+  assert.equal(claude.calls.length, 1);
+  assert.deepEqual([claude.calls[0].model, claude.calls[0].thinking.type, claude.calls[0].output_config.effort], ['claude-sonnet-5-5', 'adaptive', 'medium']);
+  // Only notes that name a cell are passed on.
+  assert.deepEqual(out.unsure, ['Blue 12', 'par 7']);
+});
+
+test('things that are not a readable card are turned away', async () => {
+  assert.equal((await body(await photo(env(one(fakeClaude({ ...CARD, is_scorecard: false })))))).error, 'not_a_card');
+  assert.equal((await body(await photo(env(one(fakeClaude(CARD, 'refusal')))))).error, 'unreadable');
+  assert.equal((await body(await photo(env(one(fakeClaude(CARD, 'max_tokens')))))).error, 'unreadable');
+  assert.equal((await photo(env(one(fakeClaude(CARD))), 'application/pdf')).status, 415);
+  assert.equal((await photo(env(one(fakeClaude(CARD))), 'image/jpeg', new Uint8Array(3 * 1024 * 1024 + 1))).status, 413);
+});
+
+test('scans are limited for one address and for everyone together', async () => {
+  const claude = fakeClaude({ ...CARD, unsure: [] }), e = env({ CLAUDE: claude });
+  for (let i = 0; i < 12; i++) assert.equal((await photo(e)).status, 200);
+  assert.equal((await photo(e)).status, 429);
+  assert.equal(claude.calls.length, 12);
+  const capped = env({ CLAUDE: fakeClaude({ ...CARD, unsure: [] }), SCANS_A_DAY_ALL: '2' });
+  assert.equal((await photo(capped)).status, 200);
+  assert.equal((await photo(capped)).status, 200);
+  assert.equal((await body(await photo(capped))).error, 'busy');
+});
+
+test('the app may call from any origin, and unknown addresses are 404', async () => {
+  const res = await call(env(), '/api/courses?q=river');
+  assert.equal(res.headers.get('access-control-allow-origin'), '*');
+  assert.equal((await call(env(), '/api/scan', { method: 'OPTIONS' })).status, 204);
+  assert.equal((await call(env(), '/api/nope')).status, 404);
+});

@@ -1,0 +1,92 @@
+<style>
+.v-EnterPars .name::placeholder{color:#5A5A5D}
+.v-EnterPars .name{outline:none}
+.v-EnterPars .namewrap:focus-within{border-bottom-color:#FF8C4A}
+.v-EnterPars .num::placeholder{color:#4A4A4D}
+.v-EnterPars .num{outline:none}
+.v-EnterPars .num:focus{border-bottom-color:#FF8C4A !important}
+</style>
+<div class="screen v-EnterPars" style="--px: 20px; --pb: 34px; position: relative; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; gap: 2px; height: 48px; margin: 0 -14px; flex: none">
+    <a href="#/courses" data-back aria-label="Close" style="width: 44px; height: 44px; color: #EAEAEA; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+    </a>
+    <span style="flex: 1; font-size: 17px; color: #A0A0A3">{{heading}}</span>
+    <button onClick="{{save}}" disabled="{{saveOff}}" style="height: 44px; border: 0; padding: 0 14px; background: none; font: inherit; color: #FF8C4A; font-size: 17px; font-weight: 500; opacity: {{saveOpacity}}; cursor: pointer">{{saveLabel}}</button>
+  </header>
+
+  <label class="namewrap" style="margin-top: 14px; display: block; border-bottom: 1px solid #3A3A3D">
+    <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Course name</span>
+    <input class="name" data-k="name" type="text" placeholder="Course name" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="{{name}}" readonly="{{nameLocked}}" onChange="{{setName}}" style="width: 100%; height: 52px; border: 0; padding: 0; background: none; color: #EAEAEA; font: inherit; font-size: 30px; font-weight: 500">
+  </label>
+
+  <sc-if value="{{hasSizes}}">
+  <div role="group" aria-label="Number of holes" style="display: flex; gap: 22px; margin-top: 8px">
+    <sc-for list="{{sizes}}" as="o">
+      <button aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="height: 44px; border: 0; padding: 0; background: none; font: inherit; font-size: 18px; color: {{o.fg}}; cursor: pointer">
+        <span style="padding-bottom: 3px; border-bottom: 2px solid {{o.line}}">{{o.label}}</span>
+      </button>
+    </sc-for>
+  </div>
+  </sc-if>
+
+  <section aria-labelledby="holes-label" style="margin-top: 16px">
+    <div style="height: 26px; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0; font-size: 15px; color: #A0A0A3">
+      <span id="holes-label">Holes <span style="color: #6E6E72">&#183; {{doneCount}} of {{count}} complete</span></span>
+      <span>Par <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 18px; color: #EAEAEA">{{total}}</span></span>
+    </div>
+    <sc-for list="{{nines}}" as="nine">
+      <div style="display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; margin-top: 6px">
+        <sc-for list="{{nine.holes}}" as="h">
+          <button aria-pressed="{{h.on}}" aria-label="{{h.aria}}" onClick="{{h.select}}" style="height: 70px; border: 0; border-radius: 10px; padding: 0 0 8px; background: {{h.bg}}; font: inherit; color: #EAEAEA; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px">
+            <span style="font-size: 12px; color: {{h.numColor}}">{{h.n}}</span>
+            <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 24px; line-height: 1">{{h.par}}</span>
+            <span aria-hidden="true" style="width: 14px; height: {{h.bar}}px; border-radius: 2px; background: {{h.color}}"></span>
+          </button>
+        </sc-for>
+      </div>
+    </sc-for>
+  </section>
+
+  <section aria-label="{{selTitle}}" style="margin-top: 18px; border-top: 1px solid #BDBDC0">
+    <div style="display: flex; align-items: center; height: 60px">
+      <span style="flex: 1; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 32px">{{selTitle}}</span>
+      <button aria-label="Previous hole" onClick="{{prev}}" style="width: 44px; height: 44px; border: 0; padding: 0; background: none; color: {{prevColor}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+      </button>
+      <button aria-label="Next hole" onClick="{{next}}" style="width: 44px; height: 44px; margin-right: -12px; border: 0; padding: 0; background: none; color: {{nextColor}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg>
+      </button>
+    </div>
+    <div role="group" aria-label="Par" style="display: flex; align-items: center; height: 50px">
+      <span style="flex: 1; font-size: 17px">Par</span>
+      <span style="display: flex; gap: 6px; margin-right: -8px">
+        <sc-for list="{{parOptions}}" as="p">
+          <button aria-pressed="{{p.on}}" onClick="{{p.pick}}" style="width: 44px; height: 44px; border: 0; padding: 0; background: none; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 22px; color: {{p.fg}}; cursor: pointer">
+            <span style="padding-bottom: 2px; border-bottom: 2px solid {{p.line}}">{{p.v}}</span>
+          </button>
+        </sc-for>
+      </span>
+    </div>
+    <label style="display: flex; align-items: center; height: 50px">
+      <span style="flex: 1; font-size: 17px">Index</span>
+      <input class="num" data-k="idx" type="text" inputmode="numeric" maxlength="2" placeholder="1 to 18" value="{{selIdx}}" onChange="{{setIdx}}" style="width: 110px; height: 36px; border: 0; border-bottom: 1px solid #3A3A3D; padding: 0; background: none; color: #EAEAEA; text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 22px">
+    </label>
+    <label style="display: flex; align-items: center; height: 50px">
+      <span style="flex: 1; font-size: 17px">{{lenLabel}}</span>
+      <input class="num" data-k="len" type="text" inputmode="numeric" maxlength="3" placeholder="From the card" value="{{selLen}}" onChange="{{setLen}}" style="width: 150px; height: 36px; border: 0; border-bottom: 1px solid #3A3A3D; padding: 0; background: none; color: #EAEAEA; text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 22px">
+    </label>
+  </section>
+
+  <sc-if value="{{hasNotice}}">
+    <div style="flex: 1; min-height: 20px"></div>
+    <p style="margin: 0; text-align: center; font-size: 12px; text-wrap: balance; color: #6E6E72">{{notice}}</p>
+  </sc-if>
+  <sc-if value="{{hasSwitch}}">
+    <nav aria-label="How to add the course" style="align-self: center; margin-top: 16px; flex: none; display: flex; gap: 4px; padding: 4px; border-radius: 15px; background: rgba(234,234,234,.07); box-shadow: inset 0 0 0 1px rgba(234,234,234,.09); font-size: 15px; white-space: nowrap">
+      <a href="{{scanHref}}" style="height: 40px; padding: 0 16px; border-radius: 11px; display: flex; align-items: center; gap: 8px; color: #B4B4B8; text-decoration: none"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"></path><circle cx="12" cy="13.5" r="3.2"></circle></svg>Scan card</a>
+      <span aria-current="page" style="height: 40px; padding: 0 16px; border-radius: 11px; display: flex; align-items: center; gap: 8px; background: #EAEAEA; color: #171719; font-weight: 500"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19h4l10-10-4-4L5 15z"></path><path d="M13.5 6.5l4 4"></path></svg>Type it in</span>
+    </nav>
+  </sc-if>
+</div>

@@ -1,0 +1,42 @@
+# Pencil's server and website at icant.golf.
+# The pages in ../site are served as static files; only /api/ reaches the Worker.
+#
+# First time:
+#   npx wrangler d1 create pencil                      (put the id it prints below)
+#   npx wrangler d1 execute pencil --remote --file worker/schema.sql
+# Each release, from the pencil folder in a Terminal tab where wrangler is signed in:
+#   node --test
+#   node scripts/site.mjs
+#   $env:CI = 'true'; npx.cmd --yes wrangler@4 deploy --config worker\wrangler.toml
+# Card scanning stays off until the key is set (the owner types it; it is never put in a file):
+#   npx wrangler secret put ANTHROPIC_API_KEY --config worker\wrangler.toml
+name = "pencil"
+main = "worker.mjs"
+compatibility_date = "2026-10-01"
+workers_dev = false
+preview_urls = false
+keep_vars = true
+routes = [{ pattern = "icant.golf", custom_domain = true }]
+
+# Who reads a scorecard photo (READERS in worker.mjs): 'careful' is Claude Sonnet 5.5, about 1 US cent a photo;
+# 'quick' is Claude Haiku 5.5, about 0.05 cents. SCAN_SECOND, if not "none", re-reads a photo that failed a check.
+[vars]
+SCAN_FIRST = "careful"
+SCAN_SECOND = "none"
+
+[assets]
+directory = "../site"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+not_found_handling = "404-page"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pencil"
+database_id = "10daa188-869f-4ebc-933e-aa1be58ca094"
+
+[triggers]
+crons = ["0 3 * * *"]
+
+[observability]
+enabled = false

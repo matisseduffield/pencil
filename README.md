@@ -1,0 +1,200 @@
+# Pencil
+
+Golf scoring that looks like the card. An iPhone app and an Android app; there is no website version.
+Rounds, players and settings live on the phone. The only thing shared is the course library, kept by a
+small server at icant.golf (`worker/`).
+
+The design is the Design artifact "Golf scoring app". Its boards are pictures of this app, redrawn from
+the app by `scripts/boards.mjs`, so the design and the app cannot drift apart. `design/` is what is
+published to the artifact (`design/project/*.dc.html` and `canvas.json`).
+
+## Layout
+
+- `src/lib.js`: the rules (score colours and marks, totals, handicap arithmetic, dates). No DOM. Tested by `node --test`.
+- `src/engine.js`: saved state (`localStorage` key `pencil.v1`), addresses (`#/rounds`, `#/course/<id>`) and drawing a view.
+- `src/views/*.html`: one template a screen, taken from the design boards. `{{dotted.names}}`, `<sc-for>`, `<sc-if>`.
+  A leading `<style>` holds rules for that view only, each prefixed `.v-Name`.
+- `src/app/*.js`: what each screen shows, by area. A view is `P.views.<address> = { tpl, tab, vals(ctx) }`.
+- `src/app.css`, `src/index.html`, `src/fonts/`: shared styles, the tab bar, the page shell, the two fonts and their licences.
+- `scripts/build.mjs`: `src/` to `web/` (templates inlined into one `index.html`, scripts joined into `app.js`).
+  The phone shells bundle `web/`. It is built output: change `src/`.
+- `dev.mjs`: local server that rebuilds on each load. `node dev.mjs` then http://localhost:5198.
+  `?demo=all`, `playing`, `one`, `new` or `none` loads made-up data (it replaces what the browser has saved).
+- `scripts/shots.mjs`: screenshots of every screen with the demo data, for checking a change by eye.
+- `scripts/boards.mjs`, `scripts/snapall.js`: redraw the design boards from the app (steps at the top of `boards.mjs`).
+- `worker/worker.mjs`, `worker/schema.sql`, `worker/wrangler.toml`: the server at icant.golf. The course library
+  (`GET` and `POST /api/courses`) and reading a scorecard photo (`POST /api/scan`, Claude Sonnet 5.5; see below). `scripts/d1.mjs` stands in for the database in tests and `dev.mjs`.
+- `site/`: the website at icant.golf (one page, plus privacy and terms built by `scripts/site.mjs` from
+  `APPS/play-store/pencil/*.md`). No scripts, no cookies, no analytics.
+- `scripts/import-design.mjs`: how `src/views/` was first made from `design/`. One-off; it refuses to run again.
+
+## Decisions worth knowing
+
+- Dark only. No light mode.
+- No accounts. One person keeps score for the group; their card is the one stats and handicap use.
+- Handicap is World Handicap System arithmetic (best 8 of the last 20 differentials, net double bogey cap,
+  the short-record table from 3 rounds). It is a guide for a group, not an official handicap. A course with no
+  rating or slope counts as rated at its par with slope 113. Only finished 18-hole rounds count.
+- A round keeps its own copy of the course's pars and tee, so editing a course later never changes old cards.
+- Typed-in courses are sent to the library but should only be shown to other people once approved, so nobody
+  can publish a rude name. That rule belongs to the server.
+- Scanning a card is built end to end (`src/app/40-scan.js`): `#/scan` takes or chooses a photo with a plain file
+  input (the phone's own camera screen, no live viewfinder), redraws it smaller, and sends it; `#/scan/check`
+  shows what was read with doubtful numbers in amber; tapping a hole opens the type-it-in screen to fix it.
+  Add a course opens on Scan, with a switch to Type it in.
+- Sharing a card offers "My card" or "Everyone". The picture is drawn on the phone.
+- A finished round can be corrected: its scorecard has Edit scores, which opens the hole screen on that round.
+- On the hole screen the score keys and hole buttons are a sticky dock, so they stay in reach on a short phone.
+- If a screen fails to draw, the engine shows "That screen didn't open" with a way home; saved data is not touched.
+- `scripts/shots.mjs` takes `SIZE=360x640` to check small phones.
+- Privacy rules the code keeps, and new code must keep too:
+  - The server never sends anything about the caller back, and the app saves only a course's own details.
+  - The phone's position leaves the phone rounded to two decimal places.
+  - A scorecard photo is redrawn through a canvas before it is sent (`shrink()` in `src/app/40-scan.js`: at most
+    1568 px on the long edge, JPEG). That strips the camera's hidden location, time and phone model, and keeps
+    the cost of a scan down. Never send the file as it came from the camera.
+  - Settings, Erase wipes everything on the phone. Deleting a round forgets players who are in no other round.
+
+## What the phone apps give the screens
+
+The screens are web code in `web/`. The app around them (Android now, iPhone next) has to give them:
+- **Storage that lasts.** Everything is in `localStorage` under `pencil.v1`. The page must always load from the
+  same origin, or the rounds vanish. Android: `https://appassets.androidplatform.net`.
+- **The camera, live.** The scan screen shows the camera in its own frame with `getUserMedia` and takes the
+  picture in one tap (`startCam`, `snap` in `src/app/40-scan.js`). Android: the `CAMERA` permission and
+  `onPermissionRequest`, video only. iPhone: the camera usage text in Info.plist, and letting WKWebView's own
+  capture prompt through. The first tap of the shutter asks; after that the camera comes on with the screen.
+- **File inputs**, as the way without a camera: `<input type="file" accept="image/*">`, one with
+  `capture="environment"`. Android: `onShowFileChooser` opens the photo picker, or the camera app when the
+  camera is allowed. WKWebView does this itself.
+- **Location**, only when asked: `navigator.geolocation` for "near me". Android asks for approximate location
+  only. iPhone needs the usage text.
+- **`window.pencilApp`**, a message port (`postMessage(text)` out, `onmessage` in, JSON both ways). Without it the
+  screens fall back to what a browser can do. `src/app/00-shared.js` wraps it as `P.app`.
+  - page to app: `{type:'hello'}`, `{type:'share', text}`, `{type:'shareFile', name, mime, data}` (base64; a PNG
+    card picture or the CSV export), `{type:'awake', on}` while the hole screen is open, `{type:'haptic'}` on a
+    score key.
+  - app to page: `{type:'info', version, location, camera}` after hello and whenever it may have changed. The
+    last two say what the phone has already allowed, so nearby courses can load and the camera can come on
+    without asking again.
+- **Insets.** The screens draw edge to edge and read `--sat` and `--sab` (top and bottom, in CSS pixels). The
+  iPhone gets them from `env(safe-area-inset-*)`; the Android app sets them before the page starts.
+- **Outside links** (`https://icant.golf/privacy/`, `/terms/`, openstreetmap.org, `mailto:`) open outside the app.
+- **The network**: only `https://icant.golf/api/*`. The server allows any origin.
+- **Back**: Android's back button walks the page's own history, and leaves the app when there is none.
+- **Type size** stays at 100%: the scorecard rows are sized to the type.
+- Set `P.storeUrl` once a store listing exists, and the greyed-out Rate button comes alive.
+
+What makes it an app and not a page in a frame: nothing is loaded from a website (the screens are inside the app
+and work with no signal), no text can be selected or called out outside a field, a field being typed in is never
+rebuilt under the keyboard (`graft` in `src/engine.js`), a new screen settles in, score keys tick, the screen
+stays on while scoring, the camera is live in the scan screen, and sharing, the photo picker and location
+are the phone's own.
+
+## The Android app
+
+`app/` is a small Kotlin shell (same build as the family's other apps: Gradle wrapper, `gradle/libs.versions.toml`,
+JDK 17, SDK path in `local.properties`). It bundles `web/` as its assets, so run `node scripts/build.mjs` first.
+Package `com.matisseduffield.pencil`, minimum Android 8.1.
+
+    node scripts/build.mjs
+    .\gradlew.bat :app:assemblePlayDebug        # test build, no signing key needed
+    .\gradlew.bat :app:lintGithubDebug
+    .\gradlew.bat :app:assembleGithubRelease    # needs keystore.properties and the release key
+
+- Two kinds, as in the other apps: `github` updates itself from the public `pencil-releases` repo
+  (`app/src/github`, asks for the install-packages permission); `play` has no updater.
+- Permissions: internet, approximate location and the camera. No storage permission.
+- `MainActivity.kt` is the whole shell: the WebView, the bridge, the file chooser, the location prompt, insets,
+  back, and the share sheet (files go through a `FileProvider` on the app's cache).
+- A scorecard photo taken in the camera app (the way without the live camera) is written to the app's cache (`cache/camera/`) and deleted two
+  minutes later, at the next photo, and when the app next starts. A shared picture or export sits in
+  `cache/shared/` until the next one replaces it.
+- `node dev.mjs` with `?app=1` on the address pretends to be the app around the page and records what the
+  screens ask of it in `pencilApp.sent`.
+- `.github/workflows/ci.yml` and `release.yml` are ready (tests, build the screens, build and lint; a `v*` tag
+  builds the signed APK, publishes it and `latest.json` to `pencil-releases`, and makes the Play bundle). They
+  need the repos and the secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` and
+  `RELEASES_DEPLOY_KEY`.
+- The release key is `pencil-release.keystore` with `keystore.properties` beside it (neither is ever in git),
+  made 29 November 2026, alias `pencil`, good until 2056. A second copy of both is in
+  `~/android-toolchain/` as `pencil-release.keystore.backup` and `pencil-keystore.properties.backup`. Lose both
+  and no installed copy of Pencil can ever be updated. Certificate SHA-256:
+  `87:F3:EC:A2:CE:46:03:8B:84:4A:53:8E:F7:D7:C6:57:47:00:11:F7:66:10:7F:F4:E1:F3:3D:FE:2A:A6:0B:73`.
+- Not done yet: the `pencil` and `pencil-releases` repos, a run on a real phone. The emulator does not run on
+  this computer.
+
+## The website
+
+`site/` is plain HTML and CSS (no scripts; the headers forbid them). `site/index.html` is written by hand;
+`node scripts/site.mjs` writes the privacy and terms pages from `play-store/pencil/`. Its pictures are real
+screens of the app: `node scripts/shots.mjs <folder> <names>` takes them (the preview must be running), and
+they are saved to `site/img/` as WebP, 780 pixels wide. `node scripts/serve-site.mjs 5199` (launch entry
+`pencil-site`) shows the site on this computer. The Worker serves `site/` when it is deployed.
+
+## Looking after the library
+
+    node scripts/courses.mjs pending            # courses players added, waiting to be approved
+    node scripts/courses.mjs approve <id> ...
+    node scripts/courses.mjs reject <id> ...
+    node scripts/courses.mjs find <text>        # any course, with its card
+    node scripts/courses.mjs clear <id>         # take a wrong card off, so the next player can add it again
+
+## Reading a scorecard photo (`POST /api/scan`)
+
+Claude reads the photo and plain arithmetic checks what it read. The answer is held to a fixed shape. The key
+is the Worker secret `ANTHROPIC_API_KEY` (Console key `pencil-server`, set by the owner on 2026-11-29).
+
+**Who reads it.** `READERS` in `worker/worker.mjs` has two; `SCAN_FIRST` and `SCAN_SECOND` in `wrangler.toml` pick.
+Measured on 2026-11-29 through the live server on five made-up cards of 90 numbers each (a sharp photo, a
+small blurred one, a second layout in yards with men's and ladies' rows, and two rough ones: tilted, in
+perspective, with glare, shadow, noise and handwriting):
+
+| Reader | Sharp photos | Rough photos | Cost a photo |
+|---|---|---|---|
+| `quick`: Claude Haiku 5.5, no thinking, low effort | 0 or 1 wrong of 90 | 10 and 13 wrong of 90 | about 0.05 US cents |
+| `careful`: Claude Sonnet 5.5, adaptive thinking, medium effort | 0 wrong | 0 wrong | about 1 US cent (0.9 to 1.5) |
+
+The owner chose accuracy over cost (a course is only scanned once, by one person), so `careful` reads every
+photo. Daily caps: 12 photos a connection, 300 in all. These were generated cards, not real phone photos.
+The test cards and the checker are not kept in the repo; make new ones the same way if this is revisited.
+
+**The checks that are not AI** (all in `build()`, `sums()` and `doubts()`), each of which flags cells for the
+player to look at on the review screen (designed, not built):
+- The card adds itself up. The model copies the printed OUT and IN totals, and each row as read must add up
+  to the total printed beside it.
+- Hole lengths check pars: a par that is impossible for its hole's length is corrected from the length.
+- Each stroke index appears once. A hole's length suits its par. The total par is believable.
+
+**What was learned.** The prompt has to say a card is two tables with their own rows, or the small model
+repeats the front nine's pars for the back nine. Lengths (three digits) are read far more reliably than pars
+and indexes (one or two digits in a dense row). Setting `SCAN_FIRST = "quick"` and `SCAN_SECOND = "careful"`
+gives a cheap first read with the careful one only when a check fails; it was not chosen because a wrong
+number that passes every check would slip through.
+
+## The course library is open data
+
+The library starts from OpenStreetMap (`scripts/osm-import.mjs`: every named golf course in a country, with
+pars and stroke indexes where mappers have added every hole). That data is under the Open Database License,
+which asks that a database built from it is shared the same way. So:
+
+- The library is open: `GET https://icant.golf/api/export` hands it out, a page at a time, with the licence
+  and the credit. Courses players add become part of it.
+- The app credits "Course data © OpenStreetMap contributors" on Choose a course, Courses and About, and the
+  website does too.
+- Nothing personal is in the library. Rounds, scores and names stay on the phone.
+- A course can be in the library with a name and no card (`par: []`, "No card yet"). The first player to
+  choose it types the card, which fills it for everyone at once: only numbers are taken, the name and place
+  stay OpenStreetMap's, so there is nothing rude to approve. A course that is not in the library at all is
+  still held back until the owner approves it.
+  Known gap: only the first card sent is used, and the app has no way to report or replace a wrong one yet
+  (it is fixed by hand in the database when someone writes in). The phone that typed a card keeps its own copy.
+- Do not copy from Golf Australia, the USGA rating database or scorecard sites: their terms forbid it
+  (`docs/course-data-research.md`). Lengths, ratings and slopes come from club cards typed in by hand.
+
+## Checking a change
+
+    node --test
+    node scripts/build.mjs
+    node dev.mjs            # then, in another terminal:
+    node scripts/shots.mjs shots

@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings (sliders on Home)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#171719}
+.screen{box-sizing:border-box;width:100%;min-height:844px;padding:12px var(--px,20px) var(--pb,20px)}
+.tabs{position:absolute;left:0;right:0;bottom:0;z-index:5;background:#121214;border-top:1px solid #2A2A2D}
+:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+input, textarea { -webkit-user-select: text; user-select: text; }
+img { -webkit-user-drag: none; }
+@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes tab-in { from { opacity: 0; } }
+#app.in > 
+#app.in.tab > .screen { animation: tab-in .12s ease-out both; }
+@media (prefers-reduced-motion: reduce) { #app.in > .screen { animation: none; } }
+a { color: #EAEAEA; }
+button, a { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+button:disabled { cursor: default !important; }
+input { font: inherit; border-radius: 0; }
+[hidden] { display: none !important; }
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+.screen {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(12px + var(--sat)) var(--px, 20px) calc(var(--pb, 20px) + var(--sab));
+}
+.screen::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: var(--sat); background: var(--bar, #171719); z-index: 8; pointer-events: none; }
+.v-Scan, .v-EndRound { --bar: transparent; }
+.tabs nav {
+  max-width: 480px;
+  margin: 0 auto;
+  height: 68px;
+  box-sizing: border-box;
+  padding: 4px 6px 6px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+}
+#warn {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 9;
+  margin: 0; padding: calc(6px + var(--sat)) 16px 6px;
+  background: #E9B949; color: #171719; text-align: center; font-size: 13px; font-weight: 500;
+}
+.mk { display: inline-flex; align-items: center; justify-content: center; width: 1.3em; height: 1.3em; box-sizing: border-box; line-height: 1; padding-bottom: .08em; }
+.mk-b { border: 1.25px solid currentColor; border-radius: 50%; }
+.mk-e { border: 1.25px solid currentColor; border-radius: 50%; outline: 1.25px solid currentColor; outline-offset: 2px; }
+.mk-o { border: 1.25px solid currentColor; border-radius: 3px; }
+.mk-d { border: 1.25px solid currentColor; border-radius: 3px; outline: 1.25px solid currentColor; outline-offset: 2px; }
+.pname::placeholder { color: #5A5A5D; }
+.v-ChooseCourse input::placeholder{color:#8D8F96}
+.v-ChooseCourse .search{transition:box-shadow .15s}
+.v-ChooseCourse .search:focus-within{box-shadow:inset 0 0 0 1.5px #FF8C4A}
+.v-ChooseCourse .search input{outline:none}
+.v-Courses input::placeholder{color:#8D8F96}
+.v-Courses .search{transition:box-shadow .15s}
+.v-Courses .search:focus-within{box-shadow:inset 0 0 0 1.5px #FF8C4A}
+.v-Courses .search input{outline:none}
+.v-EnterPars .name::placeholder{color:#5A5A5D}
+.v-EnterPars .name{outline:none}
+.v-EnterPars .namewrap:focus-within{border-bottom-color:#FF8C4A}
+.v-EnterPars .num::placeholder{color:#4A4A4D}
+.v-EnterPars .num{outline:none}
+.v-EnterPars .num:focus{border-bottom-color:#FF8C4A !important}
+.v-Main .cl .mk{font-size:15px;padding-bottom:.115em}
+/* The score keys and the hole buttons are always in reach: on a short phone the card scrolls behind them. */
+.v-Main .dock{position:sticky;bottom:0;z-index:1;flex:none;background:#171719;margin:0 -20px calc(-20px - var(--sab));padding:0 20px var(--sab)}
+.v-Main .row{scroll-margin:12px 0 280px}
+.v-Scan label{cursor:pointer}
+.v-Scan input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@keyframes v-scan-sweep{0%{top:8%}50%{top:88%}100%{top:8%}}
+.v-ScanCheck .name::placeholder{color:#5A5A5D}
+.v-ScanCheck .name{outline:none}
+.v-ScanCheck .namewrap:focus-within{border-bottom-color:#FF8C4A}
+.v-Scorecard .cl .mk{font-size:16px;padding-bottom:.115em}
+.v-Summary .cl .mk{font-size:18px;padding-bottom:.045em}
+.v-Welcome .field::placeholder{color:#3F3F43}
+.v-Welcome .field{outline:none;caret-color:#FF8C4A}
+.v-WhatsNew .sf{font-family:'Source Serif 4',Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+.v-WhatsNew .t{font-size:17px;font-weight:500;margin-top:14px}
+.v-WhatsNew .mk{width:1.35em;height:1.35em}
+.v-WhatsNew .mk-c{border:1.25px solid currentColor;border-radius:50%}
+.v-WhatsNew .mk-s{border:1.25px solid currentColor;border-radius:2px}
+.v-WhatsNew .mk-d{border:1.25px solid currentColor;border-radius:2px;outline:0;box-shadow:0 0 0 2px #171719,0 0 0 3.25px currentColor}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
+
+<div class="screen v-Settings" style="--px: 20px; --pb: 20px; display: flex; flex-direction: column; position: relative">
+
+  <header style="display: flex; align-items: center; height: 48px; margin-left: -14px; flex: none">
+    <a href="HomeIdle.dc.html" data-back="" aria-label="Back" style="width: 44px; height: 44px; color: #EAEAEA; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <h1 style="margin: 0; font-size: 17px; font-weight: 400; color: #A0A0A3">Settings</h1>
+  </header>
+
+  <section aria-labelledby="style-label" style="margin-top: 10px">
+    <div style="height: 26px; padding-bottom: 6px; display: flex; align-items: end; border-bottom: 1px solid #BDBDC0">
+      <span id="style-label" style="font-size: 15px; color: #A0A0A3">Scores</span>
+    </div>
+    <div role="radiogroup" aria-labelledby="style-label" style="display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr)">
+      
+        
+        <button role="radio" aria-checked="true" style="height: 112px; border: 0; padding: 0; background: none; font: inherit; color: #EAEAEA; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; opacity: 1">
+          <span aria-hidden="true" style="display: flex; gap: 8px; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 24px">
+            
+              <span class="mk " style="color: #6AA8F0">3</span>
+            
+              <span class="mk " style="color: #4DBB7F">4</span>
+            
+              <span class="mk " style="color: #E9B949">5</span>
+            
+              <span class="mk " style="color: #EF8A4C">6</span>
+            
+          </span>
+          <span style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+            <span style="font-size: 16px">Colour</span>
+            <span style="width: 22px; height: 2px; background: #EAEAEA"></span>
+          </span>
+        </button>
+      
+        
+          <span aria-hidden="true" style="background: #3A3A3D; margin: 16px 0"></span>
+        
+        <button role="radio" aria-checked="false" style="height: 112px; border: 0; padding: 0; background: none; font: inherit; color: #EAEAEA; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; opacity: 0.42">
+          <span aria-hidden="true" style="display: flex; gap: 8px; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 24px">
+            
+              <span class="mk mk-b" style="color: #EAEAEA">3</span>
+            
+              <span class="mk " style="color: #EAEAEA">4</span>
+            
+              <span class="mk mk-o" style="color: #EAEAEA">5</span>
+            
+              <span class="mk mk-d" style="color: #EAEAEA">6</span>
+            
+          </span>
+          <span style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+            <span style="font-size: 16px">Classic</span>
+            <span style="width: 22px; height: 2px; background: transparent"></span>
+          </span>
+        </button>
+      
+    </div>
+  </section>
+
+  
+    <section aria-label="Scorecard" style="margin-top: 20px">
+      <div style="height: 26px; padding-bottom: 6px; display: flex; align-items: end; border-bottom: 1px solid #BDBDC0">
+        <span style="font-size: 15px; color: #A0A0A3">Scorecard</span>
+      </div>
+      
+        <div role="group" aria-label="Totals" style="display: flex; align-items: center; gap: 10px; height: 48px">
+          <span style="flex: 1; font-size: 17px">Totals</span>
+          <span style="display: flex; gap: 2px; margin-right: -6px">
+            
+              <button aria-pressed="true" style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #EAEAEA; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: 0px; padding-bottom: 3px; border-bottom: 2px solid #EAEAEA"><span aria-hidden="true" style="width: 0px; height: 0px; border-radius: 50%; background: transparent"></span>Strokes</span>
+              </button>
+            
+              <button aria-pressed="false" style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #8D8F96; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: 0px; padding-bottom: 3px; border-bottom: 2px solid transparent"><span aria-hidden="true" style="width: 0px; height: 0px; border-radius: 50%; background: transparent"></span>Vs par</span>
+              </button>
+            
+          </span>
+        </div>
+      
+        <div role="group" aria-label="Hole info" style="display: flex; align-items: center; gap: 10px; height: 48px">
+          <span style="flex: 1; font-size: 17px">Hole info</span>
+          <span style="display: flex; gap: 2px; margin-right: -6px">
+            
+              <button aria-pressed="true" style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #EAEAEA; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: 0px; padding-bottom: 3px; border-bottom: 2px solid #EAEAEA"><span aria-hidden="true" style="width: 0px; height: 0px; border-radius: 50%; background: transparent"></span>Par</span>
+              </button>
+            
+              <button aria-pressed="false" style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #8D8F96; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: 0px; padding-bottom: 3px; border-bottom: 2px solid transparent"><span aria-hidden="true" style="width: 0px; height: 0px; border-radius: 50%; background: transparent"></span>Par + index</span>
+              </button>
+            
+          </span>
+        </div>
+      
+    </section>
+  
+    <section aria-label="Rounds" style="margin-top: 20px">
+      <div style="height: 26px; padding-bottom: 6px; display: flex; align-items: end; border-bottom: 1px solid #BDBDC0">
+        <span style="font-size: 15px; color: #A0A0A3">Rounds</span>
+      </div>
+      
+        <div role="group" aria-label="Tees" style="display: flex; align-items: center; gap: 10px; height: 48px">
+          <span style="flex: 1; font-size: 17px">Tees</span>
+          <span style="display: flex; gap: 2px; margin-right: -6px">
+            
+              <button aria-pressed="true" style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #EAEAEA; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: 6px; padding-bottom: 3px; border-bottom: 2px solid #EAEAEA"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #5B8DEF"></span>Back</span>
+              </button>
+            
+              <button aria-pressed="false" style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #8D8F96; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: 6px; padding-bottom: 3px; border-bottom: 2px solid transparent"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #EAEAEA"></span>Middle</span>
+              </button>
+            
+              <button aria-pressed="false" style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #8D8F96; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: 6px; padding-bottom: 3px; border-bottom: 2px solid transparent"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #E5604D"></span>Front</span>
+              </button>
+            
+          </span>
+        </div>
+      
+        <div role="group" aria-label="Length" style="display: flex; align-items: center; gap: 10px; height: 48px">
+          <span style="flex: 1; font-size: 17px">Length</span>
+          <span style="display: flex; gap: 2px; margin-right: -6px">
+            
+              <button aria-pressed="true" style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #EAEAEA; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: 0px; padding-bottom: 3px; border-bottom: 2px solid #EAEAEA"><span aria-hidden="true" style="width: 0px; height: 0px; border-radius: 50%; background: transparent"></span>18</span>
+              </button>
+            
+              <button aria-pressed="false" style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #8D8F96; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: 0px; padding-bottom: 3px; border-bottom: 2px solid transparent"><span aria-hidden="true" style="width: 0px; height: 0px; border-radius: 50%; background: transparent"></span>Front 9</span>
+              </button>
+            
+              <button aria-pressed="false" style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #8D8F96; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: 0px; padding-bottom: 3px; border-bottom: 2px solid transparent"><span aria-hidden="true" style="width: 0px; height: 0px; border-radius: 50%; background: transparent"></span>Back 9</span>
+              </button>
+            
+          </span>
+        </div>
+      
+        <div role="group" aria-label="Distances" style="display: flex; align-items: center; gap: 10px; height: 48px">
+          <span style="flex: 1; font-size: 17px">Distances</span>
+          <span style="display: flex; gap: 2px; margin-right: -6px">
+            
+              <button aria-pressed="true" style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #EAEAEA; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: 0px; padding-bottom: 3px; border-bottom: 2px solid #EAEAEA"><span aria-hidden="true" style="width: 0px; height: 0px; border-radius: 50%; background: transparent"></span>Metres</span>
+              </button>
+            
+              <button aria-pressed="false" style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #8D8F96; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: 0px; padding-bottom: 3px; border-bottom: 2px solid transparent"><span aria-hidden="true" style="width: 0px; height: 0px; border-radius: 50%; background: transparent"></span>Yards</span>
+              </button>
+            
+          </span>
+        </div>
+      
+    </section>
+  
+    <section aria-label="While playing" style="margin-top: 20px">
+      <div style="height: 26px; padding-bottom: 6px; display: flex; align-items: end; border-bottom: 1px solid #BDBDC0">
+        <span style="font-size: 15px; color: #A0A0A3">While playing</span>
+      </div>
+      
+        <div role="group" aria-label="Screen" style="display: flex; align-items: center; gap: 10px; height: 48px">
+          <span style="flex: 1; font-size: 17px">Screen</span>
+          <span style="display: flex; gap: 2px; margin-right: -6px">
+            
+              <button aria-pressed="true" style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #EAEAEA; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: 0px; padding-bottom: 3px; border-bottom: 2px solid #EAEAEA"><span aria-hidden="true" style="width: 0px; height: 0px; border-radius: 50%; background: transparent"></span>Stay on</span>
+              </button>
+            
+              <button aria-pressed="false" style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #8D8F96; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: 0px; padding-bottom: 3px; border-bottom: 2px solid transparent"><span aria-hidden="true" style="width: 0px; height: 0px; border-radius: 50%; background: transparent"></span>Auto-lock</span>
+              </button>
+            
+          </span>
+        </div>
+      
+        <div role="group" aria-label="After a score" style="display: flex; align-items: center; gap: 10px; height: 48px">
+          <span style="flex: 1; font-size: 17px">After a score</span>
+          <span style="display: flex; gap: 2px; margin-right: -6px">
+            
+              <button aria-pressed="true" style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #EAEAEA; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: 0px; padding-bottom: 3px; border-bottom: 2px solid #EAEAEA"><span aria-hidden="true" style="width: 0px; height: 0px; border-radius: 50%; background: transparent"></span>Next player</span>
+              </button>
+            
+              <button aria-pressed="false" style="height: 44px; border: 0; padding: 0 6px; background: none; font: inherit; font-size: 16px; color: #8D8F96; cursor: pointer">
+                <span style="display: flex; align-items: center; gap: 0px; padding-bottom: 3px; border-bottom: 2px solid transparent"><span aria-hidden="true" style="width: 0px; height: 0px; border-radius: 50%; background: transparent"></span>Stay</span>
+              </button>
+            
+          </span>
+        </div>
+      
+    </section>
+  
+
+  <div style="flex: 1"></div>
+
+  <nav aria-label="More" style="display: flex; justify-content: center; align-items: center; font-size: 15px">
+    <button style="height: 44px; border: 0; padding: 0 14px; background: none; font: inherit; color: #A0A0A3; cursor: pointer">Export</button>
+    <span aria-hidden="true" style="width: 1px; height: 14px; background: #3A3A3D"></span>
+    <button style="height: 44px; border: 0; padding: 0 14px; background: none; font: inherit; color: #A0A0A3; cursor: pointer">Erase</button>
+    <span aria-hidden="true" style="width: 1px; height: 14px; background: #3A3A3D"></span>
+    <a href="About.dc.html" style="height: 44px; padding: 0 14px; display: flex; align-items: center; color: #A0A0A3; text-decoration: none">About</a>
+  </nav>
+</div>
+
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+// A picture of the real app with made-up data, made by scripts/boards.mjs. Change the app, not this file.
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

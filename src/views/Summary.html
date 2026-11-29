@@ -1,0 +1,72 @@
+<style>
+.v-Summary .cl .mk{font-size:18px;padding-bottom:.045em}
+</style>
+<div class="screen v-Summary" style="--px: 20px; --pb: 24px; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; height: 48px; margin: 0 -14px; flex: none">
+    <a href="{{cardHref}}" aria-label="Full scorecard" style="width: 44px; height: 44px; border-radius: 14px; color: #EAEAEA; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <div style="display: flex; align-items: center; gap: 2px">
+      <button aria-label="Share card" onClick="{{share}}" style="width: 44px; height: 44px; border-radius: 14px; border: 0; padding: 0; background: none; color: #EAEAEA; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"></path><path d="M8 8l4-4 4 4"></path><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"></path></svg>
+      </button>
+      <a href="#/" style="height: 44px; padding: 0 14px; display: flex; align-items: center; color: {{accent}}; font-size: 17px; font-weight: 500; text-decoration: none">Done</a>
+    </div>
+  </header>
+
+  <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px">
+    <h1 style="margin: 0 0 6px; font-size: 36px; font-weight: 500; line-height: 1.1">{{course}}</h1>
+    <span style="font-size: 22px">{{line1}}</span>
+    <span style="font-size: 22px">{{line2}}</span>
+  </div>
+
+  <section class="{{tableCls}}" aria-label="Your scores by hole" style="margin-top: 30px; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; font-size: 22px; display: grid; grid-template-columns: {{halfCols}}">
+    <div style="display: flex; flex-direction: column">
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 42px; align-items: center; border-bottom: 1px solid #BDBDC0; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 14px; color: #A0A0A3">
+        <span style="text-align: center">Hole</span><span style="text-align: right">Par</span><span style="text-align: right; padding-right: 10px">Score</span>
+      </div>
+      <sc-for list="{{front}}" as="r">
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">{{r.n}}</span><span style="text-align: right">{{r.par}}</span><span style="text-align: right; padding-right: 10px; color: {{r.color}}"><span class="mk {{r.cls}}">{{r.s}}</span></span>
+        </div>
+      </sc-for>
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 42px; align-items: center; border-top: 1px solid #BDBDC0">
+        <span style="text-align: center">{{outLabel}}</span><span style="text-align: right">{{outPar}}</span><span style="text-align: right; padding-right: 10px; font-weight: 600">{{out}}</span>
+      </div>
+    </div>
+    <sc-if value="{{two}}">
+    <div style="background: #BDBDC0"></div>
+    <div style="display: flex; flex-direction: column">
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 42px; align-items: center; border-bottom: 1px solid #BDBDC0; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 14px; color: #A0A0A3">
+        <span style="text-align: center">Hole</span><span style="text-align: right">Par</span><span style="text-align: right; padding-right: 4px">Score</span>
+      </div>
+      <sc-for list="{{back}}" as="r">
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 35px; align-items: center">
+          <span style="text-align: center">{{r.n}}</span><span style="text-align: right">{{r.par}}</span><span style="text-align: right; padding-right: 4px; color: {{r.color}}"><span class="mk {{r.cls}}">{{r.s}}</span></span>
+        </div>
+      </sc-for>
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1.15fr; height: 42px; align-items: center; border-top: 1px solid #BDBDC0">
+        <span style="text-align: center">In</span><span style="text-align: right">{{inPar}}</span><span style="text-align: right; padding-right: 4px; font-weight: 600">{{in}}</span>
+      </div>
+    </div>
+    </sc-if>
+  </section>
+
+  <section aria-label="Results by hole" style="margin-top: 30px; display: flex; flex-direction: column; gap: 18px">
+    <div role="img" aria-label="{{stripLabel}}" style="display: flex; gap: 3px">
+      <sc-for list="{{strip}}" as="h">
+        <span style="flex: 1; height: 10px; border-radius: 2px; background: {{h}}"></span>
+      </sc-for>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #BDBDC0">
+      <sc-for list="{{counts}}" as="c">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 12px; border-left: {{c.rule}}">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 36px; line-height: 1.1; color: {{c.color}}">{{c.n}}</span>
+          <span style="font-size: 14px; color: #A0A0A3">{{c.label}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+</div>

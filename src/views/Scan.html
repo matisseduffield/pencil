@@ -1,0 +1,74 @@
+<style>
+.v-Scan label{cursor:pointer}
+.v-Scan input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@keyframes v-scan-sweep{0%{top:8%}50%{top:88%}100%{top:8%}}
+</style>
+<div class="screen v-Scan" style="--px: 20px; --pb: 34px; position: relative; display: flex; flex-direction: column; background: radial-gradient(120% 70% at 50% 45%, #1C1D1F 0%, #0B0B0C 70%)">
+
+  <header style="display: flex; align-items: center; gap: 2px; height: 48px; margin: 0 -14px; flex: none">
+    <a href="#/courses" data-back aria-label="Close" style="width: 44px; height: 44px; color: #EAEAEA; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+    </a>
+    <span style="font-size: 17px; color: #A0A0A3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{heading}}</span>
+  </header>
+
+  <div style="flex: 1; min-height: 16px; max-height: 68px"></div>
+
+  <p aria-live="polite" style="margin: 0; min-height: 58px; text-align: center; font-size: 24px; font-weight: 500; line-height: 1.2; color: {{titleColor}}">{{title}}</p>
+
+  <div aria-hidden="true" style="position: relative; margin: 14px -4px 0; height: 236px; flex: none">
+    <sc-if value="{{live}}">
+      <video playsinline muted autoplay style="position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); object-fit: cover; border-radius: 10px; background: #0B0B0C"></video>
+    </sc-if>
+    <sc-if value="{{hasStill}}">
+      <img alt="" src="{{still}}" style="position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); object-fit: cover; border-radius: 10px; opacity: .6">
+    </sc-if>
+    <sc-if value="{{mock}}">
+    <div style="position: absolute; inset: 18px; padding: 14px 12px; box-sizing: border-box; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; color: rgba(234,234,234,.16); font-size: 13px">
+      <div style="display: grid; grid-template-columns: 48px repeat(9, minmax(0, 1fr)); height: 30px; align-items: center; border-bottom: 1px solid rgba(234,234,234,.14)">
+        <span>Hole</span><span style="text-align: center">1</span><span style="text-align: center">2</span><span style="text-align: center">3</span><span style="text-align: center">4</span><span style="text-align: center">5</span><span style="text-align: center">6</span><span style="text-align: center">7</span><span style="text-align: center">8</span><span style="text-align: center">9</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 48px repeat(9, minmax(0, 1fr)); height: 30px; align-items: center">
+        <span>Metres</span><span style="text-align: center">371</span><span style="text-align: center">348</span><span style="text-align: center">162</span><span style="text-align: center">489</span><span style="text-align: center">402</span><span style="text-align: center">355</span><span style="text-align: center">158</span><span style="text-align: center">377</span><span style="text-align: center">512</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 48px repeat(9, minmax(0, 1fr)); height: 30px; align-items: center">
+        <span>Par</span><span style="text-align: center">4</span><span style="text-align: center">4</span><span style="text-align: center">3</span><span style="text-align: center">5</span><span style="text-align: center">4</span><span style="text-align: center">4</span><span style="text-align: center">3</span><span style="text-align: center">4</span><span style="text-align: center">5</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 48px repeat(9, minmax(0, 1fr)); height: 30px; align-items: center">
+        <span>Index</span><span style="text-align: center">7</span><span style="text-align: center">11</span><span style="text-align: center">15</span><span style="text-align: center">3</span><span style="text-align: center">1</span><span style="text-align: center">9</span><span style="text-align: center">17</span><span style="text-align: center">5</span><span style="text-align: center">13</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 48px repeat(9, minmax(0, 1fr)); height: 30px; align-items: center; border-top: 1px solid rgba(234,234,234,.14)">
+        <span>Score</span>
+      </div>
+    </div>
+    </sc-if>
+    <sc-if value="{{busy}}">
+      <span style="position: absolute; left: 14px; right: 14px; height: 2px; border-radius: 1px; background: {{accent}}; box-shadow: 0 0 14px {{accent}}; animation: v-scan-sweep 2.2s ease-in-out infinite"></span>
+    </sc-if>
+    <span style="position: absolute; left: 0; top: 0; width: 34px; height: 34px; border-left: 3px solid {{frame}}; border-top: 3px solid {{frame}}; border-top-left-radius: 14px"></span>
+    <span style="position: absolute; right: 0; top: 0; width: 34px; height: 34px; border-right: 3px solid {{frame}}; border-top: 3px solid {{frame}}; border-top-right-radius: 14px"></span>
+    <span style="position: absolute; left: 0; bottom: 0; width: 34px; height: 34px; border-left: 3px solid {{frame}}; border-bottom: 3px solid {{frame}}; border-bottom-left-radius: 14px"></span>
+    <span style="position: absolute; right: 0; bottom: 0; width: 34px; height: 34px; border-right: 3px solid {{frame}}; border-bottom: 3px solid {{frame}}; border-bottom-right-radius: 14px"></span>
+  </div>
+
+  <p style="margin: 12px 0 0; text-align: center; font-size: 13px; text-wrap: balance; color: #8D8F96">Sent to our server and read by Anthropic’s AI</p>
+
+  <div style="flex: 1; min-height: 14px"></div>
+
+  <div style="display: grid; grid-template-columns: 1fr 84px 1fr; align-items: center; justify-items: center; flex: none; opacity: {{controls}}">
+    <label aria-label="Choose a photo" style="width: 48px; height: 48px; border-radius: 12px; background: rgba(234,234,234,.08); color: #EAEAEA; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"></rect><circle cx="9" cy="10" r="1.8"></circle><path d="M20.5 15.5l-5-5L5 19.5"></path></svg>
+      <input type="file" accept="image/*" disabled="{{busy}}" onChange="{{pick}}">
+    </label>
+    <button aria-label="{{shootLabel}}" onClick="{{shoot}}" disabled="{{busy}}" style="width: 78px; height: 78px; border: 0; padding: 0; background: none; border-radius: 50%; box-shadow: inset 0 0 0 3px #EAEAEA; display: flex; align-items: center; justify-content: center; cursor: pointer">
+      <span style="width: 62px; height: 62px; border-radius: 50%; background: #EAEAEA"></span>
+    </button>
+    <input type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" disabled="{{busy}}" onChange="{{pick}}">
+    <span></span>
+  </div>
+
+  <nav aria-label="How to add the course" style="align-self: center; margin-top: 38px; flex: none; display: flex; gap: 4px; padding: 4px; border-radius: 15px; background: rgba(234,234,234,.07); box-shadow: inset 0 0 0 1px rgba(234,234,234,.09); font-size: 15px; white-space: nowrap">
+    <span aria-current="page" style="height: 40px; padding: 0 16px; border-radius: 11px; display: flex; align-items: center; gap: 8px; background: #EAEAEA; color: #171719; font-weight: 500"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"></path><circle cx="12" cy="13.5" r="3.2"></circle></svg>Scan card</span>
+    <a href="{{typeHref}}" style="height: 40px; padding: 0 16px; border-radius: 11px; display: flex; align-items: center; gap: 8px; color: #B4B4B8; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19h4l10-10-4-4L5 15z"></path><path d="M13.5 6.5l4 4"></path></svg>Type it in</a>
+  </nav>
+</div>

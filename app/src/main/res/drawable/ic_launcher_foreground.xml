@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark from site/icon.svg: a pencil standing in the hole on a green, with an orange flag.
+     Drawn inside the adaptive icon's safe zone (the middle 66 of 108). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.74"
+        android:scaleY="0.74"
+        android:translateX="11.84"
+        android:translateY="7.75">
+        <path android:fillColor="#2E5A3C" android:pathData="M15,86 C13,71 38,63 58,64 C83,65 101,71 99,86 C97,101 73,106 54,105 C31,104 17,100 15,86 Z" />
+        <path android:pathData="M22,86 C20,75 40,69 58,70 C79,71 94,75 92,86 C90,97 71,101 54,100 C35,99 24,95 22,86 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="radial" android:centerX="57" android:centerY="81" android:gradientRadius="40">
+                    <item android:offset="0" android:color="#5A9A63" />
+                    <item android:offset="1" android:color="#427A4F" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <!-- the pencil's shadow across the green, and the hole -->
+        <path android:fillColor="#08110B" android:fillAlpha="0.3" android:pathData="M56,85.2 L89,79.6 L89.6,81.4 L56.6,87.2 Z M79.5,81.3 L91,79.4 L95.5,82.6 L84,84.5 Z" />
+        <path android:fillColor="#08110B" android:fillAlpha="0.35" android:pathData="M48,86.6 a8,2.6 0 1,0 16,0 a8,2.6 0 1,0 -16,0 Z" />
+        <path android:fillColor="#0A120D" android:pathData="M50.8,86 a5.2,1.9 0 1,0 10.4,0 a5.2,1.9 0 1,0 -10.4,0 Z" />
+        <!-- the flag -->
+        <path android:fillColor="#FF8C4A" android:pathData="M61.5,23 C68,21.6 76,24.6 84,23.2 L84,38.2 C76,39.6 68,36.6 61.5,38 Z" />
+        <path android:fillColor="#000000" android:fillAlpha="0.08" android:pathData="M70,23.1 C73,23.6 75,24.2 77,24.3 L77,39.2 C75,39.1 73,38.5 70,37.9 Z" />
+        <!-- the pencil -->
+        <path android:fillColor="#ECECEE" android:pathData="M51.9,20 H60.1 Q61.5,20 61.5,21.4 V69 H50.5 V21.4 Q50.5,20 51.9,20 Z" />
+        <path android:fillColor="#D2D2D6" android:pathData="M57.8,20 H60.1 Q61.5,20 61.5,21.4 V69 H57.8 Z" />
+        <path android:fillColor="#C9C9CD" android:pathData="M51.9,20 H60.1 Q61.5,20 61.5,21.4 V23.2 H50.5 V21.4 Q50.5,20 51.9,20 Z" />
+        <path android:strokeColor="#DADADE" android:strokeWidth="0.8" android:pathData="M54.2,23.5 V69" />
+        <path android:fillColor="#F0C25B" android:pathData="M50.5,69 L56,69 L56,85 Z" />
+        <path android:fillColor="#D19A33" android:pathData="M56,69 L61.5,69 L56,85 Z" />
+        <path android:strokeColor="#ECECEE" android:strokeWidth="1" android:pathData="M50.5,69 Q53.25,71 56,69 Q58.75,71 61.5,69" />
+        <path android:fillColor="#1A1A1C" android:pathData="M54.15,79.6 L57.85,79.6 L56,85 Z" />
+    </group>
+</vector>

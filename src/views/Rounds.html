@@ -1,0 +1,42 @@
+<div class="screen v-Rounds" style="--px: 20px; --pb: 84px; position: relative; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; height: 48px; flex: none">
+    <h1 style="margin: 0; font-size: 17px; font-weight: 400; color: #A0A0A3">Rounds</h1>
+  </header>
+
+  <div role="group" aria-label="Year" style="display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 6px; flex: none; min-height: 44px">
+    <sc-for list="{{years}}" as="y">
+      <button aria-pressed="{{y.on}}" onClick="{{y.pick}}" style="height: 44px; border: 0; padding: 0; background: none; font: inherit; font-size: 20px; color: {{y.fg}}; cursor: pointer">
+        <span style="padding-bottom: 3px; border-bottom: 2px solid {{y.line}}">{{y.label}}</span>
+      </button>
+    </sc-for>
+  </div>
+
+  <p style="margin: 6px 0 0; flex: none; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 20px"><sc-for list="{{facts}}" as="x"><span style="color: #6E6E72">{{x.dot}}</span>{{x.t}}</sc-for></p>
+
+  <div style="margin-top: 14px">
+    <sc-for list="{{months}}" as="m">
+      <section aria-label="{{m.name}}">
+        <div style="position: sticky; top: var(--sat); z-index: 1; background: #171719; height: 40px; box-sizing: border-box; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0; font-size: 15px">
+          <span>{{m.name}}</span>
+          <span style="color: #A0A0A3">{{m.note}}</span>
+        </div>
+        <sc-for list="{{m.rounds}}" as="r">
+          <a href="{{r.href}}" aria-label="{{r.aria}}" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="font-size: 15px; color: #A0A0A3">{{r.date}}</span>
+            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.course}}<span style="font-size: 13px; color: #8D8F96">{{r.tag}}</span></span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: {{r.weight}}">{{r.gross}}</span>
+            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">{{r.toPar}}</span>
+          </a>
+        </sc-for>
+      </section>
+    </sc-for>
+  </div>
+  <sc-if value="{{empty}}">
+    <div style="flex: 1"></div>
+    <div aria-hidden="true" style="display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 10px; color: #FF8C4A">
+      <span style="font-size: 16px; font-weight: 500">{{emptyLabel}}</span>
+      <svg width="18" height="26" viewBox="0 0 18 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v21"></path><path d="M3 17l6 6 6-6"></path></svg>
+    </div>
+  </sc-if>
+</div>

@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home, playing a round</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#171719}
+.screen{box-sizing:border-box;width:100%;min-height:844px;padding:12px var(--px,20px) var(--pb,20px)}
+.tabs{position:absolute;left:0;right:0;bottom:0;z-index:5;background:#121214;border-top:1px solid #2A2A2D}
+:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+input, textarea { -webkit-user-select: text; user-select: text; }
+img { -webkit-user-drag: none; }
+@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes tab-in { from { opacity: 0; } }
+#app.in > 
+#app.in.tab > .screen { animation: tab-in .12s ease-out both; }
+@media (prefers-reduced-motion: reduce) { #app.in > .screen { animation: none; } }
+a { color: #EAEAEA; }
+button, a { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+button:disabled { cursor: default !important; }
+input { font: inherit; border-radius: 0; }
+[hidden] { display: none !important; }
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+.screen {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(12px + var(--sat)) var(--px, 20px) calc(var(--pb, 20px) + var(--sab));
+}
+.screen::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: var(--sat); background: var(--bar, #171719); z-index: 8; pointer-events: none; }
+.v-Scan, .v-EndRound { --bar: transparent; }
+.tabs nav {
+  max-width: 480px;
+  margin: 0 auto;
+  height: 68px;
+  box-sizing: border-box;
+  padding: 4px 6px 6px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+}
+#warn {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 9;
+  margin: 0; padding: calc(6px + var(--sat)) 16px 6px;
+  background: #E9B949; color: #171719; text-align: center; font-size: 13px; font-weight: 500;
+}
+.mk { display: inline-flex; align-items: center; justify-content: center; width: 1.3em; height: 1.3em; box-sizing: border-box; line-height: 1; padding-bottom: .08em; }
+.mk-b { border: 1.25px solid currentColor; border-radius: 50%; }
+.mk-e { border: 1.25px solid currentColor; border-radius: 50%; outline: 1.25px solid currentColor; outline-offset: 2px; }
+.mk-o { border: 1.25px solid currentColor; border-radius: 3px; }
+.mk-d { border: 1.25px solid currentColor; border-radius: 3px; outline: 1.25px solid currentColor; outline-offset: 2px; }
+.pname::placeholder { color: #5A5A5D; }
+.v-ChooseCourse input::placeholder{color:#8D8F96}
+.v-ChooseCourse .search{transition:box-shadow .15s}
+.v-ChooseCourse .search:focus-within{box-shadow:inset 0 0 0 1.5px #FF8C4A}
+.v-ChooseCourse .search input{outline:none}
+.v-Courses input::placeholder{color:#8D8F96}
+.v-Courses .search{transition:box-shadow .15s}
+.v-Courses .search:focus-within{box-shadow:inset 0 0 0 1.5px #FF8C4A}
+.v-Courses .search input{outline:none}
+.v-EnterPars .name::placeholder{color:#5A5A5D}
+.v-EnterPars .name{outline:none}
+.v-EnterPars .namewrap:focus-within{border-bottom-color:#FF8C4A}
+.v-EnterPars .num::placeholder{color:#4A4A4D}
+.v-EnterPars .num{outline:none}
+.v-EnterPars .num:focus{border-bottom-color:#FF8C4A !important}
+.v-Main .cl .mk{font-size:15px;padding-bottom:.115em}
+/* The score keys and the hole buttons are always in reach: on a short phone the card scrolls behind them. */
+.v-Main .dock{position:sticky;bottom:0;z-index:1;flex:none;background:#171719;margin:0 -20px calc(-20px - var(--sab));padding:0 20px var(--sab)}
+.v-Main .row{scroll-margin:12px 0 280px}
+.v-Scan label{cursor:pointer}
+.v-Scan input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@keyframes v-scan-sweep{0%{top:8%}50%{top:88%}100%{top:8%}}
+.v-ScanCheck .name::placeholder{color:#5A5A5D}
+.v-ScanCheck .name{outline:none}
+.v-ScanCheck .namewrap:focus-within{border-bottom-color:#FF8C4A}
+.v-Scorecard .cl .mk{font-size:16px;padding-bottom:.115em}
+.v-Summary .cl .mk{font-size:18px;padding-bottom:.045em}
+.v-Welcome .field::placeholder{color:#3F3F43}
+.v-Welcome .field{outline:none;caret-color:#FF8C4A}
+.v-WhatsNew .sf{font-family:'Source Serif 4',Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+.v-WhatsNew .t{font-size:17px;font-weight:500;margin-top:14px}
+.v-WhatsNew .mk{width:1.35em;height:1.35em}
+.v-WhatsNew .mk-c{border:1.25px solid currentColor;border-radius:50%}
+.v-WhatsNew .mk-s{border:1.25px solid currentColor;border-radius:2px}
+.v-WhatsNew .mk-d{border:1.25px solid currentColor;border-radius:2px;outline:0;box-shadow:0 0 0 2px #171719,0 0 0 3.25px currentColor}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
+
+<div class="screen v-Home" style="--px: 20px; --pb: 84px; position: relative; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; height: 48px; margin-right: -14px; flex: none">
+    <span style="font-size: 17px; color: #A0A0A3">Sunday 29 November</span>
+    <a href="Settings.dc.html" aria-label="Settings" style="width: 44px; height: 44px; color: #A0A0A3; display: flex; align-items: center; justify-content: center; text-decoration: none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10"></path><path d="M18 7h2"></path><circle cx="16" cy="7" r="2"></circle><path d="M4 17h4"></path><path d="M12 17h8"></path><circle cx="10" cy="17" r="2"></circle></svg>
+    </a>
+  </header>
+
+  <a href="Main.dc.html" aria-label="Resume round at Riverside, hole 7" style="margin-top: 14px; display: flex; flex-direction: column; gap: 6px; color: #EAEAEA; text-decoration: none">
+    <span style="display: flex; justify-content: space-between; align-items: baseline">
+      <span style="font-size: 15px; color: #A0A0A3">Playing now</span>
+      <span style="font-size: 17px; font-weight: 500; color: #FF8C4A">Resume ›</span>
+    </span>
+    <span style="font-size: 36px; font-weight: 500; line-height: 1.1">Riverside</span>
+    <span style="font-size: 20px">Hole 7 of 18</span>
+    <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 20px; display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 4px">
+      <span>Sam +2</span><span>Jo +3</span><span>Alex −1</span>
+    </span>
+    <span aria-hidden="true" style="display: flex; gap: 3px; margin-top: 10px">
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span>
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #E9B949"></span>
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span>
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span>
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span>
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #E9B949"></span>
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #333336"></span>
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #333336"></span>
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #333336"></span>
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #333336"></span>
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #333336"></span>
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #333336"></span>
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #333336"></span>
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #333336"></span>
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #333336"></span>
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #333336"></span>
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #333336"></span>
+      
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: #333336"></span>
+      
+    </span>
+  </a>
+
+  <section aria-labelledby="form-label" style="margin-top: 40px">
+    <div style="height: 28px; padding-bottom: 6px; display: flex; align-items: end; border-bottom: 1px solid #BDBDC0">
+      <span id="form-label" style="font-size: 15px; color: #A0A0A3">Your form</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
+      <a href="Handicap.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 14px; color: #EAEAEA; text-decoration: none">
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 36px; line-height: 1.1">7.9</span>
+        <span style="font-size: 14px; color: #A0A0A3">Handicap ›</span>
+      </a>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 14px; border-left: 1px solid #3A3A3D">
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 36px; line-height: 1.1">78</span>
+        <span style="font-size: 14px; color: #A0A0A3">Best</span>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 14px; border-left: 1px solid #3A3A3D">
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 36px; line-height: 1.1">83.2</span>
+        <span style="font-size: 14px; color: #A0A0A3">Average</span>
+      </div>
+    </div>
+  </section>
+
+  
+  <section aria-labelledby="again-label" style="margin-top: 40px">
+    <div style="height: 28px; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0; font-size: 15px; color: #A0A0A3">
+      <span id="again-label">Scoring by par</span>
+      <span>Last 10 rounds</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
+      
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 14px; border-left: 0">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 36px; line-height: 1.1">3.5</span>
+          <span style="font-size: 14px; color: #A0A0A3">Par 3s <span style="font-family: 'Source Serif 4', Georgia, serif; color: #E9B949">+0.5</span></span>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 14px; border-left: 1px solid #3A3A3D">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 36px; line-height: 1.1">4.6</span>
+          <span style="font-size: 14px; color: #A0A0A3">Par 4s <span style="font-family: 'Source Serif 4', Georgia, serif; color: #E9B949">+0.6</span></span>
+        </div>
+      
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 14px; border-left: 1px solid #3A3A3D">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 36px; line-height: 1.1">5.5</span>
+          <span style="font-size: 14px; color: #A0A0A3">Par 5s <span style="font-family: 'Source Serif 4', Georgia, serif; color: #E9B949">+0.5</span></span>
+        </div>
+      
+    </div>
+  </section>
+  
+
+  
+  <section aria-labelledby="last-label" style="margin-top: 40px">
+    <div style="height: 28px; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0">
+      <span id="last-label" style="font-size: 15px; color: #A0A0A3">Last round</span>
+      <a href="Rounds.dc.html" style="font-size: 15px; color: #A0A0A3; text-decoration: none">All rounds ›</a>
+    </div>
+    <a href="Summary.dc.html" style="display: flex; flex-direction: column; padding-top: 12px; color: #EAEAEA; text-decoration: none">
+      <span style="display: flex; justify-content: space-between; align-items: baseline">
+        <span style="font-size: 19px">Riverside</span>
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 26px; line-height: 1">78</span>
+      </span>
+      <span style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 2px">
+        <span style="font-size: 14px; color: #A0A0A3">Sun 15 Nov</span>
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 15px; color: #A0A0A3">+6</span>
+      </span>
+      <span aria-hidden="true" style="display: flex; gap: 3px; margin-top: 10px">
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span>
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #E9B949"></span>
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span>
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span>
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span>
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #E9B949"></span>
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span>
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span>
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #E9B949"></span>
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #E9B949"></span>
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span>
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span>
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #E9B949"></span>
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span>
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span>
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span>
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #E9B949"></span>
+        
+          <span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span>
+        
+      </span>
+    </a>
+  </section>
+  
+</div>
+
+<div class="tabs">
+  <nav aria-label="Main">
+    
+      
+      
+        <a href="HomeIdle.dc.html" aria-current="page" style="height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #EAEAEA; text-decoration: none">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"></path><path d="M6 10v10h12V10"></path></svg>Home
+        </a>
+      
+    
+      
+      
+        <a href="Rounds.dc.html" aria-current="false" style="height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #8D8F96; text-decoration: none">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"></path><path d="M6 4h11l-2.5 4L17 12H6"></path></svg>Rounds
+        </a>
+      
+    
+      
+        <a href="ChooseCourse.dc.html" aria-label="New round" style="justify-self: center; width: 56px; height: 56px; margin-top: -30px; border-radius: 50%; background: #FF8C4A; color: #171719; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 6px #171719; text-decoration: none">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+        </a>
+      
+      
+    
+      
+      
+        <a href="Handicap.dc.html" aria-current="false" style="height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #8D8F96; text-decoration: none">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l5-5 4 3 7-8"></path><path d="M15 7h5v5"></path></svg>Handicap
+        </a>
+      
+    
+      
+      
+        <a href="Courses.dc.html" aria-current="false" style="height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #8D8F96; text-decoration: none">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"></path><path d="M14 11a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"></path></svg>Courses
+        </a>
+      
+    
+  </nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+// A picture of the real app with made-up data, made by scripts/boards.mjs. Change the app, not this file.
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

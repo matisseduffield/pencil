@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Course</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#171719}
+.screen{box-sizing:border-box;width:100%;min-height:844px;padding:12px var(--px,20px) var(--pb,20px)}
+.tabs{position:absolute;left:0;right:0;bottom:0;z-index:5;background:#121214;border-top:1px solid #2A2A2D}
+:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+input, textarea { -webkit-user-select: text; user-select: text; }
+img { -webkit-user-drag: none; }
+@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes tab-in { from { opacity: 0; } }
+#app.in > 
+#app.in.tab > .screen { animation: tab-in .12s ease-out both; }
+@media (prefers-reduced-motion: reduce) { #app.in > .screen { animation: none; } }
+a { color: #EAEAEA; }
+button, a { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+button:disabled { cursor: default !important; }
+input { font: inherit; border-radius: 0; }
+[hidden] { display: none !important; }
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+.screen {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(12px + var(--sat)) var(--px, 20px) calc(var(--pb, 20px) + var(--sab));
+}
+.screen::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: var(--sat); background: var(--bar, #171719); z-index: 8; pointer-events: none; }
+.v-Scan, .v-EndRound { --bar: transparent; }
+.tabs nav {
+  max-width: 480px;
+  margin: 0 auto;
+  height: 68px;
+  box-sizing: border-box;
+  padding: 4px 6px 6px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+}
+#warn {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 9;
+  margin: 0; padding: calc(6px + var(--sat)) 16px 6px;
+  background: #E9B949; color: #171719; text-align: center; font-size: 13px; font-weight: 500;
+}
+.mk { display: inline-flex; align-items: center; justify-content: center; width: 1.3em; height: 1.3em; box-sizing: border-box; line-height: 1; padding-bottom: .08em; }
+.mk-b { border: 1.25px solid currentColor; border-radius: 50%; }
+.mk-e { border: 1.25px solid currentColor; border-radius: 50%; outline: 1.25px solid currentColor; outline-offset: 2px; }
+.mk-o { border: 1.25px solid currentColor; border-radius: 3px; }
+.mk-d { border: 1.25px solid currentColor; border-radius: 3px; outline: 1.25px solid currentColor; outline-offset: 2px; }
+.pname::placeholder { color: #5A5A5D; }
+.v-ChooseCourse input::placeholder{color:#8D8F96}
+.v-ChooseCourse .search{transition:box-shadow .15s}
+.v-ChooseCourse .search:focus-within{box-shadow:inset 0 0 0 1.5px #FF8C4A}
+.v-ChooseCourse .search input{outline:none}
+.v-Courses input::placeholder{color:#8D8F96}
+.v-Courses .search{transition:box-shadow .15s}
+.v-Courses .search:focus-within{box-shadow:inset 0 0 0 1.5px #FF8C4A}
+.v-Courses .search input{outline:none}
+.v-EnterPars .name::placeholder{color:#5A5A5D}
+.v-EnterPars .name{outline:none}
+.v-EnterPars .namewrap:focus-within{border-bottom-color:#FF8C4A}
+.v-EnterPars .num::placeholder{color:#4A4A4D}
+.v-EnterPars .num{outline:none}
+.v-EnterPars .num:focus{border-bottom-color:#FF8C4A !important}
+.v-Main .cl .mk{font-size:15px;padding-bottom:.115em}
+/* The score keys and the hole buttons are always in reach: on a short phone the card scrolls behind them. */
+.v-Main .dock{position:sticky;bottom:0;z-index:1;flex:none;background:#171719;margin:0 -20px calc(-20px - var(--sab));padding:0 20px var(--sab)}
+.v-Main .row{scroll-margin:12px 0 280px}
+.v-Scan label{cursor:pointer}
+.v-Scan input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@keyframes v-scan-sweep{0%{top:8%}50%{top:88%}100%{top:8%}}
+.v-ScanCheck .name::placeholder{color:#5A5A5D}
+.v-ScanCheck .name{outline:none}
+.v-ScanCheck .namewrap:focus-within{border-bottom-color:#FF8C4A}
+.v-Scorecard .cl .mk{font-size:16px;padding-bottom:.115em}
+.v-Summary .cl .mk{font-size:18px;padding-bottom:.045em}
+.v-Welcome .field::placeholder{color:#3F3F43}
+.v-Welcome .field{outline:none;caret-color:#FF8C4A}
+.v-WhatsNew .sf{font-family:'Source Serif 4',Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+.v-WhatsNew .t{font-size:17px;font-weight:500;margin-top:14px}
+.v-WhatsNew .mk{width:1.35em;height:1.35em}
+.v-WhatsNew .mk-c{border:1.25px solid currentColor;border-radius:50%}
+.v-WhatsNew .mk-s{border:1.25px solid currentColor;border-radius:2px}
+.v-WhatsNew .mk-d{border:1.25px solid currentColor;border-radius:2px;outline:0;box-shadow:0 0 0 2px #171719,0 0 0 3.25px currentColor}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
+
+<div class="screen v-CourseDetail" style="--px: 20px; --pb: 84px; position: relative; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; height: 48px; margin: 0 -14px; flex: none">
+    <a href="Courses.dc.html" data-back="" style="height: 44px; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 2px; font-size: 17px; color: #A0A0A3; text-decoration: none">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>Courses
+    </a>
+    <span style="flex: 1"></span>
+    <a href="NewRound.dc.html" style="height: 44px; padding: 0 14px; display: flex; align-items: center; color: #FF8C4A; font-size: 17px; font-weight: 500; text-decoration: none">Play here</a>
+  </header>
+
+  <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-size: 36px; font-weight: 500; line-height: 1.1">Riverside</h1>
+    <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 20px">Par 72 · 6,361 m · Back tees</span>
+  </div>
+
+  
+  <section aria-label="Your record here" style="margin-top: 26px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid #BDBDC0">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 12px">
+      <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 32px; line-height: 1.1">16</span>
+      <span style="font-size: 14px; color: #A0A0A3">Rounds</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 12px; border-left: 1px solid #3A3A3D">
+      <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 32px; line-height: 1.1">78</span>
+      <span style="font-size: 14px; color: #A0A0A3">Best</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 12px; border-left: 1px solid #3A3A3D">
+      <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 32px; line-height: 1.1">83.1</span>
+      <span style="font-size: 14px; color: #A0A0A3">Average</span>
+    </div>
+  </section>
+  
+
+  <section aria-label="Holes" style="margin-top: 26px; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; font-size: 19px; display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr)">
+    
+      
+      <div style="display: flex; flex-direction: column">
+        <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 36px; align-items: center; border-bottom: 1px solid #BDBDC0">
+          <span style="text-align: center">Hole</span><span style="text-align: right">Par</span><span style="text-align: right; padding-right: 10px">m</span>
+        </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">1</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">371</span>
+          </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">2</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">348</span>
+          </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">3</span><span style="text-align: right">3</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">162</span>
+          </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">4</span><span style="text-align: right">5</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">489</span>
+          </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">5</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">402</span>
+          </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">6</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">355</span>
+          </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">7</span><span style="text-align: right">3</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">158</span>
+          </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">8</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">377</span>
+          </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">9</span><span style="text-align: right">5</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">512</span>
+          </div>
+        
+        <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 38px; align-items: center; border-top: 1px solid #BDBDC0">
+          <span style="text-align: center">Out</span><span style="text-align: right; font-weight: 600">36</span><span style="text-align: right; padding-right: 10px">3,174</span>
+        </div>
+      </div>
+    
+      
+        <div style="background: #BDBDC0"></div>
+      
+      <div style="display: flex; flex-direction: column">
+        <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 36px; align-items: center; border-bottom: 1px solid #BDBDC0">
+          <span style="text-align: center">Hole</span><span style="text-align: right">Par</span><span style="text-align: right; padding-right: 10px">m</span>
+        </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">10</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">365</span>
+          </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">11</span><span style="text-align: right">3</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">171</span>
+          </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">12</span><span style="text-align: right">5</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">498</span>
+          </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">13</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">384</span>
+          </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">14</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">341</span>
+          </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">15</span><span style="text-align: right">3</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">149</span>
+          </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">16</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">396</span>
+          </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">17</span><span style="text-align: right">4</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">362</span>
+          </div>
+        
+          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
+            <span style="text-align: center">18</span><span style="text-align: right">5</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">521</span>
+          </div>
+        
+        <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 38px; align-items: center; border-top: 1px solid #BDBDC0">
+          <span style="text-align: center">In</span><span style="text-align: right; font-weight: 600">36</span><span style="text-align: right; padding-right: 10px">3,187</span>
+        </div>
+      </div>
+    
+  </section>
+
+  
+  <section aria-labelledby="lasttime-label" style="margin-top: 26px">
+    <div style="height: 28px; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0; font-size: 15px; color: #A0A0A3">
+      <span id="lasttime-label">Last time here</span>
+      <span>15 Nov</span>
+    </div>
+    <a href="Summary.dc.html" style="display: flex; flex-direction: column; padding-top: 12px; color: #EAEAEA; text-decoration: none">
+      <span style="display: flex; justify-content: space-between; align-items: baseline">
+        <span style="font-size: 17px">Sam</span>
+        <span><span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 26px; line-height: 1">78</span> <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">+6</span></span>
+      </span>
+      <span aria-hidden="true" style="display: flex; gap: 3px; margin-top: 10px"><span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span><span style="flex: 1; height: 6px; border-radius: 2px; background: #E9B949"></span><span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span><span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span><span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span><span style="flex: 1; height: 6px; border-radius: 2px; background: #E9B949"></span><span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span><span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span><span style="flex: 1; height: 6px; border-radius: 2px; background: #E9B949"></span><span style="flex: 1; height: 6px; border-radius: 2px; background: #E9B949"></span><span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span><span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span><span style="flex: 1; height: 6px; border-radius: 2px; background: #E9B949"></span><span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span><span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span><span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span><span style="flex: 1; height: 6px; border-radius: 2px; background: #E9B949"></span><span style="flex: 1; height: 6px; border-radius: 2px; background: #4DBB7F"></span></span>
+    </a>
+  </section>
+  
+  
+</div>
+
+<div class="tabs">
+  <nav aria-label="Main">
+    
+      
+      
+        <a href="HomeIdle.dc.html" aria-current="false" style="height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #8D8F96; text-decoration: none">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"></path><path d="M6 10v10h12V10"></path></svg>Home
+        </a>
+      
+    
+      
+      
+        <a href="Rounds.dc.html" aria-current="false" style="height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #8D8F96; text-decoration: none">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4"></path><path d="M6 4h11l-2.5 4L17 12H6"></path></svg>Rounds
+        </a>
+      
+    
+      
+        <a href="ChooseCourse.dc.html" aria-label="New round" style="justify-self: center; width: 56px; height: 56px; margin-top: -30px; border-radius: 50%; background: #FF8C4A; color: #171719; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 6px #171719; text-decoration: none">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+        </a>
+      
+      
+    
+      
+      
+        <a href="Handicap.dc.html" aria-current="false" style="height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #8D8F96; text-decoration: none">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l5-5 4 3 7-8"></path><path d="M15 7h5v5"></path></svg>Handicap
+        </a>
+      
+    
+      
+      
+        <a href="Courses.dc.html" aria-current="page" style="height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #EAEAEA; text-decoration: none">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"></path><path d="M14 11a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"></path></svg>Courses
+        </a>
+      
+    
+  </nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+// A picture of the real app with made-up data, made by scripts/boards.mjs. Change the app, not this file.
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

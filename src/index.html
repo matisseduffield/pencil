@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#171719">
+<meta name="format-detection" content="telephone=no">
+<title>Pencil</title>
+<link rel="stylesheet" href="app.css?v=__V__">
+<style>
+/*VIEW-CSS*/
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="tabs" hidden></div>
+<p id="warn" role="alert" hidden>Not saved. This phone’s storage is full.</p>
+
+<template id="v-Nav">
+  <nav aria-label="Main">
+    <sc-for list="{{tabs}}" as="t">
+      <sc-if value="{{t.plus}}">
+        <a href="#/play" aria-label="New round" style="justify-self: center; width: 56px; height: 56px; margin-top: -30px; border-radius: 50%; background: {{accent}}; color: #171719; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 6px #171719; text-decoration: none">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+        </a>
+      </sc-if>
+      <sc-if value="{{t.tab}}">
+        <a href="{{t.href}}" aria-current="{{t.current}}" style="height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: {{t.color}}; text-decoration: none">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{t.d1}}"></path><path d="{{t.d2}}"></path></svg>{{t.label}}
+        </a>
+      </sc-if>
+    </sc-for>
+  </nav>
+</template>
+
+<!--VIEWS-->
+
+<script src="lib.js?v=__V__"></script>
+<script src="app.js?v=__V__"></script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#171719}
+.screen{box-sizing:border-box;width:100%;min-height:844px;padding:12px var(--px,20px) var(--pb,20px)}
+.tabs{position:absolute;left:0;right:0;bottom:0;z-index:5;background:#121214;border-top:1px solid #2A2A2D}
+:root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+input, textarea { -webkit-user-select: text; user-select: text; }
+img { -webkit-user-drag: none; }
+@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes tab-in { from { opacity: 0; } }
+#app.in > 
+#app.in.tab > .screen { animation: tab-in .12s ease-out both; }
+@media (prefers-reduced-motion: reduce) { #app.in > .screen { animation: none; } }
+a { color: #EAEAEA; }
+button, a { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+button:disabled { cursor: default !important; }
+input { font: inherit; border-radius: 0; }
+[hidden] { display: none !important; }
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+.screen {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(12px + var(--sat)) var(--px, 20px) calc(var(--pb, 20px) + var(--sab));
+}
+.screen::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: var(--sat); background: var(--bar, #171719); z-index: 8; pointer-events: none; }
+.v-Scan, .v-EndRound { --bar: transparent; }
+.tabs nav {
+  max-width: 480px;
+  margin: 0 auto;
+  height: 68px;
+  box-sizing: border-box;
+  padding: 4px 6px 6px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+}
+#warn {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 9;
+  margin: 0; padding: calc(6px + var(--sat)) 16px 6px;
+  background: #E9B949; color: #171719; text-align: center; font-size: 13px; font-weight: 500;
+}
+.mk { display: inline-flex; align-items: center; justify-content: center; width: 1.3em; height: 1.3em; box-sizing: border-box; line-height: 1; padding-bottom: .08em; }
+.mk-b { border: 1.25px solid currentColor; border-radius: 50%; }
+.mk-e { border: 1.25px solid currentColor; border-radius: 50%; outline: 1.25px solid currentColor; outline-offset: 2px; }
+.mk-o { border: 1.25px solid currentColor; border-radius: 3px; }
+.mk-d { border: 1.25px solid currentColor; border-radius: 3px; outline: 1.25px solid currentColor; outline-offset: 2px; }
+.pname::placeholder { color: #5A5A5D; }
+.v-ChooseCourse input::placeholder{color:#8D8F96}
+.v-ChooseCourse .search{transition:box-shadow .15s}
+.v-ChooseCourse .search:focus-within{box-shadow:inset 0 0 0 1.5px #FF8C4A}
+.v-ChooseCourse .search input{outline:none}
+.v-Courses input::placeholder{color:#8D8F96}
+.v-Courses .search{transition:box-shadow .15s}
+.v-Courses .search:focus-within{box-shadow:inset 0 0 0 1.5px #FF8C4A}
+.v-Courses .search input{outline:none}
+.v-EnterPars .name::placeholder{color:#5A5A5D}
+.v-EnterPars .name{outline:none}
+.v-EnterPars .namewrap:focus-within{border-bottom-color:#FF8C4A}
+.v-EnterPars .num::placeholder{color:#4A4A4D}
+.v-EnterPars .num{outline:none}
+.v-EnterPars .num:focus{border-bottom-color:#FF8C4A !important}
+.v-Main .cl .mk{font-size:15px;padding-bottom:.115em}
+/* The score keys and the hole buttons are always in reach: on a short phone the card scrolls behind them. */
+.v-Main .dock{position:sticky;bottom:0;z-index:1;flex:none;background:#171719;margin:0 -20px calc(-20px - var(--sab));padding:0 20px var(--sab)}
+.v-Main .row{scroll-margin:12px 0 280px}
+.v-Scan label{cursor:pointer}
+.v-Scan input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@keyframes v-scan-sweep{0%{top:8%}50%{top:88%}100%{top:8%}}
+.v-ScanCheck .name::placeholder{color:#5A5A5D}
+.v-ScanCheck .name{outline:none}
+.v-ScanCheck .namewrap:focus-within{border-bottom-color:#FF8C4A}
+.v-Scorecard .cl .mk{font-size:16px;padding-bottom:.115em}
+.v-Summary .cl .mk{font-size:18px;padding-bottom:.045em}
+.v-Welcome .field::placeholder{color:#3F3F43}
+.v-Welcome .field{outline:none;caret-color:#FF8C4A}
+.v-WhatsNew .sf{font-family:'Source Serif 4',Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+.v-WhatsNew .t{font-size:17px;font-weight:500;margin-top:14px}
+.v-WhatsNew .mk{width:1.35em;height:1.35em}
+.v-WhatsNew .mk-c{border:1.25px solid currentColor;border-radius:50%}
+.v-WhatsNew .mk-s{border:1.25px solid currentColor;border-radius:2px}
+.v-WhatsNew .mk-d{border:1.25px solid currentColor;border-radius:2px;outline:0;box-shadow:0 0 0 2px #171719,0 0 0 3.25px currentColor}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
+
+<div class="screen v-Welcome" style="--px: 24px; --pb: 34px; position: relative; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; height: 48px; margin-left: -14px; flex: none">
+    <button aria-label="Back" style="width: 44px; height: 44px; border: 0; padding: 0; background: none; color: #EAEAEA; display: flex; align-items: center; justify-content: center; cursor: pointer; visibility: hidden">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </button>
+    <span aria-label="Question 1 of 3" style="display: flex; gap: 6px; visibility: hidden">
+      
+        <span style="width: 8px; height: 4px; border-radius: 2px; background: #3A3A3D"></span>
+      
+        <span style="width: 8px; height: 4px; border-radius: 2px; background: #3A3A3D"></span>
+      
+        <span style="width: 8px; height: 4px; border-radius: 2px; background: #3A3A3D"></span>
+      
+    </span>
+    <span style="width: 44px"></span>
+  </header>
+
+  
+    <section aria-label="Pencil" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; margin: 0 -24px; background: radial-gradient(circle at 50% 40%, rgba(78,140,88,.22), rgba(78,140,88,0) 58%)">
+      <svg width="140" height="140" viewBox="0 0 112 112" role="img" aria-label="Pencil app icon" style="display: block; flex: none; filter: drop-shadow(0 18px 28px rgba(0,0,0,.5))"><defs><clipPath id="pi951a"><rect width="112" height="112" rx="25"></rect></clipPath><clipPath id="pi951g"><path d="M22 86 C20 75 40 69 58 70 C79 71 94 75 92 86 C90 97 71 101 54 100 C35 99 24 95 22 86 Z"></path></clipPath><radialGradient id="pi951l" cx="50%" cy="38%" r="62%"><stop offset="0" stop-color="#5A9A63"></stop><stop offset="1" stop-color="#427A4F"></stop></radialGradient><filter id="pi951b" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="0.9"></feGaussianBlur></filter><filter id="pi951c" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="1.6"></feGaussianBlur></filter></defs><g clip-path="url(#pi951a)"><rect width="112" height="112" fill="#1D2A22"></rect><g transform="translate(-4 0)"><path d="M15 86 C13 71 38 63 58 64 C83 65 101 71 99 86 C97 101 73 106 54 105 C31 104 17 100 15 86 Z" fill="#2E5A3C"></path><path d="M22 86 C20 75 40 69 58 70 C79 71 94 75 92 86 C90 97 71 101 54 100 C35 99 24 95 22 86 Z" fill="url(#pi951l)"></path><g clip-path="url(#pi951g)" fill="#FFFFFF" opacity=".06"><rect x="20" y="60" width="9" height="50" transform="skewX(-28)"></rect><rect x="42" y="60" width="9" height="50" transform="skewX(-28)"></rect><rect x="64" y="60" width="9" height="50" transform="skewX(-28)"></rect><rect x="86" y="60" width="9" height="50" transform="skewX(-28)"></rect></g><g fill="#08110B" opacity=".42" filter="url(#pi951b)"><path d="M56 85.2 L89 79.6 L89.6 81.4 L56.6 87.2 Z"></path><path d="M79.5 81.3 L91 79.4 L95.5 82.6 L84 84.5 Z"></path></g><ellipse cx="56" cy="86.6" rx="8" ry="2.6" fill="#08110B" opacity=".45" filter="url(#pi951c)"></ellipse><ellipse cx="56" cy="86" rx="5.2" ry="1.9" fill="#0A120D"></ellipse><path d="M61.5 23 C68 21.6 76 24.6 84 23.2 L84 38.2 C76 39.6 68 36.6 61.5 38 Z" fill="#FF8C4A"></path><path d="M70 23.1 C73 23.6 75 24.2 77 24.3 L77 39.2 C75 39.1 73 38.5 70 37.9 Z" fill="#000000" opacity=".08"></path><rect x="50.5" y="20" width="11" height="49" rx="1.4" fill="#ECECEE"></rect><rect x="57.8" y="20" width="3.7" height="49" fill="#D2D2D6"></rect><rect x="50.5" y="20" width="11" height="3.2" rx="1.2" fill="#C9C9CD"></rect><line x1="54.2" y1="23.5" x2="54.2" y2="69" stroke="#DADADE" stroke-width="0.8"></line><polygon points="50.5,69 56,69 56,85" fill="#F0C25B"></polygon><polygon points="56,69 61.5,69 56,85" fill="#D19A33"></polygon><path d="M50.5 69 Q53.25 71 56 69 Q58.75 71 61.5 69" fill="none" stroke="#ECECEE" stroke-width="1"></path><polygon points="54.15,79.6 57.85,79.6 56,85" fill="#1A1A1C"></polygon></g></g></svg>
+      <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 400; font-size: 56px; line-height: 1; letter-spacing: -0.01em">Pencil</h1>
+      <p style="margin: 0; font-size: 17px; color: #A0A0A3">Keep score like it's on paper.</p>
+    </section>
+  
+
+  
+
+  
+
+  
+
+  
+
+  
+    <button style="height: 56px; border: 0; border-radius: 16px; opacity: 1; background: #FF8C4A; color: #171719; font: inherit; font-size: 18px; font-weight: 600; cursor: pointer">Get started</button>
+  
+  
+  
+    <p style="margin: 0 0 -28px; height: 44px; display: flex; justify-content: center; align-items: center; gap: 4px; font-size: 13px; color: #6E6E72">By starting you agree to the
+      <a href="https://icant.golf/terms/" target="_blank" rel="noopener" style="height: 44px; display: flex; align-items: center; color: #A0A0A3; text-decoration: none">Terms</a>and
+      <a href="https://icant.golf/privacy/" target="_blank" rel="noopener" style="height: 44px; display: flex; align-items: center; color: #A0A0A3; text-decoration: none">Privacy Policy</a>
+    </p>
+  
+</div>
+
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+// A picture of the real app with made-up data, made by scripts/boards.mjs. Change the app, not this file.
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

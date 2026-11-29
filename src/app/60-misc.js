@@ -1,0 +1,176 @@
+// First launch, Settings, About and What's new.
+(function () {
+  'use strict';
+  var L = window.L, P = window.P, S = P.S;
+  var VERSION = '1.0.0';
+
+  // ---- Welcome: one question a screen ----
+  P.views.welcome = {
+    tpl: 'Welcome',
+    vals: function (ctx) {
+      if (ctx.state.me && ctx.ui.step == null) return { redirect: '#/' };
+      var ui = ctx.ui, step = ui.step || 0, name = (ui.name || '').trim(), hcp = ui.hcp || '';
+      var start = L.parseHcp(hcp);
+      function finish() {
+        ctx.update(function (st) {
+          st.me = { name: name || 'Me', hcp: start };
+          st.seen = VERSION;
+        });
+        ctx.go('#/', true);
+      }
+      // Step 3 asks about courses nearby. It is skipped where the phone has no location, or has already allowed it.
+      var canPlace = !!navigator.geolocation && !(P.app.info && P.app.info.location);
+      function after(s) { return s === 2 && !canPlace ? 4 : s + 1; }
+      function next() {
+        if (step === 1 && !name) return;
+        // The one place Pencil asks without being on a list of courses: the phone shows its own prompt now.
+        if (step === 3) P.lib.locate(false);
+        ctx.set({ step: Math.min(4, after(step)) });
+      }
+      return {
+        title: 'Welcome',
+        isIntro: step === 0, isName: step === 1, isHcp: step === 2, isPlace: step === 3, isDone: step === 4, notDone: step !== 4,
+        name: ui.name || '', hcp: hcp,
+        setName: function (e) { ui.name = e.target.value; ctx.set({}); },
+        setHcp: function (e) { ui.hcp = e.target.value.replace(/,/g, '.').replace(/[^0-9.+]/g, '').replace(/(?!^)\+/g, '').slice(0, 5); ctx.set({}); },
+        onKey: function (e) { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); next(); } },
+        backVis: step > 0 && step < 4 ? 'visible' : 'hidden',
+        dotsVis: step >= 1 && step <= 3 ? 'visible' : 'hidden',
+        stepLabel: 'Question ' + Math.max(1, step) + ' of ' + (canPlace ? 3 : 2),
+        dots: (canPlace ? [1, 2, 3] : [1, 2]).map(function (i) { return { w: i === step ? 22 : 8, c: i <= step ? '#EAEAEA' : '#3A3A3D' }; }),
+        nextLabel: step === 0 ? 'Get started' : step === 3 ? 'Use my location' : 'Next',
+        nextOff: step === 1 && !name, nextOpacity: step === 1 && !name ? 0.4 : 1,
+        greeting: name ? 'Hi ' + name : 'All set',
+        doneLine: start != null ? 'Starting from a ' + L.fmtHcp(start) + ' handicap.' : 'Your handicap builds as you play.',
+        back: function () { ctx.set({ step: Math.max(0, step - 1) }); },
+        notNow: function () { ctx.set({ step: 4 }); },
+        next: next,
+        skip: function () { ctx.set({ hcp: '', step: after(2) }); },
+        finish: finish
+      };
+    }
+  };
+
+  // ---- Settings: every row is one line of underlined choices ----
+  var SAMPLE = [3, 4, 5, 6];
+  var GROUPS = [
+    { name: 'Scorecard', rows: [
+      { key: 'totals', label: 'Totals', options: [['strokes', 'Strokes'], ['vspar', 'Vs par']] },
+      { key: 'holeInfo', label: 'Hole info', options: [['par', 'Par'], ['index', 'Par + index']] }
+    ] },
+    { name: 'Rounds', rows: [
+      { key: 'tee', label: 'Tees', options: [[0, 'Back', '#5B8DEF'], [1, 'Middle', '#EAEAEA'], [2, 'Front', '#E5604D']] },
+      { key: 'length', label: 'Length', options: [['all', '18'], ['front', 'Front 9'], ['back', 'Back 9']] },
+      { key: 'units', label: 'Distances', options: [['m', 'Metres'], ['yd', 'Yards']] }
+    ] },
+    { name: 'While playing', rows: [
+      { key: 'screen', label: 'Screen', options: [['on', 'Stay on'], ['auto', 'Auto-lock']] },
+      { key: 'after', label: 'After a score', options: [['next', 'Next player'], ['stay', 'Stay']] }
+    ] }
+  ];
+
+  // Every finished round as a spreadsheet file, one row a player.
+  function exportAll(st) {
+    var rows = [['Date', 'Course', 'Tee', 'Player', 'Total'].concat(Array.from({ length: 18 }, function (_, i) { return 'H' + (i + 1); }))];
+    st.rounds.filter(function (r) { return r.done; }).forEach(function (r) {
+      r.players.forEach(function (p, i) {
+        rows.push([r.date, r.course.name, (r.course.tee && r.course.tee.name) || '', p.name, L.totals(r, i).strokes]
+          .concat(Array.from({ length: 18 }, function (_, h) { return p.s[h] == null ? '' : p.s[h]; })));
+      });
+    });
+    var csv = rows.map(function (r) { return r.map(function (c) { c = String(c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
+    P.share.file('pencil-rounds.csv', 'text/csv', csv);
+  }
+
+  P.views.settings = {
+    tpl: 'Settings',
+    vals: function (ctx) {
+      var set = ctx.state.settings;
+      function choose(key, value) { ctx.update(function (st) { st.settings[key] = value; }); }
+      return {
+        title: 'Settings',
+        styles: [['colour', 'Colour'], ['classic', 'Classic']].map(function (o, i) {
+          var on = set.scores === o[0], classic = o[0] === 'classic';
+          return {
+            label: o[1], divider: i > 0, on: on ? 'true' : 'false', opacity: on ? 1 : 0.42, line: on ? '#EAEAEA' : 'transparent',
+            sample: SAMPLE.map(function (v) { return { v: v, color: classic ? '#EAEAEA' : L.colorFor(v, 4), cls: classic ? L.markFor(v, 4) : '' }; }),
+            pick: function () { choose('scores', o[0]); }
+          };
+        }),
+        groups: GROUPS.map(function (g) {
+          return { name: g.name, rows: g.rows.map(function (r) {
+            return { label: r.label, options: r.options.map(function (o) {
+              var on = set[r.key] === o[0];
+              return {
+                label: o[1], dot: o[2] || 'transparent', dotSize: o[2] ? 8 : 0, gap: o[2] ? 6 : 0,
+                on: on ? 'true' : 'false', fg: on ? '#EAEAEA' : '#8D8F96', line: on ? '#EAEAEA' : 'transparent',
+                pick: function () { choose(r.key, o[0]); }
+              };
+            }) };
+          }) };
+        }),
+        exportAll: function () { exportAll(ctx.state); },
+        // Everything Pencil keeps is on this phone, so this is how to delete it all: rounds, names, courses, settings.
+        eraseLabel: ctx.ui.sure ? 'Tap again to erase everything' : 'Erase', eraseColor: ctx.ui.sure ? '#EC6A6E' : '#A0A0A3',
+        erase: function () {
+          if (!ctx.ui.sure) return ctx.set({ sure: true });
+          P.reset();
+        }
+      };
+    }
+  };
+
+  P.views.about = {
+    tpl: 'About',
+    vals: function () {
+      return {
+        title: 'About', version: (P.app.info && P.app.info.version) || VERSION,
+        // Rate stays grey until the app has a store page to send people to.
+        rateOff: !P.storeUrl, rateOpacity: P.storeUrl ? 1 : 0.35,
+        rate: function () { if (P.storeUrl) window.open(P.storeUrl, '_blank'); },
+        share: function () { P.share.text('Pencil: golf scoring that looks like the card. https://icant.golf'); },
+        feedback: function () { location.href = 'mailto:support@teloone.au?subject=' + encodeURIComponent('Pencil ' + ((P.app.info && P.app.info.version) || VERSION)); }
+      };
+    }
+  };
+
+  var WORDS = ['Birdie', 'Par', 'Bogey', 'Double', 'Other'], BARS = [30, 38, 26, 44, 34, 22, 40, 28, 36, 18, 32, 42, 24, 30];
+  P.views.whatsnew = {
+    tpl: 'WhatsNew',
+    vals: function () {
+      return {
+        title: 'What’s new',
+        keys: [3, 4, 5, 6, '+'].map(function (n, i) {
+          var on = i === 1;
+          return { n: n, w: WORDS[i], c: on ? '#4DBB7F' : '#EAEAEA', lc: on ? '#4DBB7F' : '#6E6E72', line: on ? '#4DBB7F' : '#2E2E31' };
+        }),
+        bars: BARS.map(function (h) { return { h: h, c: h < 30 ? '#4DBB7F' : '#45454A' }; })
+      };
+    }
+  };
+
+  // ---- sharing ----
+  // The phone apps show their own share sheet; a browser uses what it has.
+  P.share = {
+    text: function (text) {
+      if (P.app.send({ type: 'share', text: text })) return;
+      if (navigator.share) navigator.share({ text: text }).catch(function () {});
+    },
+    file: function (name, type, data) {
+      var blob = data instanceof Blob ? data : new Blob([data], { type: type });
+      // A phone app is always handed the file the same way: its name, its type, and its bytes as base64 text.
+      if (P.app.on) {
+        var reader = new FileReader();
+        reader.onload = function () { P.app.send({ type: 'shareFile', name: name, mime: type, data: String(reader.result).split(',')[1] || '' }); };
+        reader.readAsDataURL(blob);
+        return;
+      }
+      var file = typeof File === 'function' ? new File([blob], name, { type: type }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(function () {}); return; }
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    }
+  };
+})();

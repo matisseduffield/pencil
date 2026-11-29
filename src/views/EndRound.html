@@ -1,0 +1,39 @@
+<div class="screen v-EndRound" style="--px: 20px; --pb: 20px; position: relative; overflow: hidden; height: 100dvh">
+
+  <div aria-hidden="true" style="position: absolute; inset: 0; padding: calc(66px + var(--sat)) 20px 0">
+    <div style="display: flex; align-items: flex-end; gap: 18px">
+      <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 104px; line-height: .8">{{holeNo}}</span>
+      <span style="display: flex; flex-direction: column; gap: 3px; font-size: 20px"><sc-for list="{{facts}}" as="x"><span style="color: {{x.c}}">{{x.t}}</span></sc-for></span>
+    </div>
+  </div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(8,8,9,.72); backdrop-filter: blur(6px)"></div>
+
+  <section role="dialog" aria-modal="true" aria-labelledby="end-title" style="position: absolute; left: 20px; right: 20px; top: 50%; transform: translateY(-50%); max-height: calc(100% - 24px); box-sizing: border-box; overflow-y: auto; padding: 26px 22px 20px; border-radius: 26px; background: #1E1E21; box-shadow: 0 24px 60px rgba(0,0,0,.6); display: flex; flex-direction: column">
+    <h2 id="end-title" style="margin: 0; text-align: center; font-size: 26px; font-weight: 500">End the round?</h2>
+    <p style="margin: 6px 0 0; text-align: center; font-size: 16px; color: #A0A0A3">{{sub}}</p>
+
+    <div aria-hidden="true" style="display: flex; gap: 3px; margin-top: 20px">
+      <sc-for list="{{strip}}" as="h">
+        <span style="flex: 1; height: 6px; border-radius: 2px; background: {{h}}"></span>
+      </sc-for>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat({{cols}}, minmax(0, 1fr)); margin-top: 22px">
+      <sc-for list="{{players}}" as="p">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 34px; line-height: 1.1">{{p.total}}</span>
+          <span style="font-size: 14px; color: #A0A0A3">{{p.name}} <span style="color: {{p.vsC}}">{{p.vs}}</span></span>
+        </div>
+      </sc-for>
+    </div>
+
+    <a href="#/round" data-back style="margin-top: 26px; height: 56px; border-radius: 16px; background: #FF8C4A; color: #171719; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; text-decoration: none">Keep playing</a>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px">
+      <button onClick="{{save}}" style="height: 52px; border: 0; border-radius: 14px; padding: 0; background: #2C2C30; color: #EAEAEA; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer">
+        <span style="font-size: 16px; font-weight: 500">{{saveLabel}}</span>
+        <sc-if value="{{partial}}"><span style="font-size: 11px; color: #8D8F96">No handicap</span></sc-if>
+      </button>
+      <button onClick="{{discard}}" style="height: 52px; border: 0; border-radius: 14px; padding: 0; background: rgba(236,106,110,.12); color: #EC6A6E; font: inherit; font-size: 16px; font-weight: 500; cursor: pointer">{{discardLabel}}</button>
+    </div>
+  </section>
+</div>
