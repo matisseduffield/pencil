@@ -1,0 +1,65 @@
+# Builds the iPhone app for the simulator on a GitHub Mac, opens it and keeps
+# screenshots. Run by hand: Mac minutes are scarce on a private repo.
+name: iOS
+on:
+  workflow_dispatch:
+env:
+  APP: Pencil
+  BUNDLE: com.matisseduffield.pencil
+jobs:
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      # The app bundles ios/bundle/web: a checked copy of web/, which is built from src/.
+      - name: Build the screens and make the iPhone copy
+        run: |
+          node scripts/build.mjs
+          node scripts/ios-bundle.mjs
+      - name: Make the Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Build
+        run: |
+          cd ios
+          set -o pipefail
+          xcodebuild -project "$APP.xcodeproj" -scheme "$APP" -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { grep -E "error:|BUILD" build.log | sort -u | tail -60; exit 1; }
+          grep -E "warning: " build.log | sort -u | tail -30 || true
+      - name: Check the screens inside the app
+        run: node scripts/ios-bundle.mjs --check "ios/build/Build/Products/Debug-iphonesimulator/$APP.app/web"
+      - name: Open it and take screenshots
+        run: |
+          cd ios
+          cat > pick.py <<'PY'
+          import json, re, sys
+          d = json.load(sys.stdin)['devices']
+          # An ordinary numbered iPhone, with one screen: the largest there is, on
+          # the newest iOS that has one.
+          ph = [x for k in sorted(d) if 'iOS' in k for x in d[k] if re.match('iPhone [0-9]+', x['name'])]
+          best = [x for x in ph if 'Pro Max' in x['name']] or ph
+          print(best[-1]['name'], file=sys.stderr)
+          print(best[-1]['udid'])
+          PY
+          ID=$(xcrun simctl list devices available -j | python3 pick.py)
+          xcrun simctl boot "$ID"
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl status_bar "$ID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          xcrun simctl install "$ID" "build/Build/Products/Debug-iphonesimulator/$APP.app"
+          mkdir shots
+          xcrun simctl launch "$ID" "$BUNDLE"
+          sleep 8
+          xcrun simctl io "$ID" screenshot shots/welcome.png
+          if [ -f shots.sh ]; then ID="$ID" BUNDLE="$BUNDLE" bash shots.sh; fi
+          xcrun simctl spawn "$ID" log show --last 3m --predicate "process == \"$APP\"" --style compact | tail -80 > shots/log.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios
+          path: |
+            ios/shots
+            ios/build.log
+          retention-days: 7

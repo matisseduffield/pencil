@@ -30,7 +30,7 @@
   font-feature-settings: "lnum" 1, "tnum" 1;
 }
 
-/* Room for the status bar and the home bar. The iPhone gives these itself; the Android app sets them. */
+/* Room for the status bar and the home bar. A phone either gives these itself or the app around the page sets them. */
 :root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
 html { background: #171719; color-scheme: dark; -webkit-text-size-adjust: 100%; }
 body {

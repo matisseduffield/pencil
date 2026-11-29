@@ -87,7 +87,7 @@
   };
 
   // ---- the phone app around the page ----
-  // Inside the Android or iPhone app there is a window.pencilApp to pass messages through; in a browser there
+  // Inside the phone app there is a window.pencilApp to pass messages through; in a browser there
   // is none, and each caller falls back to what a browser can do.
   var port = window.pencilApp && window.pencilApp.postMessage ? window.pencilApp : null, quietLocate = false;
   P.app = {

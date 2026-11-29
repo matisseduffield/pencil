@@ -1,0 +1,6 @@
+*.xcodeproj
+build/
+build.log
+shots/
+bundle/
+App/Info.plist
