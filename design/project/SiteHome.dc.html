@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Website: home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#171719}
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("/_blob/248be4b8c57b9fae90b41a42c0b96832") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("/_blob/b98ff052ba6385b7563a632af0485ba4") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+.site {
+  margin: 0;
+  background: #171719;
+  color: #EAEAEA;
+  font-family: "Hanken Grotesk", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: #EAEAEA; text-underline-offset: 3px; }
+a:hover { color: #FFFFFF; }
+a:focus-visible { outline: 2px solid #FF8C4A; outline-offset: 3px; border-radius: 2px; }
+.serif { font-family: "Source Serif 4", Georgia, serif; font-variant-numeric: lining-nums; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: 48px; padding-top: 72px; padding-bottom: 8px; }
+.pitch { display: flex; flex-direction: column; align-items: flex-start; }
+.mark { width: 96px; height: 96px; display: block; filter: drop-shadow(0 18px 28px rgba(0, 0, 0, .5)); }
+.pitch h1 { margin: 26px 0 0; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 92px; line-height: .95; letter-spacing: -0.015em; }
+.pitch .line { margin: 18px 0 0; font-size: 22px; color: #A0A0A3; }
+.soon { margin: 30px 0 0; display: flex; flex-wrap: wrap; gap: 10px; padding: 0; list-style: none; }
+.soon li { height: 44px; padding: 0 18px; border-radius: 22px; box-shadow: inset 0 0 0 1px #3A3A3D; display: flex; align-items: center; font-size: 15px; color: #A0A0A3; }
+.soon b { font-weight: 500; color: #EAEAEA; margin-left: 5px; }
+.soon li:has(.get) { padding: 0; box-shadow: none; }
+.soon .get { height: 44px; padding: 0 20px; border-radius: 22px; background: #FF8C4A; color: #171719; font-weight: 500; text-decoration: none; display: flex; align-items: center; }
+.soon .get b { color: #171719; font-weight: 600; }
+.soon .get:hover { background: #FF9D63; }
+.soon .get:focus-visible { outline: 2px solid #EAEAEA; outline-offset: 3px; }
+.how { margin: 14px 0 0; max-width: 34ch; font-size: 14px; line-height: 1.45; color: #8D8F96; }
+.phone { margin: 0; padding: 7px; box-sizing: border-box; width: 100%; max-width: 300px; border-radius: 44px; background: #0B0B0C; box-shadow: 0 0 0 1px #2E2E31, 0 30px 70px rgba(0, 0, 0, .55); }
+.phone img { display: block; width: 100%; height: auto; border-radius: 37px; }
+.duo { display: flex; justify-content: center; align-items: flex-start; }
+.duo .phone { position: relative; z-index: 1; width: 56%; max-width: 290px; }
+.duo .phone + .phone { z-index: 0; width: 50%; max-width: 258px; margin: 56px 0 0 -11%; }
+.duo .phone + .phone img { opacity: .82; }
+.strip { margin: 72px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 5px; }
+.strip li { height: 6px; border-radius: 2px; background: #4DBB7F; }
+.strip .g { background: #E9B949; }
+.strip .b { background: #6AA8F0; }
+.strip .d { background: #EF8A4C; }
+.feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px; margin-top: 112px; }
+.feature > .phone, .feature > .duo { justify-self: center; }
+.feature:nth-of-type(even) .say { order: 2; }
+.say { max-width: 420px; }
+.feature:nth-of-type(even) .say { justify-self: end; }
+.say h2 { margin: 0; padding-top: 18px; border-top: 1px solid #BDBDC0; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 42px; line-height: 1.08; letter-spacing: -0.01em; }
+.say p { margin: 16px 0 0; font-size: 18px; color: #A0A0A3; }
+.facts { margin: 120px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #BDBDC0; }
+.facts li { padding: 18px 16px 0; text-align: center; font-size: 15px; color: #A0A0A3; text-wrap: balance; }
+.facts li + li { border-left: 1px solid #3A3A3D; }
+.facts strong { display: block; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 24px; line-height: 1.2; color: #EAEAEA; margin-bottom: 4px; }
+.credit { margin: 56px 0 0; text-align: center; font-size: 14px; color: #8D8F96; }
+.credit a { color: #A0A0A3; }
+.credit + footer { margin-top: 32px; }
+footer { margin: 88px 0 0; padding: 22px 0 40px; border-top: 1px solid #2A2A2D; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: 15px; color: #8D8F96; }
+footer a { color: #A0A0A3; text-decoration: none; }
+footer a:hover { color: #EAEAEA; }
+footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.doc { max-width: 720px; padding-top: 28px; }
+.doc .home { display: inline-flex; align-items: center; gap: 12px; height: 44px; font-family: "Source Serif 4", Georgia, serif; font-size: 22px; text-decoration: none; }
+.doc .home img { width: 32px; height: 32px; }
+.doc h1 { margin: 34px 0 0; font-size: 36px; font-weight: 500; line-height: 1.15; }
+.doc .date { margin: 8px 0 0; color: #A0A0A3; }
+.doc h2 { margin: 44px 0 0; padding-bottom: 8px; border-bottom: 1px solid #3A3A3D; font-size: 21px; font-weight: 500; line-height: 1.3; scroll-margin-top: 16px; }
+.doc p { margin: 14px 0 0; color: #D4D4D6; }
+.doc ul { margin: 12px 0 0; padding-left: 22px; color: #D4D4D6; }
+.doc li { margin-top: 6px; }
+.doc strong { color: #EAEAEA; font-weight: 600; }
+.doc .contents { margin: 28px 0 0; padding: 0; list-style: none; columns: 2; column-gap: 32px; font-size: 15px; }
+.doc .contents li { margin: 0 0 6px; break-inside: avoid; }
+.doc .contents a { color: #A0A0A3; text-decoration: none; }
+.doc .contents a:hover { color: #EAEAEA; text-decoration: underline; }
+</style>
+</helmet>
+<div class="site" style="min-height: 5593px; box-sizing: border-box; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
+<main>
+  <header class="wrap hero">
+    <div class="pitch">
+      <img class="mark" src="/_blob/c36b57a00b6cf7f6c719ddb7a9dda61b" alt="" width="112" height="112">
+      <h1>Pencil</h1>
+      <p class="line">Keep score like it's on paper.</p>
+      <ul class="soon" aria-label="Where to get it">
+        <li><a class="get" href="https://raw.githubusercontent.com/matisseduffield/pencil-releases/main/Pencil.apk" rel="noopener">Download for <b>Android</b></a></li>
+        <li>Coming soon to <b>iPhone</b></li>
+      </ul>
+      <p class="how">Android 8.1 or later. Open the downloaded file and allow the install when Android asks. After that, Pencil offers its own updates.</p>
+    </div>
+    <div class="duo">
+      <figure class="phone"><img src="/_blob/e113e628fd36ba09cfde7b1a3297e80a" width="780" height="1688" alt="Scoring hole 7: a small scorecard for three players and a row of scores to tap."></figure>
+      <figure class="phone"><img src="/_blob/012fb85d4940e206646d88aa37fb96de" width="780" height="1688" alt="The home screen: a handicap, average scores on par 3s, 4s and 5s, and the last ten rounds."></figure>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <ol class="strip" aria-hidden="true">
+      <li class="p"></li><li class="g"></li><li class="p"></li><li class="p"></li><li class="b"></li><li class="g"></li>
+      <li class="p"></li><li class="p"></li><li class="d"></li><li class="g"></li><li class="p"></li><li class="p"></li>
+      <li class="g"></li><li class="p"></li><li class="b"></li><li class="p"></li><li class="g"></li><li class="p"></li>
+    </ol>
+  </div>
+
+  <section class="wrap feature">
+    <div class="say">
+      <h2>One tap a score</h2>
+      <p>A card for up to four players. Each score takes its colour from the result, or circles and squares if you'd rather.</p>
+    </div>
+    <figure class="phone"><img src="/_blob/cb6a047edab0fb992a1a92ec9dd88d9d" width="780" height="1688" alt="A finished scorecard for three players, each score coloured by its result."></figure>
+  </section>
+
+  <section class="wrap feature">
+    <div class="say">
+      <h2>Strokes or Stableford</h2>
+      <p>Play for points and Pencil does the sums. Give each player a handicap for the day, and each score shows what it's worth before you tap it.</p>
+    </div>
+    <figure class="phone"><img src="/_blob/951a9b1a97873a53327d14e609c085a8" width="780" height="1688" alt="Scoring hole 7 in Stableford: each player's points so far, and the points each score would earn."></figure>
+  </section>
+
+  <section class="wrap feature">
+    <div class="say">
+      <h2>Scan the scorecard</h2>
+      <p>Point the camera at a course's card and Pencil reads the pars, indexes and lengths. Anything it isn't sure of is marked for you to check before you save. The photo is read by an AI service, not on your phone.</p>
+    </div>
+    <figure class="phone"><img src="/_blob/67a764df7f877df6e97a7625e173fc42" width="780" height="1688" alt="Checking a scanned card: every hole's par, index and length, with the numbers to check marked in amber."></figure>
+  </section>
+
+  <section class="wrap feature">
+    <div class="say">
+      <h2>A handicap that keeps itself</h2>
+      <p>Worked out on your phone from the best 8 of your last 20 full rounds, using the tee's rating and slope once you've added them from the scorecard. It's a guide for your group, not an official handicap.</p>
+    </div>
+    <figure class="phone"><img src="/_blob/e1c7f173570fec4c528d0f89c27c2a02" width="780" height="1688" alt="The handicap screen: an index of 7.9, a chart of the last 20 rounds, and the best 8 listed."></figure>
+  </section>
+
+  <section class="wrap feature">
+    <div class="say">
+      <h2>A card worth sending</h2>
+      <p>Share your own card or the whole group's as a picture.</p>
+    </div>
+    <div class="duo">
+      <figure class="phone"><img src="/_blob/1a0bcf5cecced2e5764c34c457f165a3" width="780" height="1688" alt="Sharing one player's card as a picture."></figure>
+      <figure class="phone"><img src="/_blob/d68c2a9062f68451bf6c5b2b7bedf615" width="780" height="1688" alt="A round's summary: both nines, a strip of every hole, and the count of pars and bogeys."></figure>
+    </div>
+  </section>
+
+  <section class="wrap feature">
+    <div class="say">
+      <h2>Your course is probably here</h2>
+      <p>About 1,800 courses across Australia and New Zealand are listed by name, and about a third already have their pars. Where one has no card yet, the first player to add it fills it in for everyone. Spot a mistake on a card and you can correct it; once we've checked the change, everyone gets it.</p>
+    </div>
+    <figure class="phone"><img src="/_blob/c44c1b9a33741f408fedd3ffd88c8e29" width="780" height="1688" alt="The courses list: courses already played with a best score, then others nearby."></figure>
+  </section>
+
+  <div class="wrap">
+    <ul class="facts">
+      <li><strong>No account</strong>Your rounds are never sent to us.</li>
+      <li><strong>No signal needed</strong>Scoring works anywhere on the course.</li>
+      <li><strong>No ads</strong>And no tracking.</li>
+      <li><strong>No lock-in</strong>Save every round to a file and take it to a new phone.</li>
+    </ul>
+
+    <p class="credit">Course data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. The course library is open data under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>: <a href="https://icant.golf/api/export">download it</a>.</p>
+
+    <footer>
+      <span>Pencil is made by Telo One in Adelaide.</span>
+      <nav aria-label="More">
+        <a href="SitePrivacy.dc.html">Privacy</a>
+        <a href="SiteTerms.dc.html">Terms</a>
+        <a href="mailto:support@teloone.au">support@teloone.au</a>
+      </nav>
+    </footer>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":5593}}'>
+// A picture of the real website, made by scripts/boards.mjs from site/. Change the site, not this file.
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -93,6 +93,99 @@ for (const [y, note, heading, list] of ROWS) {
   });
   canvas.notes[note] = { x: 0, y: y - 300, text: heading, kind: 'title1', maxW: Math.max(840, list.length * 470 - 80) };
 }
+// ---- The website (site/), in a row to the right of the app: each page as a computer sees it and as a phone does. ----
+// The pictures and fonts a page uses are files stored with the canvas; design/site-assets.json says where each one
+// is. When a file in site/img or site/fonts changes, or a page uses a new one, store it again and update that list.
+const assets = JSON.parse(fs.readFileSync(path.join(root, 'design/site-assets.json'), 'utf8'));
+const asset = file => { if (!assets[file]) throw new Error(`${file} is not stored with the canvas: add it to design/site-assets.json`); return assets[file]; };
+
+// The site's stylesheet for one width. A board cannot rely on the window's width, so the phone rules are
+// written in for a phone board and left out of a computer one.
+function siteCss(width) {
+  let css = fs.readFileSync(path.join(root, 'site/styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  css = css.replace(/url\("(\/fonts\/[^"]+)"\)/g, (m, file) => `url("${asset(file)}")`);
+  css = css.replace(/:root\s*\{[^}]*\}/, '').replace(/html\s*\{[^}]*\}/, '').replace(/\bbody\s*\{/, '.site {');
+  let out = '';
+  for (let i = 0; ;) {
+    const at = css.indexOf('@media', i);
+    if (at < 0) { out += css.slice(i); break; }
+    const open = css.indexOf('{', at);
+    let end = open + 1;
+    for (let depth = 1; depth; end++) { if (css[end] === '{') depth++; else if (css[end] === '}') depth--; }
+    const max = /max-width:\s*(\d+)px/.exec(css.slice(at, open));
+    if (!max) throw new Error('site/styles.css: a media rule this script does not know: ' + css.slice(at, open));
+    out += css.slice(i, at) + (width <= Number(max[1]) ? css.slice(open + 1, end - 1) : '');
+    i = end;
+  }
+  return 'body{margin:0;background:#171719}\n' + out.replace(/\n\s*\n/g, '\n').trim();
+}
+
+// [board, page file, title, width, height]. A height of "cut" pages is where the board stops: the page goes on.
+const HOME = 'SiteHome', PHONE = 'Phone';
+const SITE = [
+  ['SiteHome', 'index.html', 'Website: home', 1280, 5593],
+  ['SiteHomePhone', 'index.html', 'Website: home, on a phone', 390, 6946],
+  ['SitePrivacy', 'privacy/index.html', 'Website: privacy (the top of a long page)', 1280, 2400, 'cut'],
+  ['SitePrivacyPhone', 'privacy/index.html', 'Website: privacy, on a phone (the top)', 390, 2400, 'cut'],
+  ['SiteTerms', 'terms/index.html', 'Website: terms (the top of a long page)', 1280, 2400, 'cut'],
+  ['SiteTermsPhone', 'terms/index.html', 'Website: terms, on a phone (the top)', 390, 2400, 'cut'],
+  ['SiteNotFound', '404.html', 'Website: page not found', 1280, 720],
+  ['SiteNotFoundPhone', '404.html', 'Website: page not found, on a phone', 390, 844],
+];
+const SITE_X = 6600;
+
+function siteBoard(name, file, title, w, h, cut) {
+  const phone = w < 600 ? PHONE : '';
+  const to = { '/': HOME, '/privacy/': 'SitePrivacy', '/terms/': 'SiteTerms' };
+  const page = fs.readFileSync(path.join(root, 'site', file), 'utf8');
+  const body = /<body>([\s\S]*)<\/body>/.exec(page)[1].trim()
+    .replace(/src="(\/[^"]+)"/g, (m, src) => `src="${asset(src)}"`)
+    .replace(/href="(\/[^"#]*)"/g, (m, href) => to[href] ? `href="${to[href]}${phone}.dc.html"` : `href="https://icant.golf${href}"`)
+    .replace(/ loading="lazy"/g, '');
+  // A computer page is as wide as its frame and as tall as it needs; a phone page is 390 wide. A cut page scrolls inside its frame.
+  const size = (w < 600 || cut ? `width: ${w}px; ` : '') + (cut ? `height: ${h}px; overflow-y: auto; scrollbar-width: none; ` : `min-height: ${h}px; `);
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>${title}</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+${siteCss(w)}
+</style>
+</helmet>
+<div class="site" style="${size}box-sizing: border-box; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
+${body}
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":${w},"height":${h}}}'>
+// A picture of the real website, made by scripts/boards.mjs from site/. Change the site, not this file.
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
+`;
+}
+
+let siteX = SITE_X;
+for (const [name, file, title, w, h, cut] of SITE) {
+  fs.writeFileSync(out(name + '.dc.html'), siteBoard(name, file, title, w, h, cut));
+  canvas.boards[name + '.dc.html'] = { x: siteX, y: 0, w, h, title, is_interactive: true, ...(w >= 600 && !cut ? { expand: 'fill' } : {}) };
+  canvas.order.push(name + '.dc.html');
+  siteX += w + 80;
+}
+canvas.notes.site = { x: SITE_X, y: -300, text: 'The website: icant.golf', kind: 'title1', maxW: siteX - 80 - SITE_X };
+canvas.notes.sitehow = {
+  x: siteX - 80 - 1280 - 80 - 390, y: 1040, w: 420, fill: 'gray', size: 'm',
+  text: 'These boards are the real website\n\nEach page of icant.golf is here twice: as a computer shows it, and as a phone does. They are redrawn from the site’s own files whenever it changes.\n\nPrivacy and Terms are far longer than their boards: on a computer about 33,000 and 12,000 pixels tall. The boards show the top of each, which is where the layout is; press Play on one to scroll the rest.\n\nThe links at the foot of a page jump to that page’s board.',
+};
+
 canvas.boards['Brand.dc.html'] = keep['Brand.dc.html'];
 canvas.order.push('Brand.dc.html');
 delete canvas.notes.scan;

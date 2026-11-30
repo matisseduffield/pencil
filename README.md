@@ -6,7 +6,11 @@ small server at icant.golf (`worker/`).
 
 The design is the Design artifact "Golf scoring app". Its boards are pictures of this app, redrawn from
 the app by `scripts/boards.mjs`, so the design and the app cannot drift apart. `design/` is what is
-published to the artifact (`design/project/*.dc.html` and `canvas.json`).
+published to the artifact (`design/project/*.dc.html` and `canvas.json`). The website is on the canvas too, in a
+row to the right of the app: each page of `site/` as a computer and as a phone shows it (`Site*.dc.html`), made by
+the same script from the site's own files. The pictures and fonts those boards use are stored with the artifact;
+`design/site-assets.json` lists where each is, and a changed or new file in `site/img` or `site/fonts` has to be
+stored again and that list updated. Privacy and Terms are far too long for a board, so theirs show the top.
 
 ## Layout
 
@@ -140,7 +144,8 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
   workflow" (its private half lives only in the `RELEASES_DEPLOY_KEY` secret; it was replaced on 30 November 2026
   because the first was saved with Windows line endings, which ssh cannot read. Set a key secret from bytes, never
   from text, on this computer).
-- **Released: 1.0.5 on 30 November 2026** (tag `v1.0.5`: long names fit on the scoring screen, scorecard,
+- **Released: 1.0.6 on 30 November 2026** (tag `v1.0.6`: on the welcome screens, "I don't have one yet" and
+  "Not now" sit under the orange button, which now keeps the same place on every step). Before it, 1.0.5 (tag `v1.0.5`: long names fit on the scoring screen, scorecard,
   end-of-round sheet and shared card; the scorecard's Total line stays on one line; Home's chart starts from
   the first round; What's new lists Stableford). Before it, 1.0.4 (tag `v1.0.4`: blank Home fitted to the phone with the whole name, a
   putt for the first-round hint, Rounds before a first round). Before it, 1.0.3 (tag `v1.0.3`: blank card on the empty Home, empty boxes for courses

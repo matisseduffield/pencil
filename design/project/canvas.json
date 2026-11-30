@@ -298,6 +298,72 @@
       "title": "Handicap, before 3 rounds",
       "is_interactive": true
     },
+    "SiteHome.dc.html": {
+      "x": 6600,
+      "y": 0,
+      "w": 1280,
+      "h": 5593,
+      "title": "Website: home",
+      "is_interactive": true,
+      "expand": "fill"
+    },
+    "SiteHomePhone.dc.html": {
+      "x": 7960,
+      "y": 0,
+      "w": 390,
+      "h": 6946,
+      "title": "Website: home, on a phone",
+      "is_interactive": true
+    },
+    "SitePrivacy.dc.html": {
+      "x": 8430,
+      "y": 0,
+      "w": 1280,
+      "h": 2400,
+      "title": "Website: privacy (the top of a long page)",
+      "is_interactive": true
+    },
+    "SitePrivacyPhone.dc.html": {
+      "x": 9790,
+      "y": 0,
+      "w": 390,
+      "h": 2400,
+      "title": "Website: privacy, on a phone (the top)",
+      "is_interactive": true
+    },
+    "SiteTerms.dc.html": {
+      "x": 10260,
+      "y": 0,
+      "w": 1280,
+      "h": 2400,
+      "title": "Website: terms (the top of a long page)",
+      "is_interactive": true
+    },
+    "SiteTermsPhone.dc.html": {
+      "x": 11620,
+      "y": 0,
+      "w": 390,
+      "h": 2400,
+      "title": "Website: terms, on a phone (the top)",
+      "is_interactive": true
+    },
+    "SiteNotFound.dc.html": {
+      "x": 12090,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "title": "Website: page not found",
+      "is_interactive": true,
+      "expand": "fill"
+    },
+    "SiteNotFoundPhone.dc.html": {
+      "x": 13450,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Website: page not found, on a phone",
+      "is_interactive": true
+    },
     "Brand.dc.html": {
       "x": 0,
       "y": 3900,
@@ -343,6 +409,14 @@
     "HomeOne.dc.html",
     "RoundsEmpty.dc.html",
     "HandicapEmpty.dc.html",
+    "SiteHome.dc.html",
+    "SiteHomePhone.dc.html",
+    "SitePrivacy.dc.html",
+    "SitePrivacyPhone.dc.html",
+    "SiteTerms.dc.html",
+    "SiteTermsPhone.dc.html",
+    "SiteNotFound.dc.html",
+    "SiteNotFoundPhone.dc.html",
     "Brand.dc.html"
   ],
   "notes": {
@@ -396,6 +470,21 @@
       "text": "First launch",
       "kind": "title1",
       "maxW": 4150
+    },
+    "site": {
+      "x": 6600,
+      "y": -300,
+      "text": "The website: icant.golf",
+      "kind": "title1",
+      "maxW": 7240
+    },
+    "sitehow": {
+      "x": 12090,
+      "y": 1040,
+      "w": 420,
+      "fill": "gray",
+      "size": "m",
+      "text": "These boards are the real website\n\nEach page of icant.golf is here twice: as a computer shows it, and as a phone does. They are redrawn from the site’s own files whenever it changes.\n\nPrivacy and Terms are far longer than their boards: on a computer about 33,000 and 12,000 pixels tall. The boards show the top of each, which is where the layout is; press Play on one to scroll the rest.\n\nThe links at the foot of a page jump to that page’s board."
     }
   },
   "designSystems": []

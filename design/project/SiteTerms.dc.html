@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Website: terms (the top of a long page)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#171719}
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("/_blob/248be4b8c57b9fae90b41a42c0b96832") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("/_blob/b98ff052ba6385b7563a632af0485ba4") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+.site {
+  margin: 0;
+  background: #171719;
+  color: #EAEAEA;
+  font-family: "Hanken Grotesk", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: #EAEAEA; text-underline-offset: 3px; }
+a:hover { color: #FFFFFF; }
+a:focus-visible { outline: 2px solid #FF8C4A; outline-offset: 3px; border-radius: 2px; }
+.serif { font-family: "Source Serif 4", Georgia, serif; font-variant-numeric: lining-nums; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: 48px; padding-top: 72px; padding-bottom: 8px; }
+.pitch { display: flex; flex-direction: column; align-items: flex-start; }
+.mark { width: 96px; height: 96px; display: block; filter: drop-shadow(0 18px 28px rgba(0, 0, 0, .5)); }
+.pitch h1 { margin: 26px 0 0; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 92px; line-height: .95; letter-spacing: -0.015em; }
+.pitch .line { margin: 18px 0 0; font-size: 22px; color: #A0A0A3; }
+.soon { margin: 30px 0 0; display: flex; flex-wrap: wrap; gap: 10px; padding: 0; list-style: none; }
+.soon li { height: 44px; padding: 0 18px; border-radius: 22px; box-shadow: inset 0 0 0 1px #3A3A3D; display: flex; align-items: center; font-size: 15px; color: #A0A0A3; }
+.soon b { font-weight: 500; color: #EAEAEA; margin-left: 5px; }
+.soon li:has(.get) { padding: 0; box-shadow: none; }
+.soon .get { height: 44px; padding: 0 20px; border-radius: 22px; background: #FF8C4A; color: #171719; font-weight: 500; text-decoration: none; display: flex; align-items: center; }
+.soon .get b { color: #171719; font-weight: 600; }
+.soon .get:hover { background: #FF9D63; }
+.soon .get:focus-visible { outline: 2px solid #EAEAEA; outline-offset: 3px; }
+.how { margin: 14px 0 0; max-width: 34ch; font-size: 14px; line-height: 1.45; color: #8D8F96; }
+.phone { margin: 0; padding: 7px; box-sizing: border-box; width: 100%; max-width: 300px; border-radius: 44px; background: #0B0B0C; box-shadow: 0 0 0 1px #2E2E31, 0 30px 70px rgba(0, 0, 0, .55); }
+.phone img { display: block; width: 100%; height: auto; border-radius: 37px; }
+.duo { display: flex; justify-content: center; align-items: flex-start; }
+.duo .phone { position: relative; z-index: 1; width: 56%; max-width: 290px; }
+.duo .phone + .phone { z-index: 0; width: 50%; max-width: 258px; margin: 56px 0 0 -11%; }
+.duo .phone + .phone img { opacity: .82; }
+.strip { margin: 72px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 5px; }
+.strip li { height: 6px; border-radius: 2px; background: #4DBB7F; }
+.strip .g { background: #E9B949; }
+.strip .b { background: #6AA8F0; }
+.strip .d { background: #EF8A4C; }
+.feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px; margin-top: 112px; }
+.feature > .phone, .feature > .duo { justify-self: center; }
+.feature:nth-of-type(even) .say { order: 2; }
+.say { max-width: 420px; }
+.feature:nth-of-type(even) .say { justify-self: end; }
+.say h2 { margin: 0; padding-top: 18px; border-top: 1px solid #BDBDC0; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 42px; line-height: 1.08; letter-spacing: -0.01em; }
+.say p { margin: 16px 0 0; font-size: 18px; color: #A0A0A3; }
+.facts { margin: 120px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #BDBDC0; }
+.facts li { padding: 18px 16px 0; text-align: center; font-size: 15px; color: #A0A0A3; text-wrap: balance; }
+.facts li + li { border-left: 1px solid #3A3A3D; }
+.facts strong { display: block; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 24px; line-height: 1.2; color: #EAEAEA; margin-bottom: 4px; }
+.credit { margin: 56px 0 0; text-align: center; font-size: 14px; color: #8D8F96; }
+.credit a { color: #A0A0A3; }
+.credit + footer { margin-top: 32px; }
+footer { margin: 88px 0 0; padding: 22px 0 40px; border-top: 1px solid #2A2A2D; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: 15px; color: #8D8F96; }
+footer a { color: #A0A0A3; text-decoration: none; }
+footer a:hover { color: #EAEAEA; }
+footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.doc { max-width: 720px; padding-top: 28px; }
+.doc .home { display: inline-flex; align-items: center; gap: 12px; height: 44px; font-family: "Source Serif 4", Georgia, serif; font-size: 22px; text-decoration: none; }
+.doc .home img { width: 32px; height: 32px; }
+.doc h1 { margin: 34px 0 0; font-size: 36px; font-weight: 500; line-height: 1.15; }
+.doc .date { margin: 8px 0 0; color: #A0A0A3; }
+.doc h2 { margin: 44px 0 0; padding-bottom: 8px; border-bottom: 1px solid #3A3A3D; font-size: 21px; font-weight: 500; line-height: 1.3; scroll-margin-top: 16px; }
+.doc p { margin: 14px 0 0; color: #D4D4D6; }
+.doc ul { margin: 12px 0 0; padding-left: 22px; color: #D4D4D6; }
+.doc li { margin-top: 6px; }
+.doc strong { color: #EAEAEA; font-weight: 600; }
+.doc .contents { margin: 28px 0 0; padding: 0; list-style: none; columns: 2; column-gap: 32px; font-size: 15px; }
+.doc .contents li { margin: 0 0 6px; break-inside: avoid; }
+.doc .contents a { color: #A0A0A3; text-decoration: none; }
+.doc .contents a:hover { color: #EAEAEA; text-decoration: underline; }
+</style>
+</helmet>
+<div class="site" style="width: 1280px; height: 2400px; overflow-y: auto; scrollbar-width: none; box-sizing: border-box; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
+<main class="wrap doc">
+<a class="home" href="SiteHome.dc.html"><img src="/_blob/c36b57a00b6cf7f6c719ddb7a9dda61b" alt="" width="32" height="32">Pencil</a>
+<h1>Pencil terms of use</h1>
+<p class="date">Effective 29 November 2026. Last updated 30 November 2026.</p>
+<ul class="contents">
+<li><a href="#who-we-are-and-what-these-terms-cover">Who we are and what these terms cover</a></li>
+<li><a href="#who-can-use-pencil">Who can use Pencil</a></li>
+<li><a href="#your-licence-to-use-pencil">Your licence to use Pencil</a></li>
+<li><a href="#the-handicap-is-not-official">The handicap is not official</a></li>
+<li><a href="#scores-courses-and-scanned-cards-can-be-wrong">Scores, courses and scanned cards can be wrong</a></li>
+<li><a href="#use-your-phone-safely-and-within-the-rules">Use your phone safely and within the rules</a></li>
+<li><a href="#your-rounds-live-only-on-your-phone">Your rounds live only on your phone</a></li>
+<li><a href="#what-you-put-in-pencil">What you put in Pencil</a></li>
+<li><a href="#daily-limits">Daily limits</a></li>
+<li><a href="#services-pencil-relies-on">Services Pencil relies on</a></li>
+<li><a href="#our-intellectual-property">Our intellectual property</a></li>
+<li><a href="#the-course-library-is-open-data">The course library is open data</a></li>
+<li><a href="#feedback">Feedback</a></li>
+<li><a href="#changes-availability-and-ending">Changes, availability and ending</a></li>
+<li><a href="#your-rights-under-the-australian-consumer-law">Your rights under the Australian Consumer Law</a></li>
+<li><a href="#limits-on-our-liability">Limits on our liability</a></li>
+<li><a href="#if-you-misuse-pencil">If you misuse Pencil</a></li>
+<li><a href="#privacy">Privacy</a></li>
+<li><a href="#changes-to-these-terms">Changes to these terms</a></li>
+<li><a href="#governing-law">Governing law</a></li>
+<li><a href="#if-part-of-these-terms-is-invalid">If part of these terms is invalid</a></li>
+<li><a href="#the-whole-agreement">The whole agreement</a></li>
+<li><a href="#contact">Contact</a></li>
+</ul>
+<p>These terms are the agreement between you and Telo One about using Pencil. Please read them. They're written to be read, not skimmed past.</p>
+<p>The most important things are these. The handicap Pencil shows is not an official handicap. Course details and scanned cards can be wrong. Your rounds are kept only on your phone, and we can't get them back if they're lost. Each is explained below.</p>
+<h2 id="who-we-are-and-what-these-terms-cover">Who we are and what these terms cover</h2>
+<p>Pencil is made by Telo One, ABN 74 169 269 966, 52/92 Walkerville Terrace, Walkerville SA 5081, Australia. In these terms, &quot;we&quot; and &quot;us&quot; mean Telo One, and &quot;you&quot; means the person using Pencil.</p>
+<p>Pencil is a golf scoring app for iPhone and Android. There is no website version of the app. These terms cover the iPhone app, the Android app, our server at icant.golf (which holds the shared course library and reads scorecard photos) and the website at icant.golf.</p>
+<p>By setting up Pencil or otherwise using it, you agree to these terms. If you don't agree, please don't use Pencil. The first screen of the app says &quot;By starting you agree to the Terms and Privacy Policy&quot;, with links to both. They're also linked from its About page.</p>
+<p>The Android app is published as a file to download from our releases page on GitHub, github.com/matisseduffield/pencil-releases. The &quot;Download for Android&quot; button on icant.golf links to that file. Pencil is not on Google Play or the App Store, and the iPhone app has not been released yet. If you later get Pencil from an app store, that store's own terms also apply to the download.</p>
+<p>If you get Pencil from GitHub, GitHub's own terms apply to your use of GitHub. That copy checks GitHub for newer versions and offers them to you. You choose whether to install each one, and it's up to you to keep it up to date. Only install Pencil from that page, from the button on icant.golf or from an app store. We can't vouch for a copy from anywhere else.</p>
+<h2 id="who-can-use-pencil">Who can use Pencil</h2>
+<p>You can use Pencil if you're 18 or older. If you're under 18, you need a parent's or guardian's permission, and they're responsible for how you use it. Pencil isn't meant for children under 13.</p>
+<h2 id="your-licence-to-use-pencil">Your licence to use Pencil</h2>
+<p>We give you a personal, non-exclusive licence to use Pencil for your own non-commercial purposes: keeping score for yourself and the people you play golf with. You can't transfer this licence to anyone else.</p>
+<p>You must not:</p>
+<ul>
+<li>use Pencil to break any law, or to help anyone else break one</li>
+<li>attack, overload or disrupt Pencil or our server, or try to get around its daily limits</li>
+<li>use automated tools against our server, other than Pencil itself and the course library download described under &quot;The course library is open data&quot;</li>
+<li>send our server courses that don't exist, cards, corrections or details you know are wrong, or anything that isn't a golf course</li>
+<li>send our server a photo of anything other than a golf scorecard</li>
+<li>copy, change, decompile or reverse engineer Pencil, except as far as the law allows you to despite this term</li>
+<li>sell, rent or republish the Pencil app or its parts, or offer it as part of a paid service. This doesn't stop you reusing the course library, which is open data under its own licence.</li>
+<li>pass off a handicap from Pencil as an official handicap</li>
+<li>use Pencil to harass, shame or mislead anyone, including by sharing a card that you've changed to misrepresent someone's scores</li>
+<li>put other people's personal information into Pencil in a way they wouldn't reasonably expect, or ignore their request to take it out</li>
+</ul>
+<h2 id="the-handicap-is-not-official">The handicap is not official</h2>
+<p>Please read this section carefully.</p>
+<p>Pencil works out a handicap index on your phone from the rounds you've scored in it. It uses the arithmetic of the World Handicap System: a score differential for each round, a cap of net double bogey on each hole, and an index from the best 8 of your last 20 differentials, with the usual table for fewer rounds from three upwards.</p>
+<p><strong>It is an unofficial guide, for you and the people you play with.</strong> It is not a handicap issued under the World Handicap System. It is not a GOLF Link handicap or a Golf Australia handicap, and it isn't issued, checked or recognised by Golf Australia, any other golf association, any handicapping authority or any golf club. Pencil is not connected to any of them.</p>
+<p><strong>You must not use it where an official handicap is required.</strong> That includes club competitions, open events, tournaments, pennant, handicap matches run under a club's or association's rules, and anywhere you're asked for your GOLF Link number or an official handicap index. If you need an official handicap, join a golf club or a recognised programme and get one from them.</p>
+<p>It can differ from an official handicap, sometimes by a lot, because:</p>
+<ul>
+<li>it only knows the rounds you've put into Pencil, and it takes every score as you tapped it. Nobody verifies or signs your card.</li>
+<li>only finished 18-hole rounds where you have a score on every hole count. Nine-hole rounds and unfinished rounds are left out.</li>
+<li>where the card has no course rating or slope for the tee you played, Pencil treats the course as rated at its par with a slope of 113. That is only a rough stand-in.</li>
+<li>course ratings, slopes, pars and stroke indexes in the library can be wrong or out of date</li>
+<li>where a course has no stroke indexes, Pencil spreads handicap strokes in hole order</li>
+<li>if you typed in a starting handicap, Pencil shows that number until you've finished three full rounds, and takes your word for it</li>
+<li>it leaves out parts of the official system, such as the adjustment for playing conditions on the day, the limits on how quickly an index can rise, reductions for exceptional scores, and any review by a club's handicap committee</li>
+<li>it's capped at 54</li>
+</ul>
+<p>Don't rely on Pencil's handicap for anything that matters, including prizes, bets, entry to an event or a decision about which tees or competition you're eligible for.</p>
+<p><strong>Stableford handicaps and points are unofficial too.</strong> If you score a round in Stableford points, Pencil asks for a handicap for the day for each player. It suggests your own from the handicap it shows for you and the rating and slope of the tee, and it takes whatever number is typed for you and for the other players. From that number it gives shots hole by hole using the stroke indexes on the card, or hole order where the card has none. On a nine-hole course it uses half the handicap. This is not a daily or playing handicap issued by a club or an association, and it can differ from one. Nobody checks the handicaps or the points. Don't use them to settle a competition, a prize or a bet.</p>
+<h2 id="scores-courses-and-scanned-cards-can-be-wrong">Scores, courses and scanned cards can be wrong</h2>
+<p><strong>Pencil records what you tap.</strong> It doesn't know the Rules of Golf, doesn't apply penalties and doesn't check a score. Totals, results against par, Stableford points and statistics are only as right as the scores entered, the handicaps typed and the pars and stroke indexes on the card. In a Stableford round, Pick up records the score that earns no points on that hole, not the strokes actually played. That number then counts as the score for the hole in totals, statistics and Pencil's handicap. Pencil is not an official scorecard. In a competition, the card your club or the organiser requires is the one that counts.</p>
+<p><strong>Course details may be wrong or out of date.</strong> The course library is built from OpenStreetMap, a public map made by volunteers, and added to by people using Pencil, who type in or scan cards and courses. A scanned card is read by an AI model. The library can also include courses we add ourselves. Any of it can be wrong, incomplete or out of date, whoever it came from: pars, stroke indexes, hole lengths, tee names and colours, course ratings, slopes, course names and positions. A course may be missing, listed twice, or listed with no card. Clubs change their courses and their cards. When someone types or scans the card for a course that had none, it's shown to everyone straight away and nobody checks it first. We look at a brand new course before showing it to other people, mainly to keep out rude or false entries. A correction someone sends to a card that's already there waits until we've looked at it, and one we accept can still be wrong. We don't verify any number against the club's current card. Check anything that matters against the card or the club.</p>
+<p><strong>Scanned cards can be misread.</strong> Card scanning uses an AI model to read a photo. It can misread a number, mix up rows, miss a tee, or guess. Our server checks what was read with plain arithmetic, such as whether each nine adds up to the total printed on the card, and flags what doesn't fit. Where a par can't be read, or can't be right for the length of the hole, it's set from the length, or to 4, and flagged. Pencil shows the numbers it wasn't sure of in amber, but it can also be wrong about numbers it was sure of. Always check a scanned course against the card before you save it or play from it.</p>
+<p><strong>Distances are approximate.</strong> The distance to a course is a straight line worked out from your phone's position and the position the library has for the course. Hole lengths come from the card and are converted between metres and yards by arithmetic. Pencil doesn't measure anything on the course. It isn't a rangefinder or a GPS distance device, and it doesn't show your position on a hole.</p>
+<p><strong>Old cards don't change.</strong> A round keeps its own copy of the course as it was when you started. If a course is corrected later, your old rounds, and the handicap worked out from them, stay as they were.</p>
+<p><strong>Dates come from your phone.</strong> A round takes the date from your phone's clock and time zone.</p>
+<h2 id="use-your-phone-safely-and-within-the-rules">Use your phone safely and within the rules</h2>
+<p>A golf course has hazards: flying balls, swinging clubs, carts, water, slopes, heat and storms. Pencil can't see any of them.</p>
+<ul>
+<li>Don't look at your phone while you're walking near play, while anyone near you is swinging, or while you're driving a cart or any other vehicle.</li>
+<li>Pencil gives no warnings about weather, lightning, heat or anything else. Follow the course's warnings and sirens, and your own judgement.</li>
+<li>Keep up with the pace of play. Enter scores between holes, not while others are waiting on you.</li>
+<li>Follow the course's rules and the competition's rules about phones and devices. Some clubs, events and formats limit when you can use a phone, or what you can use it for. It's up to you to know the rules where you're playing and to follow them. We don't promise that using Pencil is allowed in any particular competition.</li>
+<li>By default Pencil keeps your screen on while you're scoring, which uses more battery. You can turn that off in Settings. Don't count on your phone lasting the round if you might need it in an emergency.</li>
+<li>You use your phone on the course at your own risk.</li>
+</ul>
+<h2 id="your-rounds-live-only-on-your-phone">Your rounds live only on your phone</h2>
+<p>There are no accounts, and Pencil has no automatic backup or sync of its own. Your name, your rounds, your scores, the names of the people you play with and your settings are kept only on your phone. We never receive them, so we can't restore them, move them to another phone or look them up for you. Your phone's own backup, if you have it turned on, may hold a copy. That is between you and the company that makes your phone, and the privacy policy says more under &quot;Backups&quot;.</p>
+<p>They can be lost if you use Erase in Settings, delete Pencil, clear its storage, lose or replace your phone, or if your phone's storage for Pencil is full or fails. If your rounds matter to you, use Save beside Backup in Settings from time to time, and keep the file somewhere safe. A backup file holds everything Pencil keeps on your phone, and Restore in Settings loads one back in, on the same phone or another one. Restoring replaces everything Pencil has on that phone with what's in the file, and it can't be undone. The file has no lock and isn't encrypted, and it's yours to look after: we never receive it, and we can't recover it if you lose it. Export, beside Spreadsheet in Settings, saves a spreadsheet file of your finished rounds. That export is a record: Pencil can't load rounds back in from it.</p>
+<p>Deleting a round can't be undone. Neither can Erase in Settings, which wipes everything Pencil keeps on your phone (your name, starting handicap, settings, rounds, remembered names and handicaps, and saved courses) and takes you back to the welcome screens. Erase is also the only way to change your name or starting handicap. Restoring a backup afterwards puts the old name and handicap back, so export your rounds first if you want a record of them.</p>
+<h2 id="what-you-put-in-pencil">What you put in Pencil</h2>
+<p><strong>What stays on your phone.</strong> Your name, your rounds and scores, the names of the other players and your settings are yours. They stay on your phone and we don't receive them, so we need no permission from you to hold them.</p>
+<p><strong>Other people's names, scores and handicaps.</strong> You're responsible for the names, scores and handicaps you enter for other people, and for what you do with them. A first name, nickname or initials is enough. Ask before you share a card with other people's names and scores on it, particularly anywhere public, and delete a round if someone in it asks you to. Deleting a round also makes Pencil forget that person's name, unless they're in another of your rounds. A backup file holds other people's names, scores and handicaps too, so take care where you keep it and who you send it to.</p>
+<p><strong>Courses and cards you send to the library.</strong> The course library is open data: see &quot;The course library is open data&quot; below. You can add to it in three ways.</p>
+<p>If you pick a course the library lists with &quot;No card yet&quot; and scan or type its card, Pencil sends the card (the pars, the stroke indexes, and the tees with their hole lengths, ratings and slopes) to our server, which adds it to that course for everyone straight away. Nobody approves it first, and only the first card sent fills the course. If you scan or type in a course that isn't in the library, Pencil sends its name and its card to our server, and it isn't shown to anyone else until we've approved it. If you edit a course that already has a card, Pencil saves your version on your phone, uses it from then on, and sends it to our server as a correction. A correction changes nothing for anyone else until we've checked it. If we accept it, it replaces that course's card for everyone. There is one exception: if the library has no card for that course when your correction arrives, your version fills the course for everyone straight away, like any first card. The screen says which applies before you save, except that in that one case it still shows the line for a correction.</p>
+<p>By sending a course, a card or a correction, you:</p>
+<ul>
+<li>confirm that, as far as you know, it's a real golf course, the details are right, and you're free to share them</li>
+<li>give us permission, free of charge, anywhere in the world and with no end date, to store it, check it, correct it, combine it with other details of the same course, and publish it as part of the course library under the Open Database License (ODbL) 1.0</li>
+<li>understand that the library is an open database. Once your course, card or correction is published in it, anyone may copy it, share it and reuse it under that licence, and that can't be undone. We can't take back copies other people have made.</li>
+<li>accept that it stays in the library after you stop using Pencil. If a course or card is wrong, you can ask us to correct or remove it in our library at any time by emailing support@teloone.au, and we'll act on reasonable requests.</li>
+</ul>
+<p>A course's name must be the name of the course and nothing else. It must not contain anyone's personal information, anything abusive, hateful, sexual or illegal, advertising, or anything that infringes someone else's rights.</p>
+<p>A new course you send isn't shown to anyone else until we've approved it. We can approve it, change it, merge it with another entry, turn it down or remove it later. A card you send for a course with none is used straight away, and we can correct or remove it later. A correction you send waits until we've looked at it, and we can accept it or delete it. We keep no more than 5 corrections waiting for one course, so one sent while 5 are waiting isn't kept. We do these things as we see fit, and we don't have to tell you or give a reason. We don't record who sent a course, a card or a correction, so we can't credit you for it or tell you what happened to it. What you typed or scanned stays on your own phone whatever we decide.</p>
+<p><strong>Photos you scan.</strong> If you scan a scorecard, by taking a picture on the scan screen or by choosing a photo, you give us permission to send it to our server and on to Anthropic, the company whose AI model reads it, for that purpose only. A photo you scan must be of a golf scorecard, and must be one you're entitled to photograph and send. Don't scan a photo that shows people, or anything private. The whole picture is sent, including any names and scores written on the card, and it's sent as soon as you take or choose it. The <a href="https://icant.golf/privacy/">privacy policy</a> explains what happens to it.</p>
+<p><strong>Feedback and emails.</strong> See &quot;Feedback&quot; below.</p>
+<h2 id="daily-limits">Daily limits</h2>
+<p>To keep the library clean and the card reader affordable, our server limits how much one internet connection can send in a day. At the time of writing the limits are 20 courses, cards or corrections sent in, 12 scanned cards and 300 pages of the open course library a day from one connection, and 300 scanned cards a day from everyone together. People sharing a connection, such as a clubhouse's wifi, share its limits. When a limit is reached, what you typed still stays on your phone, and scanning stops working until the next day. A day is counted in UTC, so it turns over in the morning in Australia.</p>
+<p>We can change these limits, and we can turn card scanning off, at any time.</p>
+<h2 id="services-pencil-relies-on">Services Pencil relies on</h2>
+<p>Pencil depends on other services. Cloudflare runs our server, our database and the website. Anthropic reads scorecard photos. Zoho hosts our email. GitHub holds the Android app's file and its updates, for the copy of the app that is downloaded from GitHub. The course library is built from OpenStreetMap's data, though Pencil doesn't connect to OpenStreetMap. The companies that make your phone and run its app store provide the software Pencil runs on. These services can change, have outages or stop, and when they do, parts of Pencil may not work. We're not responsible for those services, and their own terms apply to them, but we'll take reasonable steps to keep Pencil working if one changes.</p>
+<p>Scoring, your rounds, your handicap and your statistics don't need a connection. Looking for courses you haven't seen before, sending a course, a card or a correction to the library and scanning a card do.</p>
+<p>When you share a card, an export or a backup file, it goes to whichever app you choose to share it with. That app is run by someone else under its own terms.</p>
+<h2 id="our-intellectual-property">Our intellectual property</h2>
+<p>Pencil, including its name, icon, design, text and code, belongs to Telo One or the people who license it to us. These terms don't give you any rights in them beyond the licence to use Pencil. The course library is different: it's open data, as the next section explains.</p>
+<p>The names of golf courses and clubs, and their scorecards, belong to those clubs. Pencil isn't affiliated with, sponsored by or endorsed by any golf club or course, Golf Australia, GOLF Link, The R&amp;A, the USGA, the World Handicap System or OpenStreetMap. Their names are used only to describe things, and their trade marks belong to their owners.</p>
+<p>Pencil includes open-source parts, which are covered by their own licences:</p>
+<ul>
+<li>the Hanken Grotesk typeface, by The Hanken Grotesk Project Authors, under the SIL Open Font License 1.1</li>
+<li>the Source Serif 4 typeface, by Adobe, under the SIL Open Font License 1.1</li>
+<li>in the Android app, the AndroidX libraries from the Android Open Source Project, and the Kotlin and kotlinx.coroutines libraries from JetBrains, all under the Apache License 2.0</li>
+</ul>
+<p>Our server also uses open-source software that isn't part of the app on your phone: Anthropic's software kit for its API, under the Apache License 2.0, and the small libraries that come with it, under the Apache License 2.0, the MIT License and the Unlicense.</p>
+<h2 id="the-course-library-is-open-data">The course library is open data</h2>
+<p>The course library contains information from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, which is © OpenStreetMap contributors and is made available under the Open Database License. The app shows that credit at the foot of the Choose a course screen, the Courses tab and the About page.</p>
+<p>Because the library is built from that data, we make the whole library available as open data under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL) 1.0</a>. That covers the courses from OpenStreetMap, the courses and cards people add through Pencil, the corrections we accept, and anything we add ourselves.</p>
+<p>You can download the library from <a href="https://icant.golf/api/export">https://icant.golf/api/export</a>. It comes a thousand courses at a time, and each answer says where the next one starts. You may copy, share and reuse it as that licence allows. The licence has conditions of its own, such as giving credit to the source. Read it before you reuse the data.</p>
+<p>The library holds golf courses only: their names, where they are, their pars, stroke indexes and tees, and where each course came from. Rounds, scores, players' names and settings are not part of it. They stay on your phone and are never sent to us.</p>
+<p>The Pencil app itself is not open data. Its name, icon, design, text and code are covered by &quot;Our intellectual property&quot; above, not by that licence.</p>
+<p>OpenStreetMap isn't connected with Pencil and doesn't endorse it. Its data, like the rest of the library, can be wrong: see &quot;Scores, courses and scanned cards can be wrong&quot;.</p>
+<h2 id="feedback">Feedback</h2>
+<p>If you send us ideas or suggestions for Pencil, we can use them without paying you or owing you anything. You don't have to send any.</p>
+<h2 id="changes-availability-and-ending">Changes, availability and ending</h2>
+<p>We work to keep Pencil running, but we don't promise it will always be available or free of errors. We can change Pencil, add or remove features, change or remove courses in the library, or stop offering it.</p>
+<p>If we decide to stop offering Pencil or to switch off our server, we'll try to give at least 30 days' notice on this page and on the website at <a href="https://icant.golf">icant.golf</a>, unless something outside our control prevents it. The rounds on your phone are yours, and you can save a backup of them or export them at any time. If our server is switched off, scoring on your phone doesn't depend on it, but looking for new courses, sending courses and scanning cards would stop.</p>
+<p>You can stop using Pencil at any time. Erase in Settings wipes everything Pencil keeps on your phone, and so does deleting the app. Neither removes a course, card or correction you've already sent to the library. The privacy policy explains how to get that, or anything else, deleted.</p>
+<p>We can limit or end your use of our server if you seriously or repeatedly break these terms, or if we need to in order to comply with the law or protect other people. Because there are no accounts, we usually do this by removing courses, or by limiting or blocking requests.</p>
+<h2 id="your-rights-under-the-australian-consumer-law">Your rights under the Australian Consumer Law</h2>
+<p>The Australian Consumer Law gives you consumer guarantees that can't be excluded, such as that services will be provided with due care and skill. Nothing in these terms excludes, restricts or changes those guarantees, or any other right you have by law that can't be excluded. Every other section of these terms is subject to this one.</p>
+<h2 id="limits-on-our-liability">Limits on our liability</h2>
+<p>This section is subject to &quot;Your rights under the Australian Consumer Law&quot; above. We provide Pencil as it is. To the extent the law allows:</p>
+<ul>
+<li>we're not liable for any loss that comes from using Pencil or not being able to use it. That includes lost rounds or other lost data, wrong scores, totals, points, statistics or handicaps, wrong or out-of-date course details (whether they came from OpenStreetMap, other players or us), misread scorecards, being unable to enter or being disqualified from a competition, lost prizes or bets, and decisions you make based on what Pencil shows.</li>
+<li>we're not liable for injury, damage or loss that happens while you use your phone on or around a golf course, except as set out below</li>
+<li>we're not liable for what other people do with a card, export or backup file you've shared, or for how other services handle what you send them</li>
+<li>we're not liable for indirect or consequential loss, such as lost profits or opportunities</li>
+</ul>
+<p>If a consumer guarantee applies and our liability can be limited, our liability for a service that isn't ordinarily acquired for personal, domestic or household use is limited to supplying the service again or paying the cost of having it supplied again.</p>
+<p>Nothing in these terms limits our liability for fraud, or for death or personal injury caused by our negligence.</p>
+<h2 id="if-you-misuse-pencil">If you misuse Pencil</h2>
+<p>If you deliberately misuse Pencil or break the law using it, for example by flooding our server, sending abusive or false courses, cards or corrections, or sending photos you have no right to send, and someone makes a claim against us because of that, you agree to cover the reasonable costs and losses we suffer as a result, to the extent the law allows. This doesn't apply to anything we caused.</p>
+<h2 id="privacy">Privacy</h2>
+<p>Our <a href="https://icant.golf/privacy/">privacy policy</a> explains what Pencil keeps on your phone, what it sends to our server, who else handles it, how long it's kept and how to get it deleted.</p>
+<h2 id="changes-to-these-terms">Changes to these terms</h2>
+<p>We can change these terms if Pencil, the services it relies on or the law changes. We'll post the new terms on this page at least 14 days before they apply, unless a change has to apply sooner for legal or security reasons. If a change could leave you worse off, we'll also say so on the website at <a href="https://icant.golf">icant.golf</a>. The new terms apply only to your use of Pencil after that date. If you don't want them, stop using Pencil before then.</p>
+<h2 id="governing-law">Governing law</h2>
+<p>These terms are governed by the law of South Australia, Australia. You and we agree that the courts of South Australia, and the courts that can hear appeals from them, can deal with any dispute about Pencil or these terms. This doesn't take away any right you have to bring a claim where you live, if the law gives you one.</p>
+<h2 id="if-part-of-these-terms-is-invalid">If part of these terms is invalid</h2>
+<p>If a court decides any part of these terms is invalid or can't be enforced, that part is limited or removed only as far as needed, and the rest of the terms still apply.</p>
+<h2 id="the-whole-agreement">The whole agreement</h2>
+<p>These terms and our privacy policy are the whole agreement between you and us about Pencil. If we don't enforce a term straight away, we can still enforce it later.</p>
+<h2 id="contact">Contact</h2>
+<p>Questions about these terms can be sent to support@teloone.au, or to Telo One, 52/92 Walkerville Terrace, Walkerville SA 5081, Australia.</p>
+
+<footer>
+  <span>Pencil is made by Telo One in Adelaide.</span>
+  <nav aria-label="More">
+    <a href="SitePrivacy.dc.html">Privacy</a>
+    <a href="SiteTerms.dc.html">Terms</a>
+    <a href="mailto:support@teloone.au">support@teloone.au</a>
+  </nav>
+</footer>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2400}}'>
+// A picture of the real website, made by scripts/boards.mjs from site/. Change the site, not this file.
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
