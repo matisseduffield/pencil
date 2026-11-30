@@ -37,12 +37,17 @@ a:focus-visible { outline: 2px solid #FF8C4A; outline-offset: 3px; border-radius
 .pitch .line { margin: 18px 0 0; font-size: 22px; color: #A0A0A3; }
 /* Where to get it: a matched pair, side by side at every width. One is a button, the other only says what is coming.
    Each has a small line over the name of the phone, and the corners of the app's own buttons. */
-.soon { margin: 32px 0 0; width: 100%; max-width: 372px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 0; list-style: none; }
+.soon { margin: 32px 0 0; width: 100%; max-width: 372px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 0; list-style: none; }
 .soon li, .soon .get { height: 60px; box-sizing: border-box; border-radius: 16px; display: flex; align-items: center; gap: 12px; text-align: left; }
 .soon li { padding: 0 18px; background: rgba(255, 255, 255, .03); box-shadow: inset 0 0 0 1px #3A3A3D; font-size: 13px; line-height: 1.2; color: #A0A0A3; }
 .soon li:has(.get) { padding: 0; background: none; box-shadow: none; }
 .soon .get { width: 100%; padding: 0 16px; background: #FF8C4A; color: #171719; text-decoration: none; box-shadow: 0 10px 30px rgba(255, 140, 74, .2), inset 0 1px 0 rgba(255, 255, 255, .28); }
 .soon svg { flex: none; }
+/* The iPhone slot: Apple's own badge at the height of the button beside it, greyed until the app is in the App
+   Store, with "Coming soon" under it. */
+.soon .store { position: relative; display: block; height: 60px; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+.soon .store img { display: block; height: 60px; width: auto; opacity: .4; filter: grayscale(1); }
+.soon .store span { position: absolute; left: 0; right: 0; top: 100%; margin-top: 7px; text-align: center; font-size: 12.5px; line-height: 1.2; color: #8D8F96; }
 .soon b { display: block; margin-top: 1px; font-size: 19px; font-weight: 600; letter-spacing: -0.005em; color: #EAEAEA; }
 .soon .get b { color: #171719; }
 .soon .get:hover { background: #FF9D63; }
@@ -106,6 +111,8 @@ footer .credit a { text-decoration: underline; text-decoration-color: #4A4A4D; }
 @media (max-width: 820px) {
   .hero { grid-template-columns: 1fr; gap: 44px; padding-top: 48px; }
   .hero .duo::before { inset: -4% 0 0; }
+  .soon li, .soon .get, .soon .store, .soon .store img { height: 54px; }
+  .hero { gap: 56px; }
   .pitch { align-items: center; text-align: center; }
   .pitch h1 { font-size: 68px; }
   .pitch .line { font-size: 19px; }
