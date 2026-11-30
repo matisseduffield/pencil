@@ -104,10 +104,11 @@ footer .credit a { text-decoration: underline; text-decoration-color: #4A4A4D; }
   .pitch h1 { font-size: 68px; }
   .pitch .line { font-size: 19px; }
   .strip { margin-top: 56px; gap: 3px; }
-  .features { margin-top: 52px; display: flex; gap: 18px; padding: 0 24px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 24px; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .features { margin-top: 52px; display: flex; gap: 18px; padding: 0 24px 34px; margin-bottom: -34px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding: 0 24px; overscroll-behavior-x: contain; scrollbar-width: none; }
   .features::-webkit-scrollbar { display: none; }
-  .feature, .feature:nth-of-type(even) { flex: 0 0 min(70%, 280px); max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px; scroll-snap-align: center; background: none; }
+  .feature, .feature:nth-of-type(even) { flex: 0 0 min(70%, 280px); max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px; scroll-snap-align: start; scroll-snap-stop: always; background: none; }
   .feature > .phone, .feature > .duo { order: -1; width: 100%; max-width: none; }
+  .features .phone { box-shadow: 0 0 0 1px #2E2E31, inset 0 1px 0 rgba(255, 255, 255, .08), 0 12px 26px rgba(0, 0, 0, .45); }
   .feature > .duo { display: block; }
   .feature > .duo .phone { width: 100%; max-width: none; }
   .feature > .duo .phone + .phone { display: none; }
