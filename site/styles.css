@@ -105,12 +105,11 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
   .say h2 { padding-top: 0; border-top: 0; font-size: 27px; line-height: 1.12; }
   .say p { margin-top: 8px; font-size: 16px; line-height: 1.5; }
   .more { display: none; }
-  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 60px; }
-  .facts li { padding: 16px 14px 18px 0; text-align: left; font-size: 14px; line-height: 1.45; }
-  .facts li + li { border-left: 0; }
-  .facts li:nth-child(even) { padding: 16px 0 18px 16px; border-left: 1px solid #2A2A2D; }
-  .facts li:nth-child(n+3) { border-top: 1px solid #2A2A2D; }
-  .facts strong { font-size: 21px; }
+  /* The four facts as ruled rows: the name on the left, its line beside it, like the lines of a card. */
+  .facts { grid-template-columns: 1fr; margin-top: 60px; border-bottom: 1px solid #2A2A2D; }
+  .facts li { display: grid; grid-template-columns: 142px minmax(0, 1fr); align-items: baseline; gap: 16px; padding: 15px 0 16px; text-align: left; font-size: 15px; line-height: 1.4; text-wrap: wrap; }
+  .facts li + li { border-left: 0; border-top: 1px solid #2A2A2D; }
+  .facts strong { margin: 0; font-size: 18px; line-height: 1.25; white-space: nowrap; }
   footer { margin-top: 48px; }
 }
 
