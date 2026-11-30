@@ -342,6 +342,15 @@ holes but no outline, went in where its holes are. The map also had three course
 Barmera, Mount Pleasant) that clubs' sites and street addresses could put a name to, and nine names out of
 date.
 
+**Fifty in Victoria** (mostly Melbourne, 30 November 2026) gave 27 cards, 17 of them with lengths that add
+up and 13 rated, including both Royal Melbourne courses, Long Island's three routings at The National and
+Peninsula Kingswood's two. City clubs publish more than country ones, but often as hole pages with no
+totals; where those pars agree hole for hole with the map's, they are taken (Medway, Victoria, Moonah
+Links). Some clubs print a different men's stroke index for each tee; then none is given, since the app
+holds one. A tee that plays to its own par is its own card ("Royal Melbourne Golf Club (West, Red)").
+Venues with more than one eighteen are now listed by course: the venue's row becomes the first course and
+the others are added at it.
+
 ### It is open data
 
 The library starts from OpenStreetMap. That data is under the Open Database License, which asks that a
