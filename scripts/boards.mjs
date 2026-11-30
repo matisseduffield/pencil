@@ -127,7 +127,7 @@ function siteCss(width, height) {
 const HOME = 'SiteHome', PHONE = 'Phone';
 const SITE = [
   ['SiteHome', 'index.html', 'Website: home', 1280, 5593],
-  ['SiteHomePhone', 'index.html', 'Website: home, on a phone', 390, 6946],
+  ['SiteHomePhone', 'index.html', 'Website: home, on a phone', 390, 6814],
   ['SitePrivacy', 'privacy/index.html', 'Website: privacy (the top of a long page)', 1280, 5900, 'cut'],
   ['SitePrivacyPhone', 'privacy/index.html', 'Website: privacy, on a phone (the top)', 390, 8000, 'cut'],
   ['SiteTerms', 'terms/index.html', 'Website: terms (the top of a long page)', 1280, 2400, 'cut'],
