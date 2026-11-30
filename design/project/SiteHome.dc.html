@@ -71,10 +71,12 @@ a:focus-visible { outline: 2px solid #FF8C4A; outline-offset: 3px; border-radius
 .say h2 { margin: 0; padding-top: 18px; border-top: 1px solid #BDBDC0; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 42px; line-height: 1.08; letter-spacing: -0.01em; }
 .say p { margin: 16px 0 0; font-size: 18px; color: #A0A0A3; }
 .facts { margin: 120px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #BDBDC0; }
-.facts li { padding: 26px 16px 4px; text-align: center; font-size: 15px; color: #A0A0A3; text-wrap: balance; }
+.facts li { padding: 28px 16px 4px; text-align: center; font-size: 15px; color: #A0A0A3; text-wrap: balance; }
 .facts li + li { border-left: 1px solid #3A3A3D; }
-.facts strong { display: block; margin-bottom: 6px; font-size: 17px; font-weight: 500; line-height: 1.25; color: #EAEAEA; }
-.facts b { display: block; margin-bottom: 10px; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 64px; line-height: .9; font-variant-numeric: lining-nums; color: #4DBB7F; }
+.facts .ico { width: 60px; height: 60px; margin: 0 auto 16px; border-radius: 18px; background: #212124; box-shadow: inset 0 0 0 1px #303033; display: flex; align-items: center; justify-content: center; color: #EAEAEA; }
+.facts .cut { stroke: #FF8C4A; stroke-width: 1.9; }
+.facts .gap { stroke: #212124; stroke-width: 4; }
+.facts strong { display: block; margin-bottom: 4px; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 24px; line-height: 1.2; color: #EAEAEA; }
 .facts .more { display: block; }
 footer { margin: 88px 0 0; padding: 22px 0 40px; border-top: 1px solid #2A2A2D; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: 15px; color: #8D8F96; }
 footer a { color: #A0A0A3; text-decoration: none; }
@@ -101,7 +103,7 @@ footer .credit a { text-decoration: underline; text-decoration-color: #4A4A4D; }
 .doc .strip li { margin: 0; }
 .doc .cols { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: start; gap: 72px; margin-top: 52px; }
 .doc .toc, .doc .jump { display: none; }
-.doc .side { position: sticky; top: 20px; max-height: calc(5676px - 40px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3A3A3D transparent; }
+.doc .side { position: sticky; top: 20px; max-height: calc(5692px - 40px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3A3A3D transparent; }
 .doc .side ol, .doc .toc ol { margin: 0; padding: 0; list-style: none; counter-reset: line; font-size: 14.5px; line-height: 1.3; }
 .doc .side li, .doc .toc li { counter-increment: line; display: grid; grid-template-columns: 30px minmax(0, 1fr); margin: 0; }
 .doc .side li::before, .doc .toc li::before { content: counter(line); padding-top: 4px; font-family: "Source Serif 4", Georgia, serif; font-variant-numeric: lining-nums tabular-nums; color: #6E6E72; }
@@ -133,7 +135,7 @@ footer .credit a { text-decoration: underline; text-decoration-color: #4A4A4D; }
 .doc .row { display: grid; grid-template-columns: 172px minmax(0, 1fr); gap: 20px; padding: 10px 0; border-bottom: 1px solid #2A2A2D; }
 .doc dt { padding-top: 1px; font-size: 15px; color: #8D8F96; }
 .doc dd { margin: 0; font-size: 16px; line-height: 1.55; color: #D4D4D6; }
-.full { min-height: 5676px; min-height: 5676px; display: flex; flex-direction: column; }
+.full { min-height: 5692px; min-height: 5692px; display: flex; flex-direction: column; }
 .full > .wrap { width: 100%; box-sizing: border-box; }
 .lost { flex: 1; width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding-top: 56px; padding-bottom: 56px; }
 .lost .hole { display: flex; align-items: center; gap: 36px; }
@@ -187,7 +189,7 @@ footer .credit a { text-decoration: underline; text-decoration-color: #4A4A4D; }
 }
 </style>
 </helmet>
-<div class="site" style="min-height: 5676px; position: relative; box-sizing: border-box; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
+<div class="site" style="min-height: 5692px; position: relative; box-sizing: border-box; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
 <main>
   <header class="wrap hero">
     <div class="pitch">
@@ -271,10 +273,10 @@ footer .credit a { text-decoration: underline; text-decoration-color: #4A4A4D; }
 
   <div class="wrap">
     <ul class="facts">
-      <li><strong><b>0</b> accounts</strong><span class="more">Your rounds are never sent to us.</span></li>
-      <li><strong><b>0</b> signal needed</strong><span class="more">Scoring works anywhere on the course.</span></li>
-      <li><strong><b>0</b> ads</strong><span class="more">And no tracking.</span></li>
-      <li><strong><b>0</b> lock-in</strong><span class="more">Save every round to a file and take it to a new phone.</span></li>
+      <li><span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.4"></circle><path d="M5.2 19.6c.6-3.4 3.3-5.3 6.8-5.3s6.2 1.9 6.8 5.3"></path><path class="gap" d="M4.6 4.6l14.8 14.8"></path><path class="cut" d="M4.6 4.6l14.8 14.8"></path></svg></span><strong>No account</strong><span class="more">Your rounds are never sent to us.</span></li>
+      <li><span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 19v-2.6"></path><path d="M9.8 19v-5.6"></path><path d="M14.2 19V9.8"></path><path d="M18.5 19V5.6"></path><path class="gap" d="M4.6 4.6l14.8 14.8"></path><path class="cut" d="M4.6 4.6l14.8 14.8"></path></svg></span><strong>No signal needed</strong><span class="more">Scoring works anywhere on the course.</span></li>
+      <li><span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 10.4v3.2l11 3.9V6.5z"></path><path d="M6.6 14.7l.9 3.9h2.3l-.8-3"></path><path d="M17.9 9.3a4.3 4.3 0 0 1 0 5.4"></path><path class="gap" d="M4.6 4.6l14.8 14.8"></path><path class="cut" d="M4.6 4.6l14.8 14.8"></path></svg></span><strong>No ads</strong><span class="more">And no tracking.</span></li>
+      <li><span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.4" y="11" width="13.2" height="8.8" rx="2.2"></rect><path d="M12 14.4v2"></path><path class="cut" d="M8.6 11V8.1a3.4 3.4 0 0 1 6.7-.9"></path></svg></span><strong>No lock-in</strong><span class="more">Save every round to a file and take it to a new phone.</span></li>
     </ul>
 
     <footer>
@@ -290,7 +292,7 @@ footer .credit a { text-decoration: underline; text-decoration-color: #4A4A4D; }
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":5676}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":5692}}'>
 // A picture of the real website, made by scripts/boards.mjs from site/. Change the site, not this file.
 class Component extends DCLogic {
   renderVals() { return {}; }
