@@ -40,7 +40,7 @@ a:focus-visible { outline: 2px solid #FF8C4A; outline-offset: 3px; border-radius
 .soon li, .soon .get { height: 60px; box-sizing: border-box; border-radius: 16px; display: flex; align-items: center; gap: 12px; text-align: left; }
 .soon li { padding: 0 18px; box-shadow: inset 0 0 0 1px #3A3A3D; font-size: 13px; line-height: 1.2; color: #A0A0A3; }
 .soon li:has(.get) { padding: 0; box-shadow: none; }
-.soon .get { width: 100%; padding: 0 16px; background: #FF8C4A; color: #171719; text-decoration: none; }
+.soon .get { width: 100%; padding: 0 16px; background: #FF8C4A; color: #171719; text-decoration: none; box-shadow: 0 10px 30px rgba(255, 140, 74, .2); }
 .soon svg { flex: none; }
 .soon b { display: block; margin-top: 1px; font-size: 19px; font-weight: 600; letter-spacing: -0.005em; color: #EAEAEA; }
 .soon .get b { color: #171719; }
@@ -48,13 +48,19 @@ a:focus-visible { outline: 2px solid #FF8C4A; outline-offset: 3px; border-radius
 .soon .get:focus-visible { outline: 2px solid #EAEAEA; outline-offset: 3px; }
 
 /* A screenshot in a plain dark case. */
-.phone { margin: 0; padding: 7px; box-sizing: border-box; width: 100%; max-width: 300px; border-radius: 44px; background: #0B0B0C; box-shadow: 0 0 0 1px #2E2E31, 0 30px 70px rgba(0, 0, 0, .55); }
+.phone { margin: 0; padding: 7px; box-sizing: border-box; width: 100%; max-width: 300px; border-radius: 44px; background: #0B0B0C; box-shadow: 0 0 0 1px #2E2E31, inset 0 1px 0 rgba(255, 255, 255, .07), 0 30px 70px rgba(0, 0, 0, .55); }
 .phone img { display: block; width: 100%; height: auto; border-radius: 37px; }
 /* Two together: the second sits behind and a little lower. */
 .duo { display: flex; justify-content: center; align-items: flex-start; }
 .duo .phone { position: relative; z-index: 1; width: 56%; max-width: 290px; }
 .duo .phone + .phone { z-index: 0; width: 50%; max-width: 258px; margin: 56px 0 0 -11%; }
 .duo .phone + .phone img { opacity: .82; }
+/* A soft green light behind the two phones at the top, the one the app's welcome screen has. */
+main { overflow-x: clip; }
+.hero .duo { position: relative; isolation: isolate; }
+.hero .duo::before { content: ""; position: absolute; z-index: -1; inset: -6% -10% -2%; background: radial-gradient(closest-side, rgba(78, 140, 88, .34), rgba(78, 140, 88, 0)); pointer-events: none; }
+/* The front phone at the top holds three screens. Only the first shows unless the reel is running. */
+.reel img + img { position: absolute; left: 7px; top: 7px; width: calc(100% - 14px); opacity: 0; }
 
 /* The hole strip from the app: one bar a hole, coloured by result. */
 .strip { margin: 72px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 5px; }
@@ -69,7 +75,7 @@ a:focus-visible { outline: 2px solid #FF8C4A; outline-offset: 3px; border-radius
 .feature:nth-of-type(even) .say { order: 2; }
 .say { max-width: 420px; }
 .feature:nth-of-type(even) .say { justify-self: end; }
-.say h2 { margin: 0; padding-top: 18px; border-top: 1px solid #BDBDC0; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 42px; line-height: 1.08; letter-spacing: -0.01em; }
+.say h2 { margin: 0; padding-top: 18px; background: linear-gradient(#BDBDC0, #BDBDC0) left top / 100% 1px no-repeat; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 42px; line-height: 1.08; letter-spacing: -0.01em; }
 .say p { margin: 16px 0 0; font-size: 18px; color: #A0A0A3; }
 
 .facts { margin: 120px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #BDBDC0; }
@@ -93,6 +99,7 @@ footer .credit a { text-decoration: underline; text-decoration-color: #4A4A4D; }
 
 @media (max-width: 820px) {
   .hero { grid-template-columns: 1fr; gap: 44px; padding-top: 48px; }
+  .hero .duo::before { inset: -4% 0 0; }
   .pitch { align-items: center; text-align: center; }
   .pitch h1 { font-size: 68px; }
   .pitch .line { font-size: 19px; }
@@ -108,7 +115,7 @@ footer .credit a { text-decoration: underline; text-decoration-color: #4A4A4D; }
   .feature > .duo .phone + .phone { display: none; }
   .feature:nth-of-type(even) .say { order: 0; justify-self: start; }
   .say { max-width: none; }
-  .say h2 { padding-top: 0; border-top: 0; font-size: 27px; line-height: 1.12; }
+  .say h2 { padding-top: 0; background: none; font-size: 27px; line-height: 1.12; }
   .say p { margin-top: 8px; font-size: 16px; line-height: 1.5; }
   .more { display: none; }
   /* On a phone the four scores stand alone, without the sentence under each. */
@@ -262,44 +269,55 @@ footer .credit a { text-decoration: underline; text-decoration-color: #4A4A4D; }
 @keyframes rise { from { opacity: 0; transform: translateY(20px); } }
 @keyframes tuck { from { opacity: 0; transform: translateX(-24%); } }
 @keyframes fill { from { opacity: .15; transform: scaleX(.3); } }
+@keyframes bob { 50% { transform: translateY(-10px); } }
+@keyframes glow { from { opacity: .6; transform: scale(.92); } to { opacity: 1; transform: scale(1.06); } }
+@keyframes reel-2 { 0%, 28% { opacity: 0; } 34%, 61% { opacity: 1; } 67%, 100% { opacity: 0; } }
+@keyframes reel-3 { 0%, 61% { opacity: 0; } 67%, 94% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pulse { 0%, 5%, 100% { transform: none; filter: none; } 2.5% { transform: scaleY(2.4); filter: brightness(1.35); } }
+@keyframes nudge { 0%, 78%, 100% { transform: none; } 86% { transform: translateY(3px); } 93% { transform: translateY(-1px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes drift { from { transform: translateY(54px); } to { transform: translateY(-54px); } }
+@keyframes rule { from { background-size: 0% 1px; } }
+@keyframes strike { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   /* Opening the home page: the name arrives line by line, then the two phones, the second sliding out from behind. */
   .pitch > * { animation: rise .75s cubic-bezier(.2, .7, .2, 1) both; }
   .pitch > :nth-child(2) { animation-delay: 70ms; }
   .pitch > :nth-child(3) { animation-delay: 140ms; }
   .pitch > :nth-child(4) { animation-delay: 210ms; }
-  .hero .duo .phone { animation: rise .9s cubic-bezier(.2, .7, .2, 1) 180ms both; }
-  .hero .duo .phone + .phone { animation-name: tuck; animation-delay: 520ms; }
-  /* The strip fills in a hole at a time, like a round being played. */
-  .strip li { transform-origin: left; animation: fill .45s cubic-bezier(.2, .7, .2, 1) both; }
-  .strip li:nth-child(1) { animation-delay: 505ms; }
-  .strip li:nth-child(2) { animation-delay: 560ms; }
-  .strip li:nth-child(3) { animation-delay: 615ms; }
-  .strip li:nth-child(4) { animation-delay: 670ms; }
-  .strip li:nth-child(5) { animation-delay: 725ms; }
-  .strip li:nth-child(6) { animation-delay: 780ms; }
-  .strip li:nth-child(7) { animation-delay: 835ms; }
-  .strip li:nth-child(8) { animation-delay: 890ms; }
-  .strip li:nth-child(9) { animation-delay: 945ms; }
-  .strip li:nth-child(10) { animation-delay: 1000ms; }
-  .strip li:nth-child(11) { animation-delay: 1055ms; }
-  .strip li:nth-child(12) { animation-delay: 1110ms; }
-  .strip li:nth-child(13) { animation-delay: 1165ms; }
-  .strip li:nth-child(14) { animation-delay: 1220ms; }
-  .strip li:nth-child(15) { animation-delay: 1275ms; }
-  .strip li:nth-child(16) { animation-delay: 1330ms; }
-  .strip li:nth-child(17) { animation-delay: 1385ms; }
-  .strip li:nth-child(18) { animation-delay: 1440ms; }
+  /* Once they have arrived the two phones float, a little out of step, and the light behind them breathes. */
+  .hero .duo .phone { animation: rise .9s cubic-bezier(.2, .7, .2, 1) 180ms both, bob 7s ease-in-out 1.4s infinite; }
+  .hero .duo .phone + .phone { animation-name: tuck, bob; animation-delay: 520ms, 2.6s; animation-duration: .9s, 8.5s; }
+  .hero .duo::before { animation: glow 9s ease-in-out infinite alternate; }
+  /* The front phone shows a round as it goes: scoring a hole, the finished card, the summary. */
+  .reel img:nth-child(2) { animation: reel-2 15s linear 3s infinite; }
+  .reel img:nth-child(3) { animation: reel-3 15s linear 3s infinite; }
+  /* The strip fills in a hole at a time, like a round being played, and every so often a ripple runs along it. */
+  .strip li { transform-origin: left; animation: fill .45s cubic-bezier(.2, .7, .2, 1) both, pulse 9s ease-in-out infinite; }
+  .strip li:nth-child(1) { animation-delay: 505ms, 3275ms; }
+  .strip li:nth-child(2) { animation-delay: 560ms, 3350ms; }
+  .strip li:nth-child(3) { animation-delay: 615ms, 3425ms; }
+  .strip li:nth-child(4) { animation-delay: 670ms, 3500ms; }
+  .strip li:nth-child(5) { animation-delay: 725ms, 3575ms; }
+  .strip li:nth-child(6) { animation-delay: 780ms, 3650ms; }
+  .strip li:nth-child(7) { animation-delay: 835ms, 3725ms; }
+  .strip li:nth-child(8) { animation-delay: 890ms, 3800ms; }
+  .strip li:nth-child(9) { animation-delay: 945ms, 3875ms; }
+  .strip li:nth-child(10) { animation-delay: 1000ms, 3950ms; }
+  .strip li:nth-child(11) { animation-delay: 1055ms, 4025ms; }
+  .strip li:nth-child(12) { animation-delay: 1110ms, 4100ms; }
+  .strip li:nth-child(13) { animation-delay: 1165ms, 4175ms; }
+  .strip li:nth-child(14) { animation-delay: 1220ms, 4250ms; }
+  .strip li:nth-child(15) { animation-delay: 1275ms, 4325ms; }
+  .strip li:nth-child(16) { animation-delay: 1330ms, 4400ms; }
+  .strip li:nth-child(17) { animation-delay: 1385ms, 4475ms; }
+  .strip li:nth-child(18) { animation-delay: 1440ms, 4550ms; }
   .top, .doc h1, .doc .intro { animation: rise .7s cubic-bezier(.2, .7, .2, 1) both; }
   .doc .intro { animation-delay: 90ms; }
   .lost .num, .lost .lines { animation: rise .8s cubic-bezier(.2, .7, .2, 1) both; }
   .lost .lines { animation-delay: 140ms; }
-  .soon .get svg { transition: transform .25s ease-out; }
-  .soon .get:hover svg { transform: translateY(2px); }
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .feature .phone { transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
-  .feature .phone:hover { transform: translateY(-8px); }
+  /* The arrow on the download button dips now and then. */
+  .soon .get svg { animation: nudge 3.6s ease-in-out 2.4s infinite; }
 }
 /* Where the browser can tie movement to scrolling: on a computer each feature rises into place as it comes into
    view; on a phone the screen you are on is full size and its neighbours sit back, and six small bars show which
@@ -308,7 +326,14 @@ footer .credit a { text-decoration: underline; text-decoration-color: #4A4A4D; }
   @media (min-width: 821px) and (prefers-reduced-motion: no-preference) {
     /* Each is fully there once all of it is in view, so the last things on the page are never left half shown. */
     .feature .say, .facts li { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
-    .feature > .phone, .feature > .duo { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+    /* A feature's phone fades in and then drifts a little slower than its words, and its heading's rule draws itself. */
+    .feature > .phone, .feature > .duo { animation: fade linear both, drift linear both; animation-timeline: view(), view(); animation-range: entry 0% entry 45%, cover 0% cover 100%; }
+    .say h2 { animation: rule linear both; animation-timeline: view(); animation-range: entry 10% entry 100%; }
+  }
+  /* Each icon's orange stroke strikes through as its tile comes into view. */
+  @media (prefers-reduced-motion: no-preference) {
+    .facts li { view-timeline: --fact; }
+    .facts .cut, .facts .gap { stroke-dasharray: 1; animation: strike linear both; animation-timeline: --fact; animation-range: entry 30% entry 100%; }
   }
   @keyframes near { 0%, 100% { opacity: .4; transform: scale(.93); } 42%, 58% { opacity: 1; transform: none; } }
   @keyframes along { to { left: calc(100% - 24px); } }

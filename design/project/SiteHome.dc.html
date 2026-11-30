@@ -45,18 +45,22 @@ a:focus-visible { outline: 2px solid #FF8C4A; outline-offset: 3px; border-radius
 .soon li, .soon .get { height: 60px; box-sizing: border-box; border-radius: 16px; display: flex; align-items: center; gap: 12px; text-align: left; }
 .soon li { padding: 0 18px; box-shadow: inset 0 0 0 1px #3A3A3D; font-size: 13px; line-height: 1.2; color: #A0A0A3; }
 .soon li:has(.get) { padding: 0; box-shadow: none; }
-.soon .get { width: 100%; padding: 0 16px; background: #FF8C4A; color: #171719; text-decoration: none; }
+.soon .get { width: 100%; padding: 0 16px; background: #FF8C4A; color: #171719; text-decoration: none; box-shadow: 0 10px 30px rgba(255, 140, 74, .2); }
 .soon svg { flex: none; }
 .soon b { display: block; margin-top: 1px; font-size: 19px; font-weight: 600; letter-spacing: -0.005em; color: #EAEAEA; }
 .soon .get b { color: #171719; }
 .soon .get:hover { background: #FF9D63; }
 .soon .get:focus-visible { outline: 2px solid #EAEAEA; outline-offset: 3px; }
-.phone { margin: 0; padding: 7px; box-sizing: border-box; width: 100%; max-width: 300px; border-radius: 44px; background: #0B0B0C; box-shadow: 0 0 0 1px #2E2E31, 0 30px 70px rgba(0, 0, 0, .55); }
+.phone { margin: 0; padding: 7px; box-sizing: border-box; width: 100%; max-width: 300px; border-radius: 44px; background: #0B0B0C; box-shadow: 0 0 0 1px #2E2E31, inset 0 1px 0 rgba(255, 255, 255, .07), 0 30px 70px rgba(0, 0, 0, .55); }
 .phone img { display: block; width: 100%; height: auto; border-radius: 37px; }
 .duo { display: flex; justify-content: center; align-items: flex-start; }
 .duo .phone { position: relative; z-index: 1; width: 56%; max-width: 290px; }
 .duo .phone + .phone { z-index: 0; width: 50%; max-width: 258px; margin: 56px 0 0 -11%; }
 .duo .phone + .phone img { opacity: .82; }
+main { overflow-x: clip; }
+.hero .duo { position: relative; isolation: isolate; }
+.hero .duo::before { content: ""; position: absolute; z-index: -1; inset: -6% -10% -2%; background: radial-gradient(closest-side, rgba(78, 140, 88, .34), rgba(78, 140, 88, 0)); pointer-events: none; }
+.reel img + img { position: absolute; left: 7px; top: 7px; width: calc(100% - 14px); opacity: 0; }
 .strip { margin: 72px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 5px; }
 .strip li { height: 6px; border-radius: 2px; background: #4DBB7F; }
 .strip .g { background: #E9B949; }
@@ -68,7 +72,7 @@ a:focus-visible { outline: 2px solid #FF8C4A; outline-offset: 3px; border-radius
 .feature:nth-of-type(even) .say { order: 2; }
 .say { max-width: 420px; }
 .feature:nth-of-type(even) .say { justify-self: end; }
-.say h2 { margin: 0; padding-top: 18px; border-top: 1px solid #BDBDC0; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 42px; line-height: 1.08; letter-spacing: -0.01em; }
+.say h2 { margin: 0; padding-top: 18px; background: linear-gradient(#BDBDC0, #BDBDC0) left top / 100% 1px no-repeat; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 42px; line-height: 1.08; letter-spacing: -0.01em; }
 .say p { margin: 16px 0 0; font-size: 18px; color: #A0A0A3; }
 .facts { margin: 120px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #BDBDC0; }
 .facts li { padding: 28px 16px 4px; text-align: center; font-size: 15px; color: #A0A0A3; text-wrap: balance; }
@@ -150,42 +154,50 @@ footer .credit a { text-decoration: underline; text-decoration-color: #4A4A4D; }
 @keyframes rise { from { opacity: 0; transform: translateY(20px); } }
 @keyframes tuck { from { opacity: 0; transform: translateX(-24%); } }
 @keyframes fill { from { opacity: .15; transform: scaleX(.3); } }
+@keyframes bob { 50% { transform: translateY(-10px); } }
+@keyframes glow { from { opacity: .6; transform: scale(.92); } to { opacity: 1; transform: scale(1.06); } }
+@keyframes reel-2 { 0%, 28% { opacity: 0; } 34%, 61% { opacity: 1; } 67%, 100% { opacity: 0; } }
+@keyframes reel-3 { 0%, 61% { opacity: 0; } 67%, 94% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pulse { 0%, 5%, 100% { transform: none; filter: none; } 2.5% { transform: scaleY(2.4); filter: brightness(1.35); } }
+@keyframes nudge { 0%, 78%, 100% { transform: none; } 86% { transform: translateY(3px); } 93% { transform: translateY(-1px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes drift { from { transform: translateY(54px); } to { transform: translateY(-54px); } }
+@keyframes rule { from { background-size: 0% 1px; } }
+@keyframes strike { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   .pitch > * { animation: rise .75s cubic-bezier(.2, .7, .2, 1) both; }
   .pitch > :nth-child(2) { animation-delay: 70ms; }
   .pitch > :nth-child(3) { animation-delay: 140ms; }
   .pitch > :nth-child(4) { animation-delay: 210ms; }
-  .hero .duo .phone { animation: rise .9s cubic-bezier(.2, .7, .2, 1) 180ms both; }
-  .hero .duo .phone + .phone { animation-name: tuck; animation-delay: 520ms; }
-  .strip li { transform-origin: left; animation: fill .45s cubic-bezier(.2, .7, .2, 1) both; }
-  .strip li:nth-child(1) { animation-delay: 505ms; }
-  .strip li:nth-child(2) { animation-delay: 560ms; }
-  .strip li:nth-child(3) { animation-delay: 615ms; }
-  .strip li:nth-child(4) { animation-delay: 670ms; }
-  .strip li:nth-child(5) { animation-delay: 725ms; }
-  .strip li:nth-child(6) { animation-delay: 780ms; }
-  .strip li:nth-child(7) { animation-delay: 835ms; }
-  .strip li:nth-child(8) { animation-delay: 890ms; }
-  .strip li:nth-child(9) { animation-delay: 945ms; }
-  .strip li:nth-child(10) { animation-delay: 1000ms; }
-  .strip li:nth-child(11) { animation-delay: 1055ms; }
-  .strip li:nth-child(12) { animation-delay: 1110ms; }
-  .strip li:nth-child(13) { animation-delay: 1165ms; }
-  .strip li:nth-child(14) { animation-delay: 1220ms; }
-  .strip li:nth-child(15) { animation-delay: 1275ms; }
-  .strip li:nth-child(16) { animation-delay: 1330ms; }
-  .strip li:nth-child(17) { animation-delay: 1385ms; }
-  .strip li:nth-child(18) { animation-delay: 1440ms; }
+  .hero .duo .phone { animation: rise .9s cubic-bezier(.2, .7, .2, 1) 180ms both, bob 7s ease-in-out 1.4s infinite; }
+  .hero .duo .phone + .phone { animation-name: tuck, bob; animation-delay: 520ms, 2.6s; animation-duration: .9s, 8.5s; }
+  .hero .duo::before { animation: glow 9s ease-in-out infinite alternate; }
+  .reel img:nth-child(2) { animation: reel-2 15s linear 3s infinite; }
+  .reel img:nth-child(3) { animation: reel-3 15s linear 3s infinite; }
+  .strip li { transform-origin: left; animation: fill .45s cubic-bezier(.2, .7, .2, 1) both, pulse 9s ease-in-out infinite; }
+  .strip li:nth-child(1) { animation-delay: 505ms, 3275ms; }
+  .strip li:nth-child(2) { animation-delay: 560ms, 3350ms; }
+  .strip li:nth-child(3) { animation-delay: 615ms, 3425ms; }
+  .strip li:nth-child(4) { animation-delay: 670ms, 3500ms; }
+  .strip li:nth-child(5) { animation-delay: 725ms, 3575ms; }
+  .strip li:nth-child(6) { animation-delay: 780ms, 3650ms; }
+  .strip li:nth-child(7) { animation-delay: 835ms, 3725ms; }
+  .strip li:nth-child(8) { animation-delay: 890ms, 3800ms; }
+  .strip li:nth-child(9) { animation-delay: 945ms, 3875ms; }
+  .strip li:nth-child(10) { animation-delay: 1000ms, 3950ms; }
+  .strip li:nth-child(11) { animation-delay: 1055ms, 4025ms; }
+  .strip li:nth-child(12) { animation-delay: 1110ms, 4100ms; }
+  .strip li:nth-child(13) { animation-delay: 1165ms, 4175ms; }
+  .strip li:nth-child(14) { animation-delay: 1220ms, 4250ms; }
+  .strip li:nth-child(15) { animation-delay: 1275ms, 4325ms; }
+  .strip li:nth-child(16) { animation-delay: 1330ms, 4400ms; }
+  .strip li:nth-child(17) { animation-delay: 1385ms, 4475ms; }
+  .strip li:nth-child(18) { animation-delay: 1440ms, 4550ms; }
   .top, .doc h1, .doc .intro { animation: rise .7s cubic-bezier(.2, .7, .2, 1) both; }
   .doc .intro { animation-delay: 90ms; }
   .lost .num, .lost .lines { animation: rise .8s cubic-bezier(.2, .7, .2, 1) both; }
   .lost .lines { animation-delay: 140ms; }
-  .soon .get svg { transition: transform .25s ease-out; }
-  .soon .get:hover svg { transform: translateY(2px); }
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .feature .phone { transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
-  .feature .phone:hover { transform: translateY(-8px); }
+  .soon .get svg { animation: nudge 3.6s ease-in-out 2.4s infinite; }
 }
 </style>
 </helmet>
@@ -204,7 +216,7 @@ footer .credit a { text-decoration: underline; text-decoration-color: #4A4A4D; }
       </ul>
     </div>
     <div class="duo">
-      <figure class="phone"><img src="/_blob/e113e628fd36ba09cfde7b1a3297e80a" width="780" height="1688" alt="Scoring hole 7: a small scorecard for three players and a row of scores to tap."></figure>
+      <figure class="phone reel"><img src="/_blob/e113e628fd36ba09cfde7b1a3297e80a" width="780" height="1688" alt="Scoring hole 7: a small scorecard for three players and a row of scores to tap."><img src="/_blob/9a0285e6513d7428a34ba6d688d4ee4f" width="780" height="1688" alt=""><img src="/_blob/d68c2a9062f68451bf6c5b2b7bedf615" width="780" height="1688" alt=""></figure>
       <figure class="phone"><img src="/_blob/043bbc194671489490aa94bcac69ba06" width="780" height="1688" alt="The home screen: a handicap, average scores on par 3s, 4s and 5s, and the last ten rounds."></figure>
     </div>
   </header>
@@ -273,10 +285,10 @@ footer .credit a { text-decoration: underline; text-decoration-color: #4A4A4D; }
 
   <div class="wrap">
     <ul class="facts">
-      <li><span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.4"></circle><path d="M5.2 19.6c.6-3.4 3.3-5.3 6.8-5.3s6.2 1.9 6.8 5.3"></path><path class="gap" d="M4.6 4.6l14.8 14.8"></path><path class="cut" d="M4.6 4.6l14.8 14.8"></path></svg></span><strong>No account</strong><span class="more">Your rounds are never sent to us.</span></li>
-      <li><span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 19v-2.6"></path><path d="M9.8 19v-5.6"></path><path d="M14.2 19V9.8"></path><path d="M18.5 19V5.6"></path><path class="gap" d="M4.6 4.6l14.8 14.8"></path><path class="cut" d="M4.6 4.6l14.8 14.8"></path></svg></span><strong>No signal needed</strong><span class="more">Scoring works anywhere on the course.</span></li>
-      <li><span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 10.4v3.2l11 3.9V6.5z"></path><path d="M6.6 14.7l.9 3.9h2.3l-.8-3"></path><path d="M17.9 9.3a4.3 4.3 0 0 1 0 5.4"></path><path class="gap" d="M4.6 4.6l14.8 14.8"></path><path class="cut" d="M4.6 4.6l14.8 14.8"></path></svg></span><strong>No ads</strong><span class="more">And no tracking.</span></li>
-      <li><span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.4" y="11" width="13.2" height="8.8" rx="2.2"></rect><path d="M12 14.4v2"></path><path class="cut" d="M8.6 11V8.1a3.4 3.4 0 0 1 6.7-.9"></path></svg></span><strong>No lock-in</strong><span class="more">Save every round to a file and take it to a new phone.</span></li>
+      <li><span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.4"></circle><path d="M5.2 19.6c.6-3.4 3.3-5.3 6.8-5.3s6.2 1.9 6.8 5.3"></path><path class="gap" pathLength="1" d="M4.6 4.6l14.8 14.8"></path><path class="cut" pathLength="1" d="M4.6 4.6l14.8 14.8"></path></svg></span><strong>No account</strong><span class="more">Your rounds are never sent to us.</span></li>
+      <li><span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 19v-2.6"></path><path d="M9.8 19v-5.6"></path><path d="M14.2 19V9.8"></path><path d="M18.5 19V5.6"></path><path class="gap" pathLength="1" d="M4.6 4.6l14.8 14.8"></path><path class="cut" pathLength="1" d="M4.6 4.6l14.8 14.8"></path></svg></span><strong>No signal needed</strong><span class="more">Scoring works anywhere on the course.</span></li>
+      <li><span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 10.4v3.2l11 3.9V6.5z"></path><path d="M6.6 14.7l.9 3.9h2.3l-.8-3"></path><path d="M17.9 9.3a4.3 4.3 0 0 1 0 5.4"></path><path class="gap" pathLength="1" d="M4.6 4.6l14.8 14.8"></path><path class="cut" pathLength="1" d="M4.6 4.6l14.8 14.8"></path></svg></span><strong>No ads</strong><span class="more">And no tracking.</span></li>
+      <li><span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.4" y="11" width="13.2" height="8.8" rx="2.2"></rect><path d="M12 14.4v2"></path><path class="cut" pathLength="1" d="M8.6 11V8.1a3.4 3.4 0 0 1 6.7-.9"></path></svg></span><strong>No lock-in</strong><span class="more">Save every round to a file and take it to a new phone.</span></li>
     </ul>
 
     <footer>
