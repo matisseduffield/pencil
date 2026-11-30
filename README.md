@@ -342,8 +342,8 @@ holes but no outline, went in where its holes are. The map also had three course
 Barmera, Mount Pleasant) that clubs' sites and street addresses could put a name to, and nine names out of
 date.
 
-**Fifty in Victoria** (mostly Melbourne, 30 November 2026) gave 27 cards, 17 of them with lengths that add
-up and 13 rated, including both Royal Melbourne courses, Long Island's three routings at The National and
+**Fifty in Victoria** (mostly Melbourne, 30 November 2026) gave 27 cards, 20 of them with lengths that add
+up and 11 with ratings and slopes (three more with slopes only), including both Royal Melbourne courses, Long Island's three routings at The National and
 Peninsula Kingswood's two. City clubs publish more than country ones, but often as hole pages with no
 totals; where those pars agree hole for hole with the map's, they are taken (Medway, Victoria, Moonah
 Links). Some clubs print a different men's stroke index for each tee; then none is given, since the app
