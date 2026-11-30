@@ -185,6 +185,18 @@ test('scanning is off until a key is set', async () => {
   assert.equal((await body(await photo(env()))).error, 'off');
 });
 
+test('scanning is off in China mainland, and the photo is never read', async () => {
+  const claude = fakeClaude(CARD), e = env(one(claude));
+  const init = { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: new Uint8Array([255, 216, 255, 1, 2, 3]) };
+  const out = await body(await call(e, '/api/scan', init, { country: 'CN' }));
+  assert.equal(out.status, 503);
+  assert.equal(out.error, 'off');
+  assert.equal(claude.calls.length, 0);
+  // Anywhere else it is read as usual, Hong Kong included (its own code, HK).
+  assert.equal((await body(await call(e, '/api/scan', init, { country: 'HK' }))).status, 200);
+  assert.equal(claude.calls.length, 1);
+});
+
 test('a card photo comes back as a course, in metres (quick reader: the small model, no thinking)', async () => {
   const claude = fakeClaude(CARD), e = env(one(claude));
   const out = await body(await photo(e));

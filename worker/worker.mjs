@@ -313,7 +313,11 @@ function build(card) {
 
 async function scan(request, env) {
   if (!env.ANTHROPIC_API_KEY && !env.CLAUDE) return json({ error: 'off' }, 503);
-  const type = (request.headers.get('content-type') || '').split(';')[0].trim();
+  // Reading a photo is not offered in China mainland, where a service like this needs a filing Pencil does
+  // not have (declared to Apple under App Compliance, 30 Nov 2026). The app says scanning isn't available
+  // and the card is typed in instead. Nothing is read or sent on.
+  if (request.cf && request.cf.country === 'CN') return json({ error: 'off' }, 503);
+  const type =(request.headers.get('content-type') || '').split(';')[0].trim();
   if (!PHOTO_TYPES.includes(type)) return json({ error: 'not_a_photo' }, 415);
   if (Number(request.headers.get('content-length')) > MAX_PHOTO) return json({ error: 'too_big' }, 413);
   const bytes = new Uint8Array(await request.arrayBuffer());
