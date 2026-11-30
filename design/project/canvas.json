@@ -302,7 +302,7 @@
       "x": 6600,
       "y": 0,
       "w": 1280,
-      "h": 5593,
+      "h": 5602,
       "title": "Website: home",
       "is_interactive": true,
       "expand": "fill"
@@ -311,7 +311,7 @@
       "x": 7960,
       "y": 0,
       "w": 390,
-      "h": 2252,
+      "h": 2148,
       "title": "Website: home, on a phone",
       "is_interactive": true
     },
