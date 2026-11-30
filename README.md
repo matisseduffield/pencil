@@ -365,6 +365,24 @@ Maroochy River and The Pines at Sanctuary Cove among them. Several big clubs (Ro
 Royal Pines, Twin Waters) publish only totals, and Keperra's three eighteens give pars with nothing to check
 them against.
 
+**Every other club with a website** (1 December 2026): about 870 courses in the rest of Australia and in New
+Zealand, plus a second look at every South Australian course still without a club card. At this size the
+readers answer set questions (`docs/club-cards/brief.md`: is the website still the club's, has it closed or
+been renamed, does a tee play its own par, does another page dispute these lengths, are the ratings current)
+and one script applies the rules above to every answer the same way (`docs/club-cards/rules.mjs`;
+`held-back.json` lists the few cards held back by hand, with why). It gave 224 more cards, so 331 courses now
+have their club's own card. What it showed:
+
+- About a third of clubs publish nothing usable, and another third only totals or hole pages with no totals.
+- Websites decay: dozens of recorded addresses had lapsed, moved, or been taken over by casinos, betting
+  sites or parked-domain sellers. Those are taken away or replaced with the club's new site.
+- Courses change: closures, renamed clubs, 27-hole venues played as three eighteens, nines played twice,
+  temporary layouts during works, renumbered holes. Second courses at a venue are listed by name; a course
+  that is no longer 9 or 18 holes keeps no card.
+- Clubs often print a different men's index for each tee, and their own pages disagree with their cards.
+- A reader's guess is never taken: a par filled in from a total, a length read under an arrow, a rename taken
+  from a directory, a card made with an AI image tool.
+
 ### It is open data
 
 The library starts from OpenStreetMap. That data is under the Open Database License, which asks that a
