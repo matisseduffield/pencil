@@ -147,7 +147,8 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
   workflow" (its private half lives only in the `RELEASES_DEPLOY_KEY` secret; it was replaced on 30 November 2026
   because the first was saved with Windows line endings, which ssh cannot read. Set a key secret from bytes, never
   from text, on this computer).
-- **Released: 1.0.8 on 30 November 2026** (tag `v1.0.8`: the icon redrawn, with a thicker pencil, a larger flag
+- **Released: 1.0.9 on 1 December 2026** (tag `v1.0.9`: Home names the handicap "Unofficial handicap", as the Handicap screen always has, in both its layouts.)
+- 1.0.8 on 30 November 2026 (tag `v1.0.8`: the icon redrawn, with a thicker pencil, a larger flag
   and a flatter green; on Android it now sits wholly inside the launcher's safe circle. The drawings in `design/`
   still hold the old logo, so do not run `scripts/import-design.mjs --force` over `src/views/About.html` or
   `Welcome.html` without carrying the new one across). Before it, 1.0.7 (tag `v1.0.7`: the settle-in effect no longer replays on every redraw,
