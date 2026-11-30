@@ -105,13 +105,15 @@ export function cardOf(holes, courseTags = {}) {
 //   today: 'YYYY-MM-DD'. Gives { rows, report }.
 export function build(data, code, cards = [], today) {
   const places = [], holes = [];
+  // A course drawn on the map with no name is left out, unless a club's entry names that drawing.
+  const named = new Map(cards.filter(c => c.id && c.name && !c.at).map(c => [c.id, c.name]));
   for (const e of data.elements) {
     if (!e.tags) continue;
     const at = e.center ? { lat: e.center.lat, lng: e.center.lon } : e.lat != null ? { lat: e.lat, lng: e.lon }
       : e.bounds ? { lat: (e.bounds.minlat + e.bounds.maxlat) / 2, lng: (e.bounds.minlon + e.bounds.maxlon) / 2 } : null;
     if (!at) continue;
     if (e.tags.golf === 'hole') { holes.push({ at, tags: e.tags }); continue; }
-    const name = tidy(e.tags.name, 60);
+    const name = tidy(e.tags.name || (e.tags.leisure === 'golf_course' && named.get('osm' + e.type[0] + e.id)) || '', 60);
     if (name.length < 3 || NOT_A_COURSE.test(name)) continue;
     const b = e.bounds || { minlat: at.lat, maxlat: at.lat, minlon: at.lng, maxlon: at.lng };
     places.push({
@@ -185,22 +187,27 @@ export function build(data, code, cards = [], today) {
     // What an entry may say about the course itself, with or without a card: its name, website, town, other names.
     const about = from => {
       const name = tidy(entry.name || from.name, 60);
-      const aka = [...(from.aka ? from.aka.split(' | ') : []), ...(entry.aka || []), ...(name !== from.name && from.name ? [from.name] : [])].filter(a => a.toLowerCase() !== name.toLowerCase());
-      return { ...from, id: entry.id, name, status: 'ok', website: entry.website || from.website, place: entry.place || from.place, aka: [...new Set(aka)].slice(0, 4).join(' | ') || null };
+      // The old name stays as another name, unless the entry says the map simply had it wrong (`"was": false`).
+      const aka = [...(from.aka ? from.aka.split(' | ') : []), ...(entry.aka || []), ...(name !== from.name && from.name && entry.was !== false ? [from.name] : [])].filter(a => a.toLowerCase() !== name.toLowerCase());
+      // `"website": null` takes away an address the map has that is not the club's (it has lapsed, or is another club's).
+      return { ...from, id: entry.id, name, status: 'ok', website: entry.website === null ? null : entry.website || from.website, place: entry.place || from.place, aka: [...new Set(aka)].slice(0, 4).join(' | ') || null };
     };
+    // A course the map does not have at all goes in where the entry says it is.
+    const placed = typeof entry.lat === 'number' && typeof entry.lng === 'number' && entry.name
+      ? { name: entry.name, lat: entry.lat, lng: entry.lng, cc: code, place: null, website: null, aka: null, status: 'ok', src: 'seed', card: null, card_src: null, card_url: null, card_at: null } : null;
     if (!entry.par) {
-      if (!base || (venue && !entry.name)) { report.turnedAway.push(entry.id + ': no such course'); continue; }
-      rows.set(entry.id, about(base));
+      if (!(base || placed) || (venue && !entry.name)) { report.turnedAway.push(entry.id + ': no such course'); continue; }
+      rows.set(entry.id, about(base || placed));
       continue;
     }
     const { card, problems } = checkCard(entry);
     if (!card) { report.turnedAway.push((entry.name || entry.id) + ': ' + problems.join('; ')); continue; }
-    if (!base && !(typeof entry.lat === 'number' && typeof entry.lng === 'number' && entry.name)) { report.turnedAway.push(entry.id + ': not on the map, and no name and place given'); continue; }
+    if (!base && !placed) { report.turnedAway.push(entry.id + ': not on the map, and no name and place given'); continue; }
     if (venue && !entry.name) { report.turnedAway.push(entry.id + ': a course added at a venue needs its own name'); continue; }
     // Where the club does not publish its stroke indexes, the map's are kept, provided the two agree on every par.
     // `"si": null` in an entry says the map's are known to be out of date too.
     if (!card.si && entry.si === undefined && own && own.card && own.card.si && own.card.par.join() === card.par.join()) { card.si = own.card.si; report.indexFromMap++; }
-    rows.set(entry.id, { ...about(base || { name: entry.name, lat: entry.lat, lng: entry.lng, cc: code, place: null, website: null, aka: null, src: 'seed' }), card, card_src: 'club', card_url: entry.url, card_at: entry.read });
+    rows.set(entry.id, { ...about(base || placed), card, card_src: 'club', card_url: entry.url, card_at: entry.read });
     report.fromClubs++;
   }
 

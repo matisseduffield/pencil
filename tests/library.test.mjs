@@ -125,6 +125,24 @@ test('clubs\' own cards go over the top, and one that does not add up is turned 
   assert.deepEqual([report.fromClubs, report.indexFromMap], [2, 1]);
 });
 
+test('a club\'s entry can name a drawing the map leaves nameless, or place a course the map lacks', () => {
+  const map = { elements: [...MAP.elements, { type: 'way', id: 7, bounds: box(-35.46, 138.31), tags: { leisure: 'golf_course' } }, ...holes(-35.46, 138.31)] };
+  assert.equal(build(map, 'AU', [], '2026-11-30').rows.some(r => r.id === 'osmw7'), false);
+  const { rows, report } = build(map, 'AU', [
+    { id: 'osmw7', name: 'Seaside Links', website: 'https://seaside.example/' },
+    { id: 'au-inland', name: 'Inland Golf Club', lat: -34.2, lng: 140.5, place: 'Inland' },
+    { id: 'au-nowhere', name: 'Nowhere Golf Club' },
+    { id: 'osmw1', name: 'Riverbank Golf Club', was: false, website: null },
+  ], '2026-11-30');
+  const by = Object.fromEntries(rows.map(r => [r.id, r]));
+  assert.deepEqual([by.osmw7.name, by.osmw7.website, by.osmw7.card.par, by.osmw7.card_src, by.osmw7.src], ['Seaside Links', 'https://seaside.example/', PAR, 'osm', 'osm']);
+  assert.deepEqual([by['au-inland'].name, by['au-inland'].lat, by['au-inland'].place, by['au-inland'].card, by['au-inland'].src], ['Inland Golf Club', -34.2, 'Inland', null, 'seed']);
+  assert.equal(by['au-nowhere'], undefined);
+  assert.deepEqual([by.osmw1.name, by.osmw1.aka, by.osmw1.website], ['Riverbank Golf Club', 'The River', null]);      // the map had the name wrong, and the website is not the club's
+  assert.deepEqual(report.turnedAway, ['au-nowhere: no such course']);
+  assert.match(toSql({ rows, after: [] }, '2026-11-30').join('\n'), /'au-inland', 'Inland Golf Club'/);
+});
+
 // Loading into a database: the old library first, then what the new files say.
 function load(DB, built, today) {
   DB.raw.exec(toSql(built, today).join('\n'));

@@ -314,9 +314,15 @@ or website right, add a course at a venue (`at`), or hide a venue's own row (`hi
 
 **Rules for a club's card.** Only the club's own website (its pages, or a card it hosts). Only numbers that
 can be checked against something else the club prints: pars against the printed par, a tee's lengths against
-its printed total. A stroke index only if it is one each and current; a rating only from a dated card or
-chart, and never when two of the club's pages disagree. What cannot be checked is left out and said so in the
-entry's `note`, not guessed. A tee that plays to a different par is a different card ("Echunga Golf Club (Orange)").
+its printed total (where only the lengths are printed in total, lengths that add up vouch for the pars on
+the same pages). A stroke index only if it is one each and current. A rating only as a scratch rating with
+its slope, on the club's current card, course page or a dated chart, and never when two of the club's pages
+disagree; an old whole-number rating with no slope is left out. What cannot be checked is left out and said
+so in the entry's `note`, not guessed. A tee that plays to a different par is a different card ("Echunga Golf
+Club (Orange)"). A club's entry may also name a course the map draws without a name (its map id), place a
+course the map does not have at all (`lat`, `lng`, an id starting `au-`), say the map had a name wrong
+(`"was": false`, so the old one is not kept as another name), or take away a website that is not the club's
+(`"website": null`).
 
 **What the first twenty clubs showed** (South Australia, 30 November 2026). Six published a card with
 lengths that added up to its printed totals, six more gave pars (and sometimes an index or ratings) that
@@ -326,6 +332,14 @@ caught; stroke indexes on the map were out of date at two of three. So the map's
 complete, its indexes less so, and lengths and ratings only come from clubs. Clubs' websites disagree with
 themselves often (hole pages against the card, last year's ratings against this year's), which is why the
 totals check matters. Reading one club's site took an AI reader about 40,000 tokens and 10 to 30 pages.
+
+**The next fifty** (the rest of South Australia, 30 November 2026) gave 14 more cards: 10 with lengths that
+add up to the club's totals, and pars (with ratings for Kapunda) for the other four. A third of country clubs have no website of their own
+or one that has lapsed, and the map's address for some was by then another club's or a gambling site, so
+those were taken away. Two courses on the map's own evidence: Robe's holes and the club's pages agree on
+par 70, where the map's total said 72, and the Patawalonga at West Beach, missing because the map draws its
+holes but no outline, went in where its holes are. The map also had seven courses with no name that clubs'
+sites and street addresses could put a name to.
 
 ### It is open data
 
