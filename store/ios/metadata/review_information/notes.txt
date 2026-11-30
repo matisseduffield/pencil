@@ -1,0 +1,7 @@
+Pencil is a golf scorecard. No account is needed. To try it: tap Get started, type any name and tap Next. Tap "I don't have one yet". If Pencil asks about courses near you, tap Not now. Tap Start scoring.
+
+The course library covers Australia and New Zealand, so the list of nearby courses will be empty elsewhere. Search by name instead: tap the round + button, type Royal Adelaide in Search courses, tap Royal Adelaide Golf Course, then Start round. Tap a score for each player on each hole.
+
+Location is optional and only orders the course list by distance. The camera is used only on the scan screen (Courses, Add), to photograph a paper scorecard so its numbers can be read; the photo is sent to our server and read by Anthropic's AI, as the screen says. "Type it in" adds a course without the camera.
+
+The handicap is a guide worked out on the phone. The app says it is unofficial.
