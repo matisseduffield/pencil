@@ -32,7 +32,9 @@ jobs:
         run: |
           test -n "$ASC_KEY_P8" || { echo "The secrets are not set."; exit 1; }
           mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8"
+          # (A key saved from Windows can carry CR line endings.)
+          printf '%s
+' "$ASC_KEY_P8" | tr -d '' > "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8"
       # Signed to run nowhere: a development profile would need a registered
       # iPhone, and the team has none. The real signature goes on at export.
       - name: Archive
