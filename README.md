@@ -140,7 +140,8 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
   workflow" (its private half lives only in the `RELEASES_DEPLOY_KEY` secret; it was replaced on 30 November 2026
   because the first was saved with Windows line endings, which ssh cannot read. Set a key secret from bytes, never
   from text, on this computer).
-- **Released: 1.0.2 on 30 November 2026** (tag `v1.0.2`: the handicap is labelled "Unofficial handicap"; no screen says
+- **Released: 1.0.3 on 30 November 2026** (tag `v1.0.3`: blank card on the empty Home, empty boxes for courses
+  with no card, position retry). Before it, 1.0.2 (tag `v1.0.2`: the handicap is labelled "Unofficial handicap"; no screen says
   "Handicap index", the official system's own name). 1.0.1 went out earlier the same day (tag `v1.0.1`).
   `pencil-releases` holds the latest `Pencil-vX.Y.Z.apk`, `Pencil.apk`
   and `latest.json`; the published file was downloaded and checked (checksum, release certificate, version code
