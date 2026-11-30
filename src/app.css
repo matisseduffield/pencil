@@ -50,6 +50,10 @@ img { -webkit-user-drag: none; }
 /* A new screen settles in; a redraw of the same screen does not move. */
 @keyframes screen-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes tab-in { from { opacity: 0; } }
+/* The arrow that points at the + before the first round. */
+@keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(7px); } }
+.nudge { animation: nudge 1.5s cubic-bezier(.45, 0, .55, 1) infinite; }
+@media (prefers-reduced-motion: reduce) { .nudge { animation: none; } }
 #app.in > .screen { animation: screen-in .16s cubic-bezier(.2, .7, .3, 1) both; }
 #app.in.tab > .screen { animation: tab-in .12s ease-out both; }
 @media (prefers-reduced-motion: reduce) { #app.in > .screen { animation: none; } }

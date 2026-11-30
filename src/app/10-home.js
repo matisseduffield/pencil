@@ -92,6 +92,9 @@
       if (!done.length) {
         if (!ctx.ui.asked) { ctx.ui.asked = true; P.lib.locate(true); P.lib.fetch(''); }
         v.hello = 'Hi ' + st.me.name;
+        // The card itself, with nothing on it yet.
+        v.blank = [[1, 2, 3, 4, 5, 6, 7, 8, 9], [10, 11, 12, 13, 14, 15, 16, 17, 18]];
+        v.who = st.me.name.length > 5 ? st.me.name.slice(0, 4) + '…' : st.me.name;
         return Object.assign(v, firstCourses(st, ctx));
       }
 

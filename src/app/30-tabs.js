@@ -30,7 +30,7 @@
       }
       return {
         title: 'Rounds',
-        empty: !done.length, emptyLabel: 'Start your first round',
+        empty: !done.length,
         years: years.map(function (y) {
           var on = y === year;
           return { label: y, on: on ? 'true' : 'false', fg: on ? '#EAEAEA' : '#8D8F96', line: on ? '#EAEAEA' : 'transparent', pick: function () { ctx.set({ year: y }); window.scrollTo(0, 0); } };

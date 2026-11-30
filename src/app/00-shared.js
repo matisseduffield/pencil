@@ -39,8 +39,10 @@
     // Bars for a course's pars: taller and lighter for longer holes.
     shape: function (par, heights, dim) {
       var h = heights || { 3: 6, 4: 10, 5: 14, 6: 14 };
+      // No card yet: eighteen empty boxes of one height, a card waiting to be pencilled in.
+      if (!par.length) return Array.from({ length: 18 }, function () { return { h: h[4], c: 'transparent', o: '#48484C' }; });
       return par.map(function (p, i) {
-        return { h: h[p] || h[4], c: dim && dim(i) ? '#2A2A2D' : (GREEN[p] || GREEN[4]) };
+        return { h: h[p] || h[4], c: dim && dim(i) ? '#2A2A2D' : (GREEN[p] || GREEN[4]), o: 'transparent' };
       });
     },
     // One colour per hole in play for a player; holes without a score are grey.
@@ -106,7 +108,7 @@
       try { msg = JSON.parse(e.data); } catch (x) { return; }
       if (msg.type !== 'info') return;
       P.app.info = msg;                                // { version, location, camera }: the last two say what the phone already allows
-      if (quietLocate && msg.location) { quietLocate = false; P.lib.locate(true); }
+      if (msg.location && (quietLocate || !P.lib.here())) { quietLocate = false; P.lib.locate(true); }
       P.render();
     };
     P.app.send({ type: 'hello' });
@@ -128,6 +130,7 @@
   var API = (location.protocol === 'http:' && location.port && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) ? '' : 'https://icant.golf';
   var lib = { list: [], at: 0, busy: false, failed: false, q: '', next: null, stale: false };
   var here = null;                                   // { lat, lng } once the phone has said where it is
+  var locating = false;                              // a question to the phone is out
 
   // Only the course itself is saved: its name, pars, indexes, tees and where it is.
   function keep(courses) {
@@ -184,17 +187,26 @@
     // Ask the phone where it is. `quiet` only uses a permission already given.
     locate: function (quiet) {
       if (!navigator.geolocation) return;
-      var ask = function () {
+      // A phone that has only just been allowed to say where it is often has no position ready: the first
+      // answer can be "not available" or come too late. So a failed try is followed by two slower ones.
+      var ask = function (tries) {
+        if (locating && !tries) return;
+        locating = true;
         navigator.geolocation.getCurrentPosition(function (pos) {
+          locating = false;
           here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           lib.stale = true; P.lib.fetch(lib.next != null ? lib.next : lib.q);
-        }, function () {}, { maximumAge: 600000, timeout: 10000 });
+        }, function (err) {
+          tries = tries || 0;
+          if (err && err.code !== 1 && tries < 2) return setTimeout(function () { ask(tries + 1); }, 1500 + tries * 2500);
+          locating = false;
+        }, { maximumAge: 600000, timeout: 10000 + (tries || 0) * 10000 });
       };
-      if (!quiet) return ask();
+      if (!quiet) return ask(0);
       // In the phone app, the app says whether location has already been allowed.
-      if (P.app.on) { if (!P.app.info) quietLocate = true; else if (P.app.info.location) ask(); return; }
+      if (P.app.on) { if (!P.app.info) quietLocate = true; else if (P.app.info.location) ask(0); return; }
       if (navigator.permissions && navigator.permissions.query) {
-        navigator.permissions.query({ name: 'geolocation' }).then(function (p) { if (p.state === 'granted') ask(); }).catch(function () {});
+        navigator.permissions.query({ name: 'geolocation' }).then(function (p) { if (p.state === 'granted') ask(0); }).catch(function () {});
       }
     },
     // Erase: drop what is only held in memory too.

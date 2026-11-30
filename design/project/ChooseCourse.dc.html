@@ -18,6 +18,9 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 img { -webkit-user-drag: none; }
 @keyframes screen-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes tab-in { from { opacity: 0; } }
+@keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(7px); } }
+.nudge { animation: nudge 1.5s cubic-bezier(.45, 0, .55, 1) infinite; }
+@media (prefers-reduced-motion: reduce) { .nudge { animation: none; } }
 #app.in > 
 #app.in.tab > .screen { animation: tab-in .12s ease-out both; }
 @media (prefers-reduced-motion: reduce) { #app.in > .screen { animation: none; } }
@@ -74,6 +77,10 @@ input { font: inherit; border-radius: 0; }
 .v-EnterPars .num::placeholder{color:#4A4A4D}
 .v-EnterPars .num{outline:none}
 .v-EnterPars .num:focus{border-bottom-color:#FF8C4A !important}
+/* The hint to start a round must be in view without scrolling, so on shorter phones the third course
+   gives way first, then the blank card. */
+@media (max-height: 900px) { .v-HomeEmpty .nearrow:nth-of-type(n+3) { display: none !important; } }
+@media (max-height: 760px) { .v-HomeEmpty .blankcard { display: none !important; } }
 .v-Main .cl .mk{font-size:15px;padding-bottom:.115em}
 /* The score keys and the hole buttons are always in reach: on a short phone the card scrolls behind them. */
 .v-Main .dock{position:sticky;bottom:0;z-index:1;flex:none;background:#171719;margin:0 -20px calc(-20px - var(--sab));padding:0 20px var(--sab)}
@@ -132,41 +139,41 @@ input { font: inherit; border-radius: 0; }
           </span>
           <span aria-hidden="true" style="display: flex; align-items: flex-end; gap: 3px; height: 14px">
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F"></span>
+              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F"></span>
+              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F"></span>
+              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F"></span>
+              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F; box-shadow: inset 0 0 0 1px transparent"></span>
             
           </span>
         </a>
@@ -186,41 +193,41 @@ input { font: inherit; border-radius: 0; }
           </span>
           <span aria-hidden="true" style="display: flex; align-items: flex-end; gap: 3px; height: 14px">
             
-              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F"></span>
+              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F"></span>
+              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F"></span>
+              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F"></span>
+              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
           </span>
         </a>
@@ -240,41 +247,41 @@ input { font: inherit; border-radius: 0; }
           </span>
           <span aria-hidden="true" style="display: flex; align-items: flex-end; gap: 3px; height: 14px">
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F"></span>
+              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F"></span>
+              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F"></span>
+              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F"></span>
+              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F; box-shadow: inset 0 0 0 1px transparent"></span>
             
           </span>
         </a>
@@ -294,6 +301,42 @@ input { font: inherit; border-radius: 0; }
           </span>
           <span aria-hidden="true" style="display: flex; align-items: flex-end; gap: 3px; height: 14px">
             
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: transparent; box-shadow: inset 0 0 0 1px #48484C"></span>
+            
           </span>
         </a>
       </li>
@@ -312,41 +355,41 @@ input { font: inherit; border-radius: 0; }
           </span>
           <span aria-hidden="true" style="display: flex; align-items: flex-end; gap: 3px; height: 14px">
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F"></span>
+              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F"></span>
+              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F"></span>
+              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F; box-shadow: inset 0 0 0 1px transparent"></span>
             
           </span>
         </a>
@@ -366,23 +409,23 @@ input { font: inherit; border-radius: 0; }
           </span>
           <span aria-hidden="true" style="display: flex; align-items: flex-end; gap: 3px; height: 14px">
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F"></span>
+              <span style="flex: 1; max-width: 16px; height: 14px; border-radius: 2px; background: #6FD08F; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45"></span>
+              <span style="flex: 1; max-width: 16px; height: 6px; border-radius: 2px; background: #2F6B45; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
-              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61"></span>
+              <span style="flex: 1; max-width: 16px; height: 10px; border-radius: 2px; background: #3E9A61; box-shadow: inset 0 0 0 1px transparent"></span>
             
           </span>
         </a>
