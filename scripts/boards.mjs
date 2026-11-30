@@ -101,7 +101,7 @@ const asset = file => { if (!assets[file]) throw new Error(`${file} is not store
 
 // The site's stylesheet for one width. A board cannot rely on the window's width, so the phone rules are
 // written in for a phone board and left out of a computer one.
-function siteCss(width) {
+function siteCss(width, height) {
   let css = fs.readFileSync(path.join(root, 'site/styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   css = css.replace(/url\("(\/fonts\/[^"]+)"\)/g, (m, file) => `url("${asset(file)}")`);
   css = css.replace(/:root\s*\{[^}]*\}/, '').replace(/html\s*\{[^}]*\}/, '').replace(/\bbody\s*\{/, '.site {');
@@ -117,6 +117,9 @@ function siteCss(width) {
     out += css.slice(i, at) + (width <= Number(max[1]) ? css.slice(open + 1, end - 1) : '');
     i = end;
   }
+  // A board is not a window: "as tall as the window" becomes the board's height, and what the site pins to the
+  // window's corner is pinned to the board's instead.
+  out = out.replace(/100d?vh/g, height + 'px').replace(/position:\s*fixed/g, 'position: absolute');
   return 'body{margin:0;background:#171719}\n' + out.replace(/\n\s*\n/g, '\n').trim();
 }
 
@@ -125,8 +128,8 @@ const HOME = 'SiteHome', PHONE = 'Phone';
 const SITE = [
   ['SiteHome', 'index.html', 'Website: home', 1280, 5593],
   ['SiteHomePhone', 'index.html', 'Website: home, on a phone', 390, 6946],
-  ['SitePrivacy', 'privacy/index.html', 'Website: privacy (the top of a long page)', 1280, 2400, 'cut'],
-  ['SitePrivacyPhone', 'privacy/index.html', 'Website: privacy, on a phone (the top)', 390, 2400, 'cut'],
+  ['SitePrivacy', 'privacy/index.html', 'Website: privacy (the top of a long page)', 1280, 5900, 'cut'],
+  ['SitePrivacyPhone', 'privacy/index.html', 'Website: privacy, on a phone (the top)', 390, 8000, 'cut'],
   ['SiteTerms', 'terms/index.html', 'Website: terms (the top of a long page)', 1280, 2400, 'cut'],
   ['SiteTermsPhone', 'terms/index.html', 'Website: terms, on a phone (the top)', 390, 2400, 'cut'],
   ['SiteNotFound', '404.html', 'Website: page not found', 1280, 720],
@@ -138,7 +141,8 @@ function siteBoard(name, file, title, w, h, cut) {
   const phone = w < 600 ? PHONE : '';
   const to = { '/': HOME, '/privacy/': 'SitePrivacy', '/terms/': 'SiteTerms' };
   const page = fs.readFileSync(path.join(root, 'site', file), 'utf8');
-  const body = /<body>([\s\S]*)<\/body>/.exec(page)[1].trim()
+  const [, bodyClass, inner] = /<body(?: class="([^"]*)")?>([\s\S]*)<\/body>/.exec(page);
+  const body = inner.trim()
     .replace(/src="(\/[^"]+)"/g, (m, src) => `src="${asset(src)}"`)
     .replace(/href="(\/[^"#]*)"/g, (m, href) => to[href] ? `href="${to[href]}${phone}.dc.html"` : `href="https://icant.golf${href}"`)
     .replace(/ loading="lazy"/g, '');
@@ -155,10 +159,10 @@ function siteBoard(name, file, title, w, h, cut) {
 <x-dc>
 <helmet>
 <style>
-${siteCss(w)}
+${siteCss(w, h)}
 </style>
 </helmet>
-<div class="site" style="${size}box-sizing: border-box; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
+<div class="site${bodyClass ? ' ' + bodyClass : ''}" style="${size}position: relative; box-sizing: border-box; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
 ${body}
 </div>
 </x-dc>
@@ -183,7 +187,7 @@ for (const [name, file, title, w, h, cut] of SITE) {
 canvas.notes.site = { x: SITE_X, y: -300, text: 'The website: icant.golf', kind: 'title1', maxW: siteX - 80 - SITE_X };
 canvas.notes.sitehow = {
   x: siteX - 80 - 1280 - 80 - 390, y: 1040, w: 420, fill: 'gray', size: 'm',
-  text: 'These boards are the real website\n\nEach page of icant.golf is here twice: as a computer shows it, and as a phone does. They are redrawn from the site’s own files whenever it changes.\n\nPrivacy and Terms are far longer than their boards: on a computer about 33,000 and 12,000 pixels tall. The boards show the top of each, which is where the layout is; press Play on one to scroll the rest.\n\nThe links at the foot of a page jump to that page’s board.',
+  text: 'These boards are the real website\n\nEach page of icant.golf is here twice: as a computer shows it, and as a phone does. They are redrawn from the site’s own files whenever it changes.\n\nPrivacy and Terms are far longer than their boards: on a computer about 39,000 and 15,000 pixels tall. The boards show the top of each, which is where the layout is; press Play on one to scroll the rest.\n\nThe links at the foot of a page jump to that page’s board.',
 };
 
 canvas.boards['Brand.dc.html'] = keep['Brand.dc.html'];

@@ -319,7 +319,7 @@
       "x": 8430,
       "y": 0,
       "w": 1280,
-      "h": 2400,
+      "h": 5900,
       "title": "Website: privacy (the top of a long page)",
       "is_interactive": true
     },
@@ -327,7 +327,7 @@
       "x": 9790,
       "y": 0,
       "w": 390,
-      "h": 2400,
+      "h": 8000,
       "title": "Website: privacy, on a phone (the top)",
       "is_interactive": true
     },
@@ -484,7 +484,7 @@
       "w": 420,
       "fill": "gray",
       "size": "m",
-      "text": "These boards are the real website\n\nEach page of icant.golf is here twice: as a computer shows it, and as a phone does. They are redrawn from the site’s own files whenever it changes.\n\nPrivacy and Terms are far longer than their boards: on a computer about 33,000 and 12,000 pixels tall. The boards show the top of each, which is where the layout is; press Play on one to scroll the rest.\n\nThe links at the foot of a page jump to that page’s board."
+      "text": "These boards are the real website\n\nEach page of icant.golf is here twice: as a computer shows it, and as a phone does. They are redrawn from the site’s own files whenever it changes.\n\nPrivacy and Terms are far longer than their boards: on a computer about 39,000 and 15,000 pixels tall. The boards show the top of each, which is where the layout is; press Play on one to scroll the rest.\n\nThe links at the foot of a page jump to that page’s board."
     }
   },
   "designSystems": []

@@ -195,7 +195,9 @@ Bundle id `com.matisseduffield.pencil`, iPhone only, iOS 17 or later, dark only.
 ## The website
 
 `site/` is plain HTML and CSS (no scripts; the headers forbid them). `site/index.html` is written by hand;
-`node scripts/site.mjs` writes the privacy and terms pages from `play-store/pencil/`. Its pictures are real
+`node scripts/site.mjs` writes the privacy and terms pages from `play-store/pencil/`. It only lays the words out
+(numbered sections, a contents list that stays in view on a computer and folds away on a phone, and a small table for
+each "**Name**" followed by "Label: text" lines); it never changes them. It also writes the not-found page. Its pictures are real
 screens of the app: `node scripts/shots.mjs <folder> <names>` takes them (the preview must be running), and
 they are saved to `site/img/` as WebP, 780 pixels wide. `node scripts/serve-site.mjs 5199` (launch entry
 `pencil-site`) shows the site on this computer. The Worker serves `site/` when it is deployed.

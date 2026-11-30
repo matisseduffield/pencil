@@ -95,29 +95,98 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
   .facts li { padding: 16px 0; border-top: 1px solid #2A2A2D; }
   .facts li + li { border-left: 0; }
   footer { margin-top: 48px; }
-.doc { max-width: 720px; padding-top: 28px; }
-.doc .home { display: inline-flex; align-items: center; gap: 12px; height: 44px; font-family: "Source Serif 4", Georgia, serif; font-size: 22px; text-decoration: none; }
-.doc .home img { width: 32px; height: 32px; }
-.doc h1 { margin: 34px 0 0; font-size: 36px; font-weight: 500; line-height: 1.15; }
-.doc .date { margin: 8px 0 0; color: #A0A0A3; }
-.doc h2 { margin: 44px 0 0; padding-bottom: 8px; border-bottom: 1px solid #3A3A3D; font-size: 21px; font-weight: 500; line-height: 1.3; scroll-margin-top: 16px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 22px; }
+.top .home { display: inline-flex; align-items: center; gap: 12px; height: 44px; font-family: "Source Serif 4", Georgia, serif; font-size: 22px; text-decoration: none; }
+.top .home img { width: 32px; height: 32px; }
+.top nav { display: flex; gap: 6px; }
+.top nav a { height: 44px; padding: 0 10px; display: flex; align-items: center; font-size: 16px; color: #A0A0A3; text-decoration: none; }
+.top nav a:hover { color: #EAEAEA; }
+.top nav a[aria-current] { color: #EAEAEA; box-shadow: inset 0 -2px 0 #EAEAEA; }
+.doc h1 { margin: 64px 0 0; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 64px; line-height: 1; letter-spacing: -0.015em; }
+.doc .date { margin: 16px 0 0; font-size: 15px; color: #8D8F96; }
+.doc .cols { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: start; gap: 72px; margin-top: 56px; padding-top: 28px; border-top: 1px solid #BDBDC0; }
+.doc .toc, .doc .jump { display: none; }
+.doc .side { position: sticky; top: 20px; max-height: calc(8000px - 40px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3A3A3D transparent; }
+.doc .side ol, .doc .toc ol { margin: 0; padding: 0; list-style: none; counter-reset: line; font-size: 14.5px; line-height: 1.3; }
+.doc .side li, .doc .toc li { counter-increment: line; display: grid; grid-template-columns: 30px minmax(0, 1fr); margin: 0; }
+.doc .side li::before, .doc .toc li::before { content: counter(line); padding-top: 4px; font-family: "Source Serif 4", Georgia, serif; font-variant-numeric: lining-nums tabular-nums; color: #6E6E72; }
+.doc .side a, .doc .toc a { padding: 4px 0; color: #A0A0A3; text-decoration: none; }
+.doc .side a:hover, .doc .toc a:hover { color: #EAEAEA; }
+.doc .text { max-width: 688px; font-size: 17px; line-height: 1.6; }
+.doc .text > :first-child { margin-top: 0; }
 .doc p { margin: 14px 0 0; color: #D4D4D6; }
-.doc ul { margin: 12px 0 0; padding-left: 22px; color: #D4D4D6; }
-.doc li { margin-top: 6px; }
+.doc .lead { font-size: 21px; line-height: 1.5; color: #EAEAEA; }
+.doc .lead + .lead { margin-top: 16px; font-size: 18px; color: #D4D4D6; }
+.doc ul { margin: 12px 0 0; padding-left: 20px; color: #D4D4D6; }
+.doc li { margin-top: 7px; }
+.doc li::marker { color: #6E6E72; }
 .doc strong { color: #EAEAEA; font-weight: 600; }
-.doc .contents { margin: 28px 0 0; padding: 0; list-style: none; columns: 2; column-gap: 32px; font-size: 15px; }
-.doc .contents li { margin: 0 0 6px; break-inside: avoid; }
-.doc .contents a { color: #A0A0A3; text-decoration: none; }
-.doc .contents a:hover { color: #EAEAEA; text-decoration: underline; }
- .doc .contents { columns: 1; } .doc h1 { font-size: 30px; }
+.doc .text a { color: #EAEAEA; }
+.doc section { counter-increment: part; margin-top: 76px; scroll-margin-top: 24px; }
+.doc .text { counter-reset: part; }
+.doc h2 { margin: 0; padding-top: 14px; border-top: 1px solid #3A3A3D; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 32px; line-height: 1.15; letter-spacing: -0.01em; }
+.doc h2::before { content: counter(part); display: block; margin-bottom: 10px; font-size: 17px; line-height: 1; letter-spacing: 0; font-variant-numeric: lining-nums; color: #8D8F96; }
+.doc h2 + p, .doc h2 + ul, .doc h2 + .item { margin-top: 20px; }
+.doc section:target h2 { border-top-color: #FF8C4A; }
+.doc section:target h2::before { color: #FF8C4A; }
+.doc #the-short-version ul { padding: 0; list-style: none; border-bottom: 1px solid #2A2A2D; }
+.doc #the-short-version li { margin: 0; padding: 13px 0; border-top: 1px solid #2A2A2D; color: #EAEAEA; }
+.doc .item { margin-top: 36px; }
+.doc h3 { margin: 0; padding-bottom: 10px; border-bottom: 1px solid #BDBDC0; font-size: 19px; font-weight: 600; line-height: 1.3; }
+.doc dl { margin: 0; }
+.doc .row { display: grid; grid-template-columns: 172px minmax(0, 1fr); gap: 20px; padding: 10px 0; border-bottom: 1px solid #2A2A2D; }
+.doc dt { padding-top: 1px; font-size: 15px; color: #8D8F96; }
+.doc dd { margin: 0; font-size: 16px; line-height: 1.55; color: #D4D4D6; }
+  .doc h1 { margin-top: 40px; font-size: 42px; line-height: 1.05; }
+  .doc .cols { display: block; margin-top: 20px; padding-top: 0; border-top: 0; }
+  .doc .side { display: none; }
+  .doc .toc { display: block; margin-top: 28px; border-top: 1px solid #BDBDC0; border-bottom: 1px solid #3A3A3D; scroll-margin-top: 12px; }
+  .doc .toc summary { height: 52px; display: flex; align-items: center; justify-content: space-between; font-size: 17px; cursor: pointer; list-style: none; }
+  .doc .toc summary::-webkit-details-marker { display: none; }
+  .doc .toc summary::after { content: ""; width: 9px; height: 9px; margin-right: 4px; border-right: 1.75px solid #A0A0A3; border-bottom: 1.75px solid #A0A0A3; transform: translateY(-3px) rotate(45deg); }
+  .doc .toc[open] summary::after { transform: translateY(2px) rotate(225deg); }
+  .doc .toc ol { padding-bottom: 12px; font-size: 16px; }
+  .doc .toc a { padding: 9px 0; }
+  .doc .toc li::before { padding-top: 9px; }
+  .doc .jump { display: flex; position: absolute; right: 16px; bottom: 16px; z-index: 2; height: 44px; padding: 0 18px; align-items: center; border-radius: 22px; background: #2A2A2D; box-shadow: 0 0 0 1px #3A3A3D, 0 10px 24px rgba(0, 0, 0, .45); font-size: 15px; color: #EAEAEA; text-decoration: none; }
+  .doc .text { margin-top: 32px; max-width: none; }
+  .doc .lead { font-size: 19px; }
+  .doc .lead + .lead { font-size: 17px; }
+  .doc section { margin-top: 56px; }
+  .doc h2 { font-size: 27px; }
+  .doc .row { grid-template-columns: 1fr; gap: 2px; padding: 11px 0; }
+  .doc dt { font-size: 14px; }
+  .doc footer { padding-bottom: 84px; }
+.full { min-height: 8000px; min-height: 8000px; display: flex; flex-direction: column; }
+.full > .wrap { width: 100%; box-sizing: border-box; }
+.lost { flex: 1; width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding-top: 56px; padding-bottom: 56px; }
+.lost .hole { display: flex; align-items: center; gap: 36px; }
+.lost .num { margin: 0; font-family: "Source Serif 4", Georgia, serif; font-size: 190px; line-height: .78; letter-spacing: -0.03em; font-variant-numeric: lining-nums; color: #EAEAEA; }
+.lost .lines { display: flex; flex-direction: column; align-items: flex-start; }
+.lost h1 { margin: 0; font-size: 32px; font-weight: 500; line-height: 1.2; }
+.lost p { margin: 4px 0 0; font-size: 22px; color: #A0A0A3; }
+.lost .next { margin-top: 6px; height: 44px; display: inline-flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 500; color: #FF8C4A; text-decoration: none; }
+.lost .next::after { content: ""; width: 10px; height: 10px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: rotate(45deg); }
+.lost .next:hover { color: #FF9D63; }
+.full footer { margin-top: 0; }
+  .lost .hole { flex-direction: column; align-items: center; gap: 30px; text-align: center; }
+  .lost .num { font-size: 136px; }
+  .lost .lines { align-items: center; }
+  .lost h1 { font-size: 28px; }
+  .lost p, .lost .next { font-size: 19px; }
 </style>
 </helmet>
-<div class="site" style="width: 390px; height: 2400px; overflow-y: auto; scrollbar-width: none; box-sizing: border-box; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
-<main class="wrap doc">
-<a class="home" href="SiteHomePhone.dc.html"><img src="/_blob/c36b57a00b6cf7f6c719ddb7a9dda61b" alt="" width="32" height="32">Pencil</a>
+<div class="site" style="width: 390px; height: 8000px; overflow-y: auto; scrollbar-width: none; position: relative; box-sizing: border-box; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
+<header class="wrap top">
+  <a class="home" href="SiteHomePhone.dc.html"><img src="/_blob/c36b57a00b6cf7f6c719ddb7a9dda61b" alt="" width="32" height="32">Pencil</a>
+  <nav aria-label="Policies"><a href="SitePrivacyPhone.dc.html" aria-current="page">Privacy</a><a href="SiteTermsPhone.dc.html">Terms</a></nav>
+</header>
+<main class="wrap doc" id="top">
 <h1>Pencil privacy policy</h1>
 <p class="date">Effective 29 November 2026. Last updated 30 November 2026.</p>
-<ul class="contents">
+<details class="toc" id="contents">
+<summary>Contents</summary>
+<ol>
 <li><a href="#the-short-version">The short version</a></li>
 <li><a href="#who-we-are">Who we are</a></li>
 <li><a href="#which-versions-this-covers">Which versions this covers</a></li>
@@ -143,9 +212,42 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 <li><a href="#data-breaches">Data breaches</a></li>
 <li><a href="#changes-to-this-policy">Changes to this policy</a></li>
 <li><a href="#contact">Contact</a></li>
-</ul>
-<p>Pencil is a golf scoring app for iPhone and Android, made by Telo One. This policy explains what Pencil keeps, what leaves your phone, where it goes, who can see it, how long it's kept and how to get it deleted. It's written in plain English. If anything is unclear, email support@teloone.au.</p>
-<h2 id="the-short-version">The short version</h2>
+</ol>
+</details>
+<div class="cols">
+<nav class="side" aria-label="Contents">
+<ol>
+<li><a href="#the-short-version">The short version</a></li>
+<li><a href="#who-we-are">Who we are</a></li>
+<li><a href="#which-versions-this-covers">Which versions this covers</a></li>
+<li><a href="#how-pencil-works">How Pencil works</a></li>
+<li><a href="#what-we-collect-and-why">What we collect and why</a></li>
+<li><a href="#when-pencil-contacts-our-server">When Pencil contacts our server</a></li>
+<li><a href="#location">Location</a></li>
+<li><a href="#the-course-library">The course library</a></li>
+<li><a href="#scanning-a-scorecard">Scanning a scorecard</a></li>
+<li><a href="#sharing-and-exporting">Sharing and exporting</a></li>
+<li><a href="#what-we-don-t-collect-or-do">What we don't collect or do</a></li>
+<li><a href="#the-website">The website</a></li>
+<li><a href="#who-else-handles-your-data">Who else handles your data</a></li>
+<li><a href="#data-stored-or-handled-outside-australia">Data stored or handled outside Australia</a></li>
+<li><a href="#what-pencil-uses-on-your-phone">What Pencil uses on your phone</a></li>
+<li><a href="#backups">Backups</a></li>
+<li><a href="#security">Security</a></li>
+<li><a href="#how-long-we-keep-it">How long we keep it</a></li>
+<li><a href="#how-to-delete-your-data">How to delete your data</a></li>
+<li><a href="#your-rights">Your rights</a></li>
+<li><a href="#if-you-re-in-the-european-union-or-united-kingdom">If you're in the European Union or United Kingdom</a></li>
+<li><a href="#children">Children</a></li>
+<li><a href="#data-breaches">Data breaches</a></li>
+<li><a href="#changes-to-this-policy">Changes to this policy</a></li>
+<li><a href="#contact">Contact</a></li>
+</ol>
+</nav>
+<div class="text">
+<p class="lead">Pencil is a golf scoring app for iPhone and Android, made by Telo One. This policy explains what Pencil keeps, what leaves your phone, where it goes, who can see it, how long it's kept and how to get it deleted. It's written in plain English. If anything is unclear, email support@teloone.au.</p>
+<section id="the-short-version">
+<h2>The short version</h2>
 <ul>
 <li>Pencil has no accounts, ads, analytics or tracking. It never asks for an email address, a phone number or a password.</li>
 <li>Your rounds, your scores, the names of the people you play with and any handicaps you type for them, your own name, your starting handicap and your settings are kept on your phone only. They are never sent to us. Our server has no accounts and nowhere to put a round or a score.</li>
@@ -165,12 +267,16 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 <li>We don't sell anyone's data, use it for advertising or use it to profile anyone.</li>
 <li>To delete everything Pencil keeps on your phone, open Settings and tap Erase, then tap again to confirm. For everything else, see <a href="#how-to-delete-your-data">How to delete your data</a>.</li>
 </ul>
-<h2 id="who-we-are">Who we are</h2>
+</section>
+<section id="who-we-are">
+<h2>Who we are</h2>
 <p>Pencil is made by Telo One, ABN 74 169 269 966, 52/92 Walkerville Terrace, Walkerville SA 5081, Australia. In this policy, &quot;we&quot;, &quot;us&quot; and &quot;our&quot; mean Telo One.</p>
 <p>For anything about Pencil or this policy, email support@teloone.au.</p>
 <p>Telo One also runs TELO Support at telo.au. That's a separate service with its own policies, and this policy doesn't cover it.</p>
 <p>We follow the Australian Privacy Principles in the Privacy Act 1988.</p>
-<h2 id="which-versions-this-covers">Which versions this covers</h2>
+</section>
+<section id="which-versions-this-covers">
+<h2>Which versions this covers</h2>
 <p>Pencil is an iPhone app and an Android app. There is no website version of the app: you can't keep score in a browser.</p>
 <p>This policy covers:</p>
 <ul>
@@ -182,145 +288,183 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 </ul>
 <p>Where this policy says &quot;your phone&quot;, it means the copy of Pencil on your iPhone or Android phone and that app's own storage.</p>
 <p>Inside the app, this policy and the terms are linked from the first welcome screen, which says &quot;By starting you agree to the Terms and Privacy Policy&quot; before you're asked anything, and from the About page. To reach About, open Settings from the top of the Home screen, then tap About at the foot of that page. About also has a Feedback button that starts an email to us, and it shows the app's version number.</p>
-<h2 id="how-pencil-works">How Pencil works</h2>
+</section>
+<section id="how-pencil-works">
+<h2>How Pencil works</h2>
 <p>The first time you open Pencil it asks up to three questions: what to call you, whether you have a handicap, and whether to find courses near you. You can skip the handicap, and answer &quot;Not now&quot; to the third. Pencil leaves the third out if your phone has no location to offer, or has already allowed it. Then you pick a course, add up to three other players by name, and tap in a score for each player on each hole. A round can be scored in strokes or in Stableford points. When the round is finished, Pencil keeps the card. From your finished rounds it works out your statistics and a handicap index.</p>
 <p>There are no accounts. Pencil doesn't know who you are, and neither do we. One person keeps score for the group on their own phone. The other players are only names typed into that phone. They don't need Pencil, and nothing is sent to them or about them unless you choose to share a card.</p>
 <p>Everything about your golf stays on the phone. The only thing Pencil shares with our server is the course library: a list of golf courses with their pars, stroke indexes, tees and hole lengths, so you don't have to type a card in before every round. Some courses are in the library by name and place only, marked &quot;No card yet&quot;. The first person to pick one scans or types its card in, and after that everyone has it. If a card is wrong, anyone can send a correction from the course's page, and we check it before it replaces the card for everyone.</p>
-<h2 id="what-we-collect-and-why">What we collect and why</h2>
+</section>
+<section id="what-we-collect-and-why">
+<h2>What we collect and why</h2>
 <p>Here is everything Pencil handles, item by item. The first group never leaves your phone unless you share it, export it or send a backup file somewhere yourself. The second group is what reaches our server.</p>
-<p><strong>Your name</strong></p>
-<ul>
-<li>What: the name you type when you set Pencil up, up to 20 characters. Pencil needs something here to go on, but it can be a first name, a nickname or initials.</li>
-<li>Where it comes from: you type it.</li>
-<li>Why: so your own column on the card has a name, and so Pencil knows which player's scores to use for your statistics and handicap.</li>
-<li>Where it's kept: on your phone only.</li>
-<li>Who can see it: anyone who can use your unlocked phone, and anyone you share a card, an export or a backup file with. We can't see it.</li>
-<li>How long: until you use Erase in Settings, delete Pencil from your phone or clear its storage.</li>
-</ul>
-<p><strong>Your starting handicap</strong></p>
-<ul>
-<li>What: one number between plus 9.9 and 54, to one decimal place. It's optional.</li>
-<li>Where it comes from: you type it when you set Pencil up, or tap &quot;I don't have one yet&quot;.</li>
-<li>Why: Pencil shows it as your handicap until you've finished three full rounds, and uses it when capping very high scores on a hole in your first rounds. Until then it's also what Pencil works from when it suggests your handicap for the day in a Stableford round.</li>
-<li>Where it's kept: on your phone only.</li>
-<li>Who can see it: anyone who can use your unlocked phone, and anyone you give a backup file to. We can't see it.</li>
-<li>How long: until you use Erase in Settings, delete Pencil from your phone or clear its storage.</li>
-</ul>
-<p><strong>Rounds and scores</strong></p>
-<ul>
-<li>What: for each round, the date, the course, which holes were played (all 18, the front nine or the back nine), the tee, each player's name, each player's score on each hole, which hole you're up to, and whether the round is finished. If the round is scored in Stableford points, it also keeps that fact and each player's handicap for that day, which is a whole number. A round also keeps its own copy of the course's name, pars, stroke indexes, and the tee's name, colour, hole lengths, rating and slope, so editing a course later never changes an old card. Each round has a random 16-character id that your phone makes.</li>
-<li>Where it comes from: you choose the course and tap in the scores. The date comes from your phone's clock. For a Stableford round you type each player's handicap for the day on the New round screen. If Pencil has a handicap for you, it fills in your own, worked out on your phone from that handicap and the tee you chose, and you can change it.</li>
-<li>Why: it's the scorecard, and it's what your statistics and handicap are worked out from.</li>
-<li>Where it's kept: on your phone only.</li>
-<li>Who can see it: anyone who can use your unlocked phone, and anyone you share a card, an export or a backup file with. We can't see it.</li>
-<li>How long: until you delete the round, use Erase in Settings, delete Pencil from your phone or clear its storage.</li>
-</ul>
-<p><strong>Other players' names and handicaps</strong></p>
-<ul>
-<li>What: the name of each person you add to a round, up to 20 characters each, and up to four players on a card including you. In a Stableford round, also the handicap for the day that you type for each of them.</li>
-<li>Where it comes from: you type them. The other players don't enter anything themselves.</li>
-<li>Why: so each column on the card has a name, and so Stableford points can be worked out.</li>
-<li>Where it's kept: on your phone only, inside the round.</li>
-<li>Who can see it: anyone who can use your unlocked phone, and anyone you share a card, an export or a backup file with. We can't see it.</li>
-<li>How long: as long as the round is kept.</li>
-</ul>
-<p><strong>Remembered names</strong></p>
-<ul>
-<li>What: a short list of the names of people you've played with, so you can add them to a new round with one tap. It holds the 12 people you've played with most recently. If you've typed a handicap for someone in a Stableford round, Pencil also remembers the handicap they last played off, so it's filled in the next time you add them.</li>
-<li>Where it comes from: when you start a round, Pencil puts each other player's name at the front of the list, and in a Stableford round notes their handicap.</li>
-<li>Why: to save typing the same names every week.</li>
-<li>Where it's kept: on your phone only.</li>
-<li>Who can see it: anyone who can use your unlocked phone, and anyone you give a backup file to. We can't see it.</li>
-<li>How long: a name stays until you've started rounds with 12 other people since you last played with that person, until you delete or discard the last round that person is in, or until you use Erase in Settings, delete Pencil from your phone or clear its storage. A remembered handicap is forgotten at the same time as its name, whichever way the name goes.</li>
-</ul>
-<p><strong>Settings</strong></p>
-<ul>
-<li>What: your choices on the Settings page. They are how scores are shown (colour or classic marks), totals as strokes or against par, whether the card shows stroke indexes, your usual tees, your usual round length, metres or yards, whether the screen stays on while you score, and whether Pencil moves to the next player after a score. Pencil also keeps a version number for its screens from when you set it up, which can be older than the app's version number on the About page, and whether you scored your last round in strokes or Stableford points, so the next round starts the same way.</li>
-<li>Where it comes from: you choose them. Each has a default.</li>
-<li>Why: so the app looks and behaves the way you set it.</li>
-<li>Where it's kept: on your phone only.</li>
-<li>How long: until you use Erase in Settings, delete Pencil from your phone or clear its storage.</li>
-</ul>
-<p><strong>Courses kept on your phone</strong></p>
-<ul>
-<li>What: a copy of courses our server has sent your phone, whether they came up near you or in a search, and every course you've typed in, scanned or corrected yourself. Pencil keeps every course you've played, added or corrected, and the 200 most recently seen of the rest. For each one that's its name, its pars, its stroke indexes, its tees (name, colour, hole lengths, rating and slope) and, where the library has it, the course's own position on the map. The copy also has the course's id in the library. Nothing else is saved with a course: not your position, and not how far away you were.</li>
-<li>Where it comes from: our server's course library, and you.</li>
-<li>Why: so courses you've seen still work with no signal, which is common on a golf course.</li>
-<li>Where it's kept: on your phone only. Read together, this list can show which areas you've looked for courses in.</li>
-<li>Who can see it: anyone who can use your unlocked phone, and anyone you give a backup file to. We don't get a copy of the list.</li>
-<li>How long: a course you've played, typed in, scanned or corrected stays until you use Erase in Settings, delete Pencil from your phone or clear its storage. Of the others, Pencil keeps the 200 it has seen most recently and drops older ones as new ones arrive. If your phone's storage for Pencil fills up, it drops all of those others to make room. There's no button for removing one saved course.</li>
-</ul>
-<p><strong>Your handicap and statistics</strong></p>
-<ul>
-<li>What: your handicap index, the differential for each round, your best and average scores, your averages on par 3s, 4s and 5s, and your counts of birdies, pars, bogeys and worse. In a Stableford round, also each player's points, and the handicap for the day that Pencil suggests for you.</li>
-<li>Where it comes from: your phone works them out from your finished rounds each time a screen needs them. They aren't saved as separate records.</li>
-<li>Why: to show you how you're playing.</li>
-<li>Where it's kept: on your phone only. Nothing about them is sent to our server or anyone else.</li>
-</ul>
-<p><strong>Course searches</strong></p>
-<ul>
-<li>What: the text you type into a course search box. Pencil sends it about a third of a second after you stop typing. Our server uses up to the first 60 characters. Pencil also asks for a list of courses, with no search text, when you open the Choose a course screen, the Courses tab, or the Home screen before you've finished your first full round.</li>
-<li>Where it comes from: you type it.</li>
-<li>Why: to find matching courses in the library.</li>
-<li>Where it goes: to our server at icant.golf, as part of the address of the request.</li>
-<li>Where it's kept: our server uses it to answer and doesn't store it. Your phone doesn't save it either.</li>
-<li>Who can see it: us and Cloudflare, in passing, while the request is answered.</li>
-</ul>
-<p><strong>Your position</strong></p>
-<ul>
-<li>What: your phone's latitude and longitude. Pencil holds the reading in memory as your phone gives it, and uses that only on the phone, to work out distances. Before the position leaves the phone it's rounded to two decimal places, which is about a kilometre.</li>
-<li>Where it comes from: your phone, and only after your phone has asked you and you've allowed it. See &quot;Location&quot;.</li>
-<li>Why: so the nearest courses come first, and so Pencil can show how many kilometres away each course is.</li>
-<li>Where it goes: the rounded position goes to our server at icant.golf, as part of the address of each course request, for as long as Pencil stays open. The exact reading never leaves your phone.</li>
-<li>Where it's kept: in the app's memory, until you close Pencil or use Erase in Settings. It isn't saved on your phone, and nothing worked out from it is saved either. Our server uses the rounded position to answer that request and doesn't store it. Its answer is a list of courses and nothing else: no distances, and nothing about where you are.</li>
-<li>Who can see it: us and Cloudflare, in passing, while the request is answered.</li>
-</ul>
-<p><strong>A rough location from your IP address</strong></p>
-<ul>
-<li>What: when a course request arrives with no position, our server asks Cloudflare for its own guess at where the request came from. Cloudflare makes that guess from your IP address. It's usually no closer than your town or city, and it can be well off.</li>
-<li>Where it comes from: automatically, from your connection.</li>
-<li>Why: so that the first list of courses you see starts with ones in your part of the world, not an arbitrary set.</li>
-<li>Where it's kept: nowhere. Our server uses the guess to order that one answer. It doesn't store it and doesn't send it back.</li>
-</ul>
-<p><strong>Courses and cards you add</strong></p>
-<ul>
-<li>What: one of three things. If you type the card for a course the library lists with &quot;No card yet&quot;, Pencil sends our server the card (9 or 18 pars, and any stroke indexes, hole lengths in metres, rating and slope you entered) together with that course's id, name and position on the map, all three as the library gave them. If you type in a course that isn't in the library, Pencil sends the course: its name (2 to 60 characters), the same card details, and a random 16-character id that your phone made for it. If you edit a course that already has a card, from the link on its page, Pencil sends the course as you saved it: its name, its pars and stroke indexes, every tee (its name, colour, hole lengths, rating and slope), the course's own position on the map if your phone has it, and the course's id, marked as a correction. If the card or course was scanned and not typed, what's sent is what was read from the photo, with your corrections: the same details, plus every tee that was read (its name, colour, hole lengths, course rating and slope) and a note that it came from a scan. In every case, the app also sends a flag saying the course is one of your own and, with a card or a correction for a course that came from the library, a flag saying so. Our server ignores both. Pencil never attaches your own position to what you type in. The screen says at its foot which applies: &quot;Saved on your phone, and sent on for other players.&quot; for a card, &quot;Saved on your phone. Other players see it once it's approved.&quot; for a new course, or &quot;Saved on your phone. Other players see the change once it's checked.&quot; when you edit a course.</li>
-<li>Where it comes from: you type it, or it's read from a scorecard you scanned and then checked.</li>
-<li>Why: so the next person who plays that course doesn't have to type the card in, and so a wrong card can be put right for everyone.</li>
-<li>Where it's kept: on your phone, and in our database. For a card, our server keeps the pars, stroke indexes and tee details on the course that was already there, and notes on that course that a player added its card. A tee keeps its name only if the name is an ordinary tee word, such as Blue, Back or Ladies. Any other tee name is dropped. Our server doesn't use the course name or position your phone sent. For a new course, it keeps the course's id, its name, how many holes it has, its pars, stroke indexes and tees, whether it has been approved, whether it was typed in or read from a card, and the date it arrived (the day only, not the time). For a correction to a course in the library that already has a card, it keeps the corrected card in a separate list of corrections waiting to be checked: a random id, the course's id, the card (pars, stroke indexes and tee details, under the name the library already has for the course, with a tee's name kept only if it's an ordinary tee word or the name the library already has for that tee) and the date it arrived (the day only). If you edit a course of your own that is still waiting for approval, the new version, with its name and tee names as they are on your phone, is kept in the same list, and the course that was waiting stays as it was until we've checked the change. In none of these cases does our database record who sent it: no name, no IP address and nothing about your phone.</li>
-<li>Who can see it: a card for a course already in the library can be seen by everyone who uses Pencil, and by anyone who downloads the library, as soon as our server has it. A new course can be seen only by us until we approve it. Once approved, it's in the open library for everyone too. A correction can be seen only by us until we accept it. Then it replaces the course's card for everyone and is in the open library. See &quot;The course library&quot;.</li>
-<li>How long: until we remove it. A correction waits until we accept it or delete it, and doesn't expire by itself. Copies that other people have already downloaded from the open library are out of our hands.</li>
-</ul>
-<p><strong>Scorecard photos</strong></p>
-<ul>
-<li>What: a picture of a golf scorecard, if you scan one. It's either taken with the camera on the scan screen or chosen from your photos. Pencil redraws it on your phone before sending it.</li>
-<li>Where it goes: to our server, and from there to Anthropic to be read.</li>
-<li>Where it's kept: our server doesn't keep it. Pencil doesn't save it on your phone either, apart from one short-lived copy the Android app can make of a photo taken in your phone's camera app. See &quot;Scanning a scorecard&quot; for the detail, including what Anthropic receives.</li>
-</ul>
-<p><strong>Request counts</strong></p>
-<ul>
-<li>What: each time a phone sends in a course, a card or a correction, or scans a card, or anyone fetches a page of the open course library, our server adds one to a count. Each count is a row with three things: a label, the date, and the number so far that day. The label is the kind of request (&quot;add&quot;, &quot;scan&quot; or &quot;export&quot;) followed by a 16-character stub. The stub is made by joining a long random secret, the date and your IP address, putting the result through a one-way function (SHA-256), and keeping the first 16 characters of the 64 it produces. If your address is the newer, longer kind (IPv6), it's written out in full and only its first four groups go in, which name your network and not your own device. The IP address itself isn't stored. Because the date is mixed in, the same address gives a different stub every day. There is also one count a day of all scans from everyone together, which isn't tied to any address.</li>
-<li>Where it comes from: automatically, from your connection, when you send in a course, a card or a correction, scan a card, or fetch a page of the open library. Searching for courses isn't counted and leaves nothing in our database.</li>
-<li>Why: so one phone can't fill the library with junk, and so nobody can run up a large bill on the card reader. The limits are 20 courses, cards or corrections a day, 12 scans a day and 300 pages of the open library a day from one address (or one IPv6 network), and 300 scans a day from everyone together.</li>
-<li>Where it's kept: in our database, in a table of its own. It isn't linked to any course, photo or name.</li>
-<li>Who can see it: only us. It's never sent to anyone. Reading a stub doesn't give your IP address, but it isn't anonymous. The secret is kept in the same database, so someone holding that database could test a particular address against a stub. People on the same connection, such as a clubhouse's wifi, can share an address and so share a count. Devices on the same IPv6 network share one too. Dates are counted in UTC, so in Australia a &quot;day&quot; runs from one morning to the next.</li>
-<li>How long: a clean-up that runs once a night deletes every count dated before yesterday. So a count is deleted about two days after the day it was made. The random secret is kept for as long as the server runs.</li>
-</ul>
-<p><strong>Connection details</strong></p>
-<ul>
-<li>What: when your phone talks to our server, the request carries your IP address, standard request headers (such as the app's or browser's type and your language), and the address requested. For a course search, that address includes your search text and, if Pencil has it, your rounded position.</li>
-<li>Where it comes from: automatically, as with any internet request.</li>
-<li>Why: the internet can't deliver a request or its answer without them.</li>
-<li>Where it's kept: our server code doesn't write a log of requests, and it doesn't save your IP address as it is. The one thing it saves that is made from your IP address is the stub in a request count, described above. Cloudflare's optional request logging for our server is switched off in the server's settings. Cloudflare, which runs our server, handles these details under its own privacy policy.</li>
-</ul>
-<p><strong>Emails you send us</strong></p>
-<ul>
-<li>What: your email address, your name if your email shows it, and whatever you write. If you tap Feedback on the About page, your mail app opens a new message to us with &quot;Pencil&quot; and the app's version number as the subject. Nothing is sent until you send that email.</li>
-<li>Why: to answer you, or act on a request about your data.</li>
-<li>Where it's kept: in our mailbox, which Zoho hosts.</li>
-<li>How long: as long as we need it to deal with what you asked and keep a record that we did.</li>
-</ul>
-<h2 id="when-pencil-contacts-our-server">When Pencil contacts our server</h2>
+<div class="item">
+<h3>Your name</h3>
+<dl>
+<div class="row"><dt>What</dt><dd>the name you type when you set Pencil up, up to 20 characters. Pencil needs something here to go on, but it can be a first name, a nickname or initials.</dd></div>
+<div class="row"><dt>Where it comes from</dt><dd>you type it.</dd></div>
+<div class="row"><dt>Why</dt><dd>so your own column on the card has a name, and so Pencil knows which player's scores to use for your statistics and handicap.</dd></div>
+<div class="row"><dt>Where it's kept</dt><dd>on your phone only.</dd></div>
+<div class="row"><dt>Who can see it</dt><dd>anyone who can use your unlocked phone, and anyone you share a card, an export or a backup file with. We can't see it.</dd></div>
+<div class="row"><dt>How long</dt><dd>until you use Erase in Settings, delete Pencil from your phone or clear its storage.</dd></div>
+</dl>
+</div>
+<div class="item">
+<h3>Your starting handicap</h3>
+<dl>
+<div class="row"><dt>What</dt><dd>one number between plus 9.9 and 54, to one decimal place. It's optional.</dd></div>
+<div class="row"><dt>Where it comes from</dt><dd>you type it when you set Pencil up, or tap &quot;I don't have one yet&quot;.</dd></div>
+<div class="row"><dt>Why</dt><dd>Pencil shows it as your handicap until you've finished three full rounds, and uses it when capping very high scores on a hole in your first rounds. Until then it's also what Pencil works from when it suggests your handicap for the day in a Stableford round.</dd></div>
+<div class="row"><dt>Where it's kept</dt><dd>on your phone only.</dd></div>
+<div class="row"><dt>Who can see it</dt><dd>anyone who can use your unlocked phone, and anyone you give a backup file to. We can't see it.</dd></div>
+<div class="row"><dt>How long</dt><dd>until you use Erase in Settings, delete Pencil from your phone or clear its storage.</dd></div>
+</dl>
+</div>
+<div class="item">
+<h3>Rounds and scores</h3>
+<dl>
+<div class="row"><dt>What</dt><dd>for each round, the date, the course, which holes were played (all 18, the front nine or the back nine), the tee, each player's name, each player's score on each hole, which hole you're up to, and whether the round is finished. If the round is scored in Stableford points, it also keeps that fact and each player's handicap for that day, which is a whole number. A round also keeps its own copy of the course's name, pars, stroke indexes, and the tee's name, colour, hole lengths, rating and slope, so editing a course later never changes an old card. Each round has a random 16-character id that your phone makes.</dd></div>
+<div class="row"><dt>Where it comes from</dt><dd>you choose the course and tap in the scores. The date comes from your phone's clock. For a Stableford round you type each player's handicap for the day on the New round screen. If Pencil has a handicap for you, it fills in your own, worked out on your phone from that handicap and the tee you chose, and you can change it.</dd></div>
+<div class="row"><dt>Why</dt><dd>it's the scorecard, and it's what your statistics and handicap are worked out from.</dd></div>
+<div class="row"><dt>Where it's kept</dt><dd>on your phone only.</dd></div>
+<div class="row"><dt>Who can see it</dt><dd>anyone who can use your unlocked phone, and anyone you share a card, an export or a backup file with. We can't see it.</dd></div>
+<div class="row"><dt>How long</dt><dd>until you delete the round, use Erase in Settings, delete Pencil from your phone or clear its storage.</dd></div>
+</dl>
+</div>
+<div class="item">
+<h3>Other players' names and handicaps</h3>
+<dl>
+<div class="row"><dt>What</dt><dd>the name of each person you add to a round, up to 20 characters each, and up to four players on a card including you. In a Stableford round, also the handicap for the day that you type for each of them.</dd></div>
+<div class="row"><dt>Where it comes from</dt><dd>you type them. The other players don't enter anything themselves.</dd></div>
+<div class="row"><dt>Why</dt><dd>so each column on the card has a name, and so Stableford points can be worked out.</dd></div>
+<div class="row"><dt>Where it's kept</dt><dd>on your phone only, inside the round.</dd></div>
+<div class="row"><dt>Who can see it</dt><dd>anyone who can use your unlocked phone, and anyone you share a card, an export or a backup file with. We can't see it.</dd></div>
+<div class="row"><dt>How long</dt><dd>as long as the round is kept.</dd></div>
+</dl>
+</div>
+<div class="item">
+<h3>Remembered names</h3>
+<dl>
+<div class="row"><dt>What</dt><dd>a short list of the names of people you've played with, so you can add them to a new round with one tap. It holds the 12 people you've played with most recently. If you've typed a handicap for someone in a Stableford round, Pencil also remembers the handicap they last played off, so it's filled in the next time you add them.</dd></div>
+<div class="row"><dt>Where it comes from</dt><dd>when you start a round, Pencil puts each other player's name at the front of the list, and in a Stableford round notes their handicap.</dd></div>
+<div class="row"><dt>Why</dt><dd>to save typing the same names every week.</dd></div>
+<div class="row"><dt>Where it's kept</dt><dd>on your phone only.</dd></div>
+<div class="row"><dt>Who can see it</dt><dd>anyone who can use your unlocked phone, and anyone you give a backup file to. We can't see it.</dd></div>
+<div class="row"><dt>How long</dt><dd>a name stays until you've started rounds with 12 other people since you last played with that person, until you delete or discard the last round that person is in, or until you use Erase in Settings, delete Pencil from your phone or clear its storage. A remembered handicap is forgotten at the same time as its name, whichever way the name goes.</dd></div>
+</dl>
+</div>
+<div class="item">
+<h3>Settings</h3>
+<dl>
+<div class="row"><dt>What</dt><dd>your choices on the Settings page. They are how scores are shown (colour or classic marks), totals as strokes or against par, whether the card shows stroke indexes, your usual tees, your usual round length, metres or yards, whether the screen stays on while you score, and whether Pencil moves to the next player after a score. Pencil also keeps a version number for its screens from when you set it up, which can be older than the app's version number on the About page, and whether you scored your last round in strokes or Stableford points, so the next round starts the same way.</dd></div>
+<div class="row"><dt>Where it comes from</dt><dd>you choose them. Each has a default.</dd></div>
+<div class="row"><dt>Why</dt><dd>so the app looks and behaves the way you set it.</dd></div>
+<div class="row"><dt>Where it's kept</dt><dd>on your phone only.</dd></div>
+<div class="row"><dt>How long</dt><dd>until you use Erase in Settings, delete Pencil from your phone or clear its storage.</dd></div>
+</dl>
+</div>
+<div class="item">
+<h3>Courses kept on your phone</h3>
+<dl>
+<div class="row"><dt>What</dt><dd>a copy of courses our server has sent your phone, whether they came up near you or in a search, and every course you've typed in, scanned or corrected yourself. Pencil keeps every course you've played, added or corrected, and the 200 most recently seen of the rest. For each one that's its name, its pars, its stroke indexes, its tees (name, colour, hole lengths, rating and slope) and, where the library has it, the course's own position on the map. The copy also has the course's id in the library. Nothing else is saved with a course: not your position, and not how far away you were.</dd></div>
+<div class="row"><dt>Where it comes from</dt><dd>our server's course library, and you.</dd></div>
+<div class="row"><dt>Why</dt><dd>so courses you've seen still work with no signal, which is common on a golf course.</dd></div>
+<div class="row"><dt>Where it's kept</dt><dd>on your phone only. Read together, this list can show which areas you've looked for courses in.</dd></div>
+<div class="row"><dt>Who can see it</dt><dd>anyone who can use your unlocked phone, and anyone you give a backup file to. We don't get a copy of the list.</dd></div>
+<div class="row"><dt>How long</dt><dd>a course you've played, typed in, scanned or corrected stays until you use Erase in Settings, delete Pencil from your phone or clear its storage. Of the others, Pencil keeps the 200 it has seen most recently and drops older ones as new ones arrive. If your phone's storage for Pencil fills up, it drops all of those others to make room. There's no button for removing one saved course.</dd></div>
+</dl>
+</div>
+<div class="item">
+<h3>Your handicap and statistics</h3>
+<dl>
+<div class="row"><dt>What</dt><dd>your handicap index, the differential for each round, your best and average scores, your averages on par 3s, 4s and 5s, and your counts of birdies, pars, bogeys and worse. In a Stableford round, also each player's points, and the handicap for the day that Pencil suggests for you.</dd></div>
+<div class="row"><dt>Where it comes from</dt><dd>your phone works them out from your finished rounds each time a screen needs them. They aren't saved as separate records.</dd></div>
+<div class="row"><dt>Why</dt><dd>to show you how you're playing.</dd></div>
+<div class="row"><dt>Where it's kept</dt><dd>on your phone only. Nothing about them is sent to our server or anyone else.</dd></div>
+</dl>
+</div>
+<div class="item">
+<h3>Course searches</h3>
+<dl>
+<div class="row"><dt>What</dt><dd>the text you type into a course search box. Pencil sends it about a third of a second after you stop typing. Our server uses up to the first 60 characters. Pencil also asks for a list of courses, with no search text, when you open the Choose a course screen, the Courses tab, or the Home screen before you've finished your first full round.</dd></div>
+<div class="row"><dt>Where it comes from</dt><dd>you type it.</dd></div>
+<div class="row"><dt>Why</dt><dd>to find matching courses in the library.</dd></div>
+<div class="row"><dt>Where it goes</dt><dd>to our server at icant.golf, as part of the address of the request.</dd></div>
+<div class="row"><dt>Where it's kept</dt><dd>our server uses it to answer and doesn't store it. Your phone doesn't save it either.</dd></div>
+<div class="row"><dt>Who can see it</dt><dd>us and Cloudflare, in passing, while the request is answered.</dd></div>
+</dl>
+</div>
+<div class="item">
+<h3>Your position</h3>
+<dl>
+<div class="row"><dt>What</dt><dd>your phone's latitude and longitude. Pencil holds the reading in memory as your phone gives it, and uses that only on the phone, to work out distances. Before the position leaves the phone it's rounded to two decimal places, which is about a kilometre.</dd></div>
+<div class="row"><dt>Where it comes from</dt><dd>your phone, and only after your phone has asked you and you've allowed it. See &quot;Location&quot;.</dd></div>
+<div class="row"><dt>Why</dt><dd>so the nearest courses come first, and so Pencil can show how many kilometres away each course is.</dd></div>
+<div class="row"><dt>Where it goes</dt><dd>the rounded position goes to our server at icant.golf, as part of the address of each course request, for as long as Pencil stays open. The exact reading never leaves your phone.</dd></div>
+<div class="row"><dt>Where it's kept</dt><dd>in the app's memory, until you close Pencil or use Erase in Settings. It isn't saved on your phone, and nothing worked out from it is saved either. Our server uses the rounded position to answer that request and doesn't store it. Its answer is a list of courses and nothing else: no distances, and nothing about where you are.</dd></div>
+<div class="row"><dt>Who can see it</dt><dd>us and Cloudflare, in passing, while the request is answered.</dd></div>
+</dl>
+</div>
+<div class="item">
+<h3>A rough location from your IP address</h3>
+<dl>
+<div class="row"><dt>What</dt><dd>when a course request arrives with no position, our server asks Cloudflare for its own guess at where the request came from. Cloudflare makes that guess from your IP address. It's usually no closer than your town or city, and it can be well off.</dd></div>
+<div class="row"><dt>Where it comes from</dt><dd>automatically, from your connection.</dd></div>
+<div class="row"><dt>Why</dt><dd>so that the first list of courses you see starts with ones in your part of the world, not an arbitrary set.</dd></div>
+<div class="row"><dt>Where it's kept</dt><dd>nowhere. Our server uses the guess to order that one answer. It doesn't store it and doesn't send it back.</dd></div>
+</dl>
+</div>
+<div class="item">
+<h3>Courses and cards you add</h3>
+<dl>
+<div class="row"><dt>What</dt><dd>one of three things. If you type the card for a course the library lists with &quot;No card yet&quot;, Pencil sends our server the card (9 or 18 pars, and any stroke indexes, hole lengths in metres, rating and slope you entered) together with that course's id, name and position on the map, all three as the library gave them. If you type in a course that isn't in the library, Pencil sends the course: its name (2 to 60 characters), the same card details, and a random 16-character id that your phone made for it. If you edit a course that already has a card, from the link on its page, Pencil sends the course as you saved it: its name, its pars and stroke indexes, every tee (its name, colour, hole lengths, rating and slope), the course's own position on the map if your phone has it, and the course's id, marked as a correction. If the card or course was scanned and not typed, what's sent is what was read from the photo, with your corrections: the same details, plus every tee that was read (its name, colour, hole lengths, course rating and slope) and a note that it came from a scan. In every case, the app also sends a flag saying the course is one of your own and, with a card or a correction for a course that came from the library, a flag saying so. Our server ignores both. Pencil never attaches your own position to what you type in. The screen says at its foot which applies: &quot;Saved on your phone, and sent on for other players.&quot; for a card, &quot;Saved on your phone. Other players see it once it's approved.&quot; for a new course, or &quot;Saved on your phone. Other players see the change once it's checked.&quot; when you edit a course.</dd></div>
+<div class="row"><dt>Where it comes from</dt><dd>you type it, or it's read from a scorecard you scanned and then checked.</dd></div>
+<div class="row"><dt>Why</dt><dd>so the next person who plays that course doesn't have to type the card in, and so a wrong card can be put right for everyone.</dd></div>
+<div class="row"><dt>Where it's kept</dt><dd>on your phone, and in our database. For a card, our server keeps the pars, stroke indexes and tee details on the course that was already there, and notes on that course that a player added its card. A tee keeps its name only if the name is an ordinary tee word, such as Blue, Back or Ladies. Any other tee name is dropped. Our server doesn't use the course name or position your phone sent. For a new course, it keeps the course's id, its name, how many holes it has, its pars, stroke indexes and tees, whether it has been approved, whether it was typed in or read from a card, and the date it arrived (the day only, not the time). For a correction to a course in the library that already has a card, it keeps the corrected card in a separate list of corrections waiting to be checked: a random id, the course's id, the card (pars, stroke indexes and tee details, under the name the library already has for the course, with a tee's name kept only if it's an ordinary tee word or the name the library already has for that tee) and the date it arrived (the day only). If you edit a course of your own that is still waiting for approval, the new version, with its name and tee names as they are on your phone, is kept in the same list, and the course that was waiting stays as it was until we've checked the change. In none of these cases does our database record who sent it: no name, no IP address and nothing about your phone.</dd></div>
+<div class="row"><dt>Who can see it</dt><dd>a card for a course already in the library can be seen by everyone who uses Pencil, and by anyone who downloads the library, as soon as our server has it. A new course can be seen only by us until we approve it. Once approved, it's in the open library for everyone too. A correction can be seen only by us until we accept it. Then it replaces the course's card for everyone and is in the open library. See &quot;The course library&quot;.</dd></div>
+<div class="row"><dt>How long</dt><dd>until we remove it. A correction waits until we accept it or delete it, and doesn't expire by itself. Copies that other people have already downloaded from the open library are out of our hands.</dd></div>
+</dl>
+</div>
+<div class="item">
+<h3>Scorecard photos</h3>
+<dl>
+<div class="row"><dt>What</dt><dd>a picture of a golf scorecard, if you scan one. It's either taken with the camera on the scan screen or chosen from your photos. Pencil redraws it on your phone before sending it.</dd></div>
+<div class="row"><dt>Where it goes</dt><dd>to our server, and from there to Anthropic to be read.</dd></div>
+<div class="row"><dt>Where it's kept</dt><dd>our server doesn't keep it. Pencil doesn't save it on your phone either, apart from one short-lived copy the Android app can make of a photo taken in your phone's camera app. See &quot;Scanning a scorecard&quot; for the detail, including what Anthropic receives.</dd></div>
+</dl>
+</div>
+<div class="item">
+<h3>Request counts</h3>
+<dl>
+<div class="row"><dt>What</dt><dd>each time a phone sends in a course, a card or a correction, or scans a card, or anyone fetches a page of the open course library, our server adds one to a count. Each count is a row with three things: a label, the date, and the number so far that day. The label is the kind of request (&quot;add&quot;, &quot;scan&quot; or &quot;export&quot;) followed by a 16-character stub. The stub is made by joining a long random secret, the date and your IP address, putting the result through a one-way function (SHA-256), and keeping the first 16 characters of the 64 it produces. If your address is the newer, longer kind (IPv6), it's written out in full and only its first four groups go in, which name your network and not your own device. The IP address itself isn't stored. Because the date is mixed in, the same address gives a different stub every day. There is also one count a day of all scans from everyone together, which isn't tied to any address.</dd></div>
+<div class="row"><dt>Where it comes from</dt><dd>automatically, from your connection, when you send in a course, a card or a correction, scan a card, or fetch a page of the open library. Searching for courses isn't counted and leaves nothing in our database.</dd></div>
+<div class="row"><dt>Why</dt><dd>so one phone can't fill the library with junk, and so nobody can run up a large bill on the card reader. The limits are 20 courses, cards or corrections a day, 12 scans a day and 300 pages of the open library a day from one address (or one IPv6 network), and 300 scans a day from everyone together.</dd></div>
+<div class="row"><dt>Where it's kept</dt><dd>in our database, in a table of its own. It isn't linked to any course, photo or name.</dd></div>
+<div class="row"><dt>Who can see it</dt><dd>only us. It's never sent to anyone. Reading a stub doesn't give your IP address, but it isn't anonymous. The secret is kept in the same database, so someone holding that database could test a particular address against a stub. People on the same connection, such as a clubhouse's wifi, can share an address and so share a count. Devices on the same IPv6 network share one too. Dates are counted in UTC, so in Australia a &quot;day&quot; runs from one morning to the next.</dd></div>
+<div class="row"><dt>How long</dt><dd>a clean-up that runs once a night deletes every count dated before yesterday. So a count is deleted about two days after the day it was made. The random secret is kept for as long as the server runs.</dd></div>
+</dl>
+</div>
+<div class="item">
+<h3>Connection details</h3>
+<dl>
+<div class="row"><dt>What</dt><dd>when your phone talks to our server, the request carries your IP address, standard request headers (such as the app's or browser's type and your language), and the address requested. For a course search, that address includes your search text and, if Pencil has it, your rounded position.</dd></div>
+<div class="row"><dt>Where it comes from</dt><dd>automatically, as with any internet request.</dd></div>
+<div class="row"><dt>Why</dt><dd>the internet can't deliver a request or its answer without them.</dd></div>
+<div class="row"><dt>Where it's kept</dt><dd>our server code doesn't write a log of requests, and it doesn't save your IP address as it is. The one thing it saves that is made from your IP address is the stub in a request count, described above. Cloudflare's optional request logging for our server is switched off in the server's settings. Cloudflare, which runs our server, handles these details under its own privacy policy.</dd></div>
+</dl>
+</div>
+<div class="item">
+<h3>Emails you send us</h3>
+<dl>
+<div class="row"><dt>What</dt><dd>your email address, your name if your email shows it, and whatever you write. If you tap Feedback on the About page, your mail app opens a new message to us with &quot;Pencil&quot; and the app's version number as the subject. Nothing is sent until you send that email.</dd></div>
+<div class="row"><dt>Why</dt><dd>to answer you, or act on a request about your data.</dd></div>
+<div class="row"><dt>Where it's kept</dt><dd>in our mailbox, which Zoho hosts.</dd></div>
+<div class="row"><dt>How long</dt><dd>as long as we need it to deal with what you asked and keep a record that we did.</dd></div>
+</dl>
+</div>
+</section>
+<section id="when-pencil-contacts-our-server">
+<h2>When Pencil contacts our server</h2>
 <p>Pencil contacts our server at icant.golf in these cases, and no others:</p>
 <ul>
 <li><strong>Opening a list of courses.</strong> When you open the Choose a course screen (the plus button), the Courses tab, or the Home screen before you've finished your first full round, Pencil asks for up to 30 courses. It doesn't repeat the same question within a minute. If our server has answered, you haven't typed a search and there are still no courses to list, the Choose a course screen and the Courses tab say &quot;No courses near you yet. Search by name, or add yours.&quot;</li>
@@ -334,7 +478,9 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 <p>Pencil has no code that works in the background, and no timers that contact the server on their own. It contacts our server only in the cases above, while you're using the app.</p>
 <p>The Android app from GitHub also contacts GitHub, not our server, to check for a new version of itself. See GitHub under &quot;Who else handles your data&quot;.</p>
 <p>The app's screens, scripts and fonts come with the app. Its screens load nothing from any other website: no outside scripts, fonts, images, maps or trackers. Pencil never contacts OpenStreetMap. The course data that came from there reaches your phone from our server.</p>
-<h2 id="location">Location</h2>
+</section>
+<section id="location">
+<h2>Location</h2>
 <p>Pencil can use your location for one thing: putting courses near you first, and showing how far away they are. It's optional. Search by name works without it.</p>
 <p><strong>When your phone asks.</strong> Pencil only asks for your position when you tap &quot;Use my location&quot; on the question about nearby courses when you first open Pencil, &quot;Near me&quot; on the Home screen, or the &quot;Courses near me&quot; button beside a course search box. You can answer &quot;Not now&quot; to that first question, and nothing is asked. The first time, your phone asks whether to allow it. If you say no, nothing is read, and Pencil carries on without it.</p>
 <p><strong>After you've allowed it.</strong> If your phone reports that Pencil is already allowed to use your location, Pencil reads your position by itself when you open the Home screen before your first full round, the Choose a course screen or the Courses tab, without you tapping the button again. It never asks your phone for the permission prompt on its own: that only happens when you tap.</p>
@@ -343,7 +489,9 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 <p><strong>What stays on your phone afterwards.</strong> The courses in the answer are saved on your phone so they work offline. Only each course's own details are saved: its name, pars, stroke indexes, tees and its place on the map. Your position isn't saved, and neither is how far away you were. The list of saved courses can still show which areas you've looked for courses in. It never leaves your phone through Pencil unless you save a backup file, which includes it, and send that file somewhere. Erase in Settings clears it.</p>
 <p><strong>Without it.</strong> If Pencil sends no position, our server uses Cloudflare's rough guess from your IP address, as described under &quot;What we collect and why&quot;. That needs no permission because your phone isn't asked for anything: every internet request carries an IP address.</p>
 <p><strong>Turning it off.</strong> Take away Pencil's location permission in your phone's settings. Pencil then goes back to search by name and the rough guess. Erase in Settings forgets the position Pencil is holding, but it doesn't change that permission, so Pencil can read your position again the next time you open a list of courses.</p>
-<h2 id="the-course-library">The course library</h2>
+</section>
+<section id="the-course-library">
+<h2>The course library</h2>
 <p>The library is a list of golf courses on our server. Each course has a name and, where known, its position on the map, its 9 or 18 pars, its stroke indexes and its tees (name, colour, hole lengths, course rating and slope). Some courses have a name and a position but no card yet. The library holds nothing about people: no accounts, no rounds, no scores and no players' names.</p>
 <p><strong>Where the courses come from.</strong> The library is built from OpenStreetMap, a public map of the world made by volunteers. From it we take the named golf courses in a country and where they are, and their pars and stroke indexes where OpenStreetMap has them for every hole. That data is © OpenStreetMap contributors. We fetch it ourselves, on our own computer, from public servers that carry OpenStreetMap's data. Pencil on your phone never contacts OpenStreetMap, and nothing about you is sent to it. The rest of the library comes from people using Pencil, who type in cards and courses, and from any courses we add ourselves. The library records where each course came from: OpenStreetMap, typed in, read from a scorecard or loaded by us. It also notes when a player's card has been added to a course, and when a correction has been accepted.</p>
 <p><strong>It's open data.</strong> Because it's built from OpenStreetMap, we publish the whole library as open data under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License (ODbL) 1.0</a>. Anyone can download it from <a href="https://icant.golf/api/export">icant.golf/api/export</a>, a thousand courses at a time, and copy and reuse it under that licence. No account is needed.</p>
@@ -364,7 +512,9 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 <p>Corrections waiting to be checked can be seen only by us. They aren't shown in the app and they aren't in the download. Our server doesn't record who sent a correction: no name, no IP address and nothing about your phone. A correction counts towards the same daily limit as courses and cards sent in, described under &quot;Request counts&quot;.</p>
 <p>Whatever happens on our server, what you typed, scanned or corrected stays on your own phone, where you can use it and edit it straight away. Your phone keeps using your own card, even if the library's copy is later changed.</p>
 <p>Please don't put anything personal in a course's name. It's meant to hold the name of the course and nothing else. Once approved, it's public and part of the open library.</p>
-<h2 id="scanning-a-scorecard">Scanning a scorecard</h2>
+</section>
+<section id="scanning-a-scorecard">
+<h2>Scanning a scorecard</h2>
 <p>Pencil can read a course's details from a photo of its scorecard, so you don't have to type them in. Adding a course opens on the scan screen. There you can take a photo with the camera, choose one you already have, or switch to Type it in.</p>
 <p>The first time you tap the shutter, your phone asks whether Pencil may use the camera. If you allow it, the scan screen shows what the camera sees inside its frame, and the next tap of the shutter takes the picture. After that, the camera comes on by itself whenever the scan screen is open, and Pencil switches it off when you leave that screen, or when your phone tells Pencil it's no longer in front of you. The live picture stays on your phone: Pencil doesn't record it, save it or send it. Only the one picture taken when you tap the shutter is used, and it is the part of the camera's view shown inside the frame. If you don't allow the camera, the shutter opens your phone's own camera or photo chooser (in the Android app, always the photo chooser), and you can always choose a photo or type the course in.</p>
 <p>Nothing is sent until you take a picture or choose a photo. With the camera showing in the frame, one tap of the shutter takes the picture and sends it straight away. There's no second step to confirm. Once a picture has been sent, leaving the screen doesn't call it back: Pencil just ignores the answer. The scan screen says, under the picture frame, that the photo is sent to our server and read by Anthropic's AI.</p>
@@ -389,7 +539,9 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 <li>The model can misread a card. Check the result against the card before you rely on it.</li>
 </ul>
 <p>If you'd rather not send a photo anywhere, type the course in. It does the same job.</p>
-<h2 id="sharing-and-exporting">Sharing and exporting</h2>
+</section>
+<section id="sharing-and-exporting">
+<h2>Sharing and exporting</h2>
 <p>Three things can leave your phone because you chose to send them. All three are made on your phone. None of them goes to our server.</p>
 <p><strong>A picture of a scorecard.</strong> Share, on the scoring screen's menu, a round's scorecard or its summary, draws a picture on your phone and shows it to you. You can choose your own card or everyone's. Your own card shows the course's name, your name, your total and how it stands against par, the date, each hole's par and your score, and your counts of birdies, pars, bogeys and doubles. Everyone's card shows the course's name, the date, and every player's name, score on each hole and totals. For a round scored in Stableford points, your own card also shows your points, and everyone's card has a row of each player's points. Neither picture shows handicaps. The picture's file name contains the course's name and the date. When you tap Share, Pencil hands the picture to your phone's share sheet, and it goes to whichever app you pick.</p>
 <p><strong>A spreadsheet file of your rounds.</strong> Export, beside Spreadsheet under &quot;Your rounds&quot; in Settings, makes a file called pencil-rounds.csv on your phone. It has one row for each player in each finished round: the date, the course, the tee, the player's name, their total, their points if the round was scored in Stableford, and their score on each hole. It has no handicaps in it. Pencil hands it to your phone's share sheet in the same way.</p>
@@ -397,7 +549,9 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 <p>Once a picture or a file has left Pencil, the app you sent it to handles it under its own terms, and we have no control over it. A card for everyone, the export and a backup file contain other people's names and scores, and a backup file can hold handicaps you typed for them. Please ask before you post a card or an export somewhere public, and keep a backup file to yourself.</p>
 <p>To hand a picture or a file to the share sheet, the app first writes it to its own temporary storage on your phone. It keeps one at a time: the next picture or file you share replaces it. Erase in Settings deletes that copy too. Otherwise it goes when the next one replaces it, or when you delete Pencil from your phone.</p>
 <p>The About page also has a Share button. It hands your phone's share sheet one line of text about Pencil with a link to icant.golf. It contains nothing about you.</p>
-<h2 id="what-we-don-t-collect-or-do">What we don't collect or do</h2>
+</section>
+<section id="what-we-don-t-collect-or-do">
+<h2>What we don't collect or do</h2>
 <ul>
 <li>No accounts, sign-up, passwords, email addresses or phone numbers.</li>
 <li>No ads, and no advertising ids.</li>
@@ -415,10 +569,14 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 <li>Nothing about you is in the open course library: no rounds, scores, names or positions, and no record of who added what.</li>
 <li>We don't combine anything from Pencil with information about you from anywhere else.</li>
 </ul>
-<h2 id="the-website">The website</h2>
+</section>
+<section id="the-website">
+<h2>The website</h2>
 <p>The website at icant.golf has a home page, this policy and the terms of use. Its pages are plain pages. They run no scripts, set no cookies, have no forms and carry no analytics. Their fonts and images come from icant.golf itself, not from anyone else. The home page links to this policy, the terms and our email address. Its &quot;Download for Android&quot; button links straight to the app's file on GitHub (raw.githubusercontent.com), so using it is a visit to GitHub and not to us. See GitHub under &quot;Who else handles your data&quot;. The home page also credits OpenStreetMap for the course data, with links to OpenStreetMap's copyright page, the Open Database License and the course library download. This policy and the terms also link to the other organisations they mention. Nothing is sent to those organisations unless you follow a link.</p>
 <p>As with any website, loading a page sends your IP address and standard request headers to Cloudflare, which serves it.</p>
-<h2 id="who-else-handles-your-data">Who else handles your data</h2>
+</section>
+<section id="who-else-handles-your-data">
+<h2>Who else handles your data</h2>
 <p><strong>Cloudflare, Inc.</strong> runs our server and the website (icant.golf) on Cloudflare Workers, and our database on Cloudflare D1. It receives every request your phone makes to icant.golf, so your IP address, the request headers, your search text, your rounded position when Pencil sends it, a course, card or correction you send in and a photo you scan all pass through it. The course library, corrections waiting to be checked and the request counts are stored there. Cloudflare also makes the rough guess at your location from your IP address that our server uses to order courses. Cloudflare may keep its own logs of requests, for security and to run its network. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</p>
 <p><strong>Anthropic, PBC</strong> reads scorecard photos. It receives the photo and our instructions from our server, and nothing else from us. It isn't involved in anything else Pencil does: if you never scan a card, nothing of yours reaches it. See <a href="https://www.anthropic.com/legal/privacy">Anthropic's privacy policy</a> and <a href="https://www.anthropic.com/legal/commercial-terms">Anthropic's commercial terms</a>.</p>
 <p><strong>OpenStreetMap</strong> is where the course library's starting data comes from. It's a source of data, not a service Pencil talks to. We fetch golf course data on our own computer, from public servers that carry OpenStreetMap's data, and build the library from it. Pencil on your phone never contacts OpenStreetMap, our server doesn't either, and nothing about you is sent to it. The app shows &quot;Course data © OpenStreetMap contributors&quot; at the foot of the Choose a course screen, the Courses tab and the About page. That line is a link to OpenStreetMap's copyright page, which opens only if you tap it. See <a href="https://www.openstreetmap.org/copyright">OpenStreetMap's copyright page</a> and the <a href="https://osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap Foundation's privacy policy</a>.</p>
@@ -435,14 +593,18 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 <p><strong>Links that leave the app.</strong> The Privacy and Terms links on the first welcome screen and on the About page open those pages at icant.golf. The OpenStreetMap credit opens OpenStreetMap's copyright page. Feedback opens your mail app. In the Android app each of these opens outside Pencil, in your browser or your mail app, and the app opens no other outside address from its screens.</p>
 <p>Pencil uses no ad networks and no analytics services.</p>
 <p>We don't send your data to anyone else. We'd only hand over what we hold if the law required us to, for example under a valid court order. What we hold is the course library, corrections waiting to be checked, the request counts and our email. The course library is published openly, as described under &quot;The course library&quot;, and holds no information about people.</p>
-<h2 id="data-stored-or-handled-outside-australia">Data stored or handled outside Australia</h2>
+</section>
+<section id="data-stored-or-handled-outside-australia">
+<h2>Data stored or handled outside Australia</h2>
 <p>We're in Australia, but Cloudflare runs data centres around the world. Your requests are handled by a Cloudflare data centre, usually one near you, and our database is stored in a location Cloudflare chooses. That may be outside Australia. Cloudflare is a United States company. So your search text, your rounded position, courses, cards and corrections you send in, request counts and your IP address may be handled or stored outside Australia, including in the United States.</p>
 <p>The course library is published as open data, so anyone, anywhere in the world, can download it. That includes a card or course you've added once it's in the library, and a correction once we've accepted it. It holds course details only.</p>
 <p>Anthropic is a United States company. A scorecard photo you scan is sent to it and may be handled and stored in the United States or in other countries where it or its providers operate.</p>
 <p>GitHub is a United States company. It receives nothing about your golf. If you download or use the Android app from GitHub, it receives your IP address and standard request headers, and may handle them outside Australia.</p>
 <p>Our email goes to Zoho's Australian service. Zoho is an international group, and its policy explains where it may handle data. Apple and Google are United States companies, and what they handle for your phone and its app store may be stored or handled outside Australia. That includes an Android backup that holds what Pencil keeps.</p>
 <p>Your rounds, scores and names don't go overseas through us, because they don't leave your phone through us at all.</p>
-<h2 id="what-pencil-uses-on-your-phone">What Pencil uses on your phone</h2>
+</section>
+<section id="what-pencil-uses-on-your-phone">
+<h2>What Pencil uses on your phone</h2>
 <ul>
 <li><strong>Location.</strong> Only for courses near you, and only after your phone has asked you and you've said yes. It's optional. The Android app asks for approximate location only. See &quot;Location&quot;.</li>
 <li><strong>The camera or a photo.</strong> Only for scanning a scorecard. Pencil asks your phone for the camera the first time you tap the shutter on the scan screen. Once allowed, the camera is on only while the scan screen is open and in front of you, to show the card in the frame and to take the picture when you tap. Pencil has no code that uses the camera on any other screen, none that records video or sound, and none that looks through your photos: the photo chooser hands over the one photo you pick. You can take the permission away in your phone's settings; scanning then falls back to your phone's own camera or photo chooser (in the Android app, the photo chooser). See &quot;Scanning a scorecard&quot;.</li>
@@ -455,13 +617,17 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 </ul>
 <p><strong>Android permissions.</strong> The Android app from GitHub declares four permissions to Android: internet access, approximate location, the camera, and installing packages, which is what lets it install an update you've chosen. Android asks you before Pencil can use your location or the camera. The app declares no permission for precise location, storage, your photos, the microphone, contacts, notifications or running in the background. Keeping the screen on, the share sheet, the photo chooser and the file picker need none.</p>
 <p>Pencil has no code that uses your contacts, microphone, calendar, phone calls or messages.</p>
-<h2 id="backups">Backups</h2>
+</section>
+<section id="backups">
+<h2>Backups</h2>
 <p>Pencil has no automatic backup of its own, no sync and no accounts. We have no copy of your rounds, so we can't restore them, move them to a new phone or look them up for you.</p>
 <p><strong>A backup you make yourself.</strong> Save, beside Backup under &quot;Your rounds&quot; in Settings, puts everything Pencil keeps on your phone into one file and hands it to your phone's share sheet. &quot;Sharing and exporting&quot; lists what the file holds. Where you keep it is up to you. We never receive it.</p>
 <p><strong>Restoring.</strong> Restore, beside Backup, opens your phone's file picker. Pencil reads the file you choose, on your phone. If it isn't a Pencil backup, or it's larger than 8 megabytes, Pencil says &quot;That isn't a Pencil backup.&quot; and keeps nothing from it. If it is one, Pencil shows the name in it, how many finished rounds it holds and the date of the latest round in it, and waits. Any round or course in the file that Pencil can't read is left out. If you tap Replace, what's in the file takes the place of everything Pencil had saved on your phone. That can't be undone. If you tap Cancel, nothing changes. Restoring sends nothing to us or to anyone else. A backup can be restored on the phone it came from or on another one.</p>
 <p><strong>Your phone's own backup.</strong> This is separate from the backup file above. The Android app allows Android's automatic backup and keeps nothing out of it. If backup is turned on for your phone, Android can copy what Pencil has saved to your Google account, so it can come back on a new phone: your name and starting handicap, your settings, your rounds with their scores and the names and handicaps in them, the remembered names and the saved courses. Android may also copy the same data straight across when you set up a new phone from your old one. Whoever restores that backup gets all of it. Google handles the backup under its own terms. We never receive it and can't see it. You can turn backup off, or delete a backup, in your phone's settings or your Google account. Whether and when Android makes or restores a backup is up to Android, so don't count on it in place of a backup file. The iPhone app, which has not been released, doesn't keep its data out of an iPhone's backups either.</p>
 <p>If your rounds matter to you, save a backup from time to time and keep the file somewhere safe. Export, beside Spreadsheet, gives you a spreadsheet file of your finished rounds as a record, but Pencil can't load rounds back in from a spreadsheet.</p>
-<h2 id="security">Security</h2>
+</section>
+<section id="security">
+<h2>Security</h2>
 <p>What we do:</p>
 <ul>
 <li>Pencil talks to our server over HTTPS, so data is encrypted on its way between your phone and Cloudflare. Our server's requests to Anthropic also travel over HTTPS.</li>
@@ -491,7 +657,9 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 <li>Course details and your search text aren't end-to-end encrypted: our server has to read them to answer.</li>
 <li>No system is perfectly secure.</li>
 </ul>
-<h2 id="how-long-we-keep-it">How long we keep it</h2>
+</section>
+<section id="how-long-we-keep-it">
+<h2>How long we keep it</h2>
 <ul>
 <li><strong>On your phone:</strong> your name, starting handicap, settings, rounds, remembered names and handicaps, and saved courses stay until you delete them, use Erase in Settings, delete Pencil from your phone or clear its storage. A remembered name also goes when the last round that person is in is deleted, or when you've started rounds with 12 other people since you last played with that person, and any handicap remembered with it goes at the same time. Nothing on the phone expires with time. The one thing Pencil trims by itself is the list of saved courses you haven't played, added or corrected, as described under &quot;Courses kept on your phone&quot;.</li>
 <li><strong>Backup files, exports and pictures you've made:</strong> wherever you sent them, for as long as you keep them there. The app's own temporary copy of the last one you shared stays until the next one replaces it or you use Erase in Settings.</li>
@@ -507,7 +675,9 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 <li><strong>A downloaded update</strong> (the Android app from GitHub only): kept in the app's own temporary storage and deleted the next time the app starts, or sooner if another update is downloaded.</li>
 <li><strong>Connection details:</strong> our server keeps none, apart from the stub in a request count. Cloudflare keeps its own under its own policy, and so does GitHub for the Android app's downloads and update checks.</li>
 </ul>
-<h2 id="how-to-delete-your-data">How to delete your data</h2>
+</section>
+<section id="how-to-delete-your-data">
+<h2>How to delete your data</h2>
 <p>Almost everything is on your phone, so most deleting is done there.</p>
 <p><strong>One score.</strong> On the scoring screen, tap the score you gave again to clear it. For a finished round, open its full scorecard and tap Edit scores to get there.</p>
 <p><strong>A round you're playing.</strong> Open the More menu on the scoring screen and tap End round, then Discard. If any scores have been entered, the button changes to &quot;Tap again&quot;: tap it to confirm. The round is removed from your phone. So are the remembered names of any players in it who aren't in another of your rounds.</p>
@@ -525,7 +695,9 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 <p><strong>Emails.</strong> Email support@teloone.au and ask us to delete your messages.</p>
 <p><strong>If your name is in someone else's Pencil.</strong> Another player may have typed your name into their phone to keep your score and, in a Stableford round, a handicap for you. That stays on their phone and never reaches us, so we can't see or remove it. Ask them to delete the round. That also takes your name, and any handicap remembered with it, off their remembered names, unless you're in another of their rounds. It doesn't take you out of a backup file they've already saved.</p>
 <p><strong>What we can't reach.</strong> Anything on your phone or anyone else's, your phone's own backups, pictures and files already shared, and what Anthropic received. Our database's recovery history can keep a deleted row for up to 30 days.</p>
-<h2 id="your-rights">Your rights</h2>
+</section>
+<section id="your-rights">
+<h2>Your rights</h2>
 <p>You can ask us:</p>
 <ul>
 <li>what personal information we hold about you</li>
@@ -536,7 +708,9 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 <p>Email support@teloone.au. It's free. In most cases the honest answer will be that we hold nothing about you: no account, no rounds, no name. What we could hold is an email you sent us, a course, card or correction you sent in (which carries no record of who sent it), and a short-lived request count made from your IP address. We may ask a question or two to make sure a request is genuine, but we won't ask for more than we need. We aim to reply within 30 days. If we can't do what you ask, we'll tell you why.</p>
 <p>What Pencil keeps on your phone is yours to correct or delete without asking us. A score can be changed while the round is being played, and afterwards with Edit scores on the round's full scorecard. Any course on your phone that has a card can be edited from its page. To change your name or your starting handicap, use Erase in Settings and set Pencil up again, exporting your rounds first if you want a record of them. &quot;How to delete your data&quot; above covers the rest.</p>
 <p>If you're not happy with how we've handled your information or a request, tell us first and we'll try to put it right. If you're still not satisfied, you can complain to the Office of the Australian Information Commissioner at <a href="https://www.oaic.gov.au">oaic.gov.au</a>.</p>
-<h2 id="if-you-re-in-the-european-union-or-united-kingdom">If you're in the European Union or United Kingdom</h2>
+</section>
+<section id="if-you-re-in-the-european-union-or-united-kingdom">
+<h2>If you're in the European Union or United Kingdom</h2>
 <p>If the GDPR or UK GDPR applies to you, here's the legal basis for what we do:</p>
 <ul>
 <li><strong>Providing the service you asked for:</strong> answering course searches, including with your position when you've allowed it, adding a course or card you send to the open course library, holding a correction you send until it's checked, and reading a scorecard you scan.</li>
@@ -544,15 +718,26 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 </ul>
 <p>Your phone asks for your permission before Pencil can read your location or use the camera, and you can withdraw either at any time in your phone's settings.</p>
 <p>You have the right to access, correct and erase your personal information, to restrict or object to how we use it, and to receive it in a portable form. Your rounds are already in your hands. In Settings, Save beside Backup gives you everything Pencil keeps on your phone as one file, Export gives you all your finished rounds as a spreadsheet file, and Erase deletes everything Pencil keeps on your phone. For anything we hold, email support@teloone.au. You can also complain to your local data protection authority, which in the UK is the Information Commissioner's Office.</p>
-<h2 id="children">Children</h2>
+</section>
+<section id="children">
+<h2>Children</h2>
 <p>Pencil isn't aimed at children under 13, and we don't knowingly collect personal information from them. It never asks anyone's age. A child's name typed in as a player stays on that phone and never reaches us. If you're a parent or guardian and think your child has sent us personal information, for example in an email or in the name of a course, email support@teloone.au and we'll remove it.</p>
-<h2 id="data-breaches">Data breaches</h2>
+</section>
+<section id="data-breaches">
+<h2>Data breaches</h2>
 <p>If a data breach involving Pencil is likely to cause someone serious harm, we'll tell the people affected and the Office of the Australian Information Commissioner, as the Notifiable Data Breaches scheme requires, where it applies to us. Because there are no accounts and we don't know who uses Pencil, we may only be able to tell people through our website at icant.golf.</p>
-<h2 id="changes-to-this-policy">Changes to this policy</h2>
+</section>
+<section id="changes-to-this-policy">
+<h2>Changes to this policy</h2>
 <p>If we change this policy, we'll update this page and the date at the top. If a change is significant, such as collecting something new, sending something new to our server or using a new service, we'll also say so on the website at <a href="https://icant.golf">icant.golf</a> before it takes effect.</p>
-<h2 id="contact">Contact</h2>
+</section>
+<section id="contact">
+<h2>Contact</h2>
 <p>Telo One, ABN 74 169 269 966, 52/92 Walkerville Terrace, Walkerville SA 5081, Australia. Email support@teloone.au.</p>
-
+</section>
+</div>
+</div>
+<a class="jump" href="#contents">Contents</a>
 <footer>
   <span>Pencil is made by Telo One in Adelaide.</span>
   <nav aria-label="More">
@@ -564,7 +749,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":8000}}'>
 // A picture of the real website, made by scripts/boards.mjs from site/. Change the site, not this file.
 class Component extends DCLogic {
   renderVals() { return {}; }

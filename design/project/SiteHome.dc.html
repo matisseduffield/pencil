@@ -79,23 +79,63 @@ footer { margin: 88px 0 0; padding: 22px 0 40px; border-top: 1px solid #2A2A2D; 
 footer a { color: #A0A0A3; text-decoration: none; }
 footer a:hover { color: #EAEAEA; }
 footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
-.doc { max-width: 720px; padding-top: 28px; }
-.doc .home { display: inline-flex; align-items: center; gap: 12px; height: 44px; font-family: "Source Serif 4", Georgia, serif; font-size: 22px; text-decoration: none; }
-.doc .home img { width: 32px; height: 32px; }
-.doc h1 { margin: 34px 0 0; font-size: 36px; font-weight: 500; line-height: 1.15; }
-.doc .date { margin: 8px 0 0; color: #A0A0A3; }
-.doc h2 { margin: 44px 0 0; padding-bottom: 8px; border-bottom: 1px solid #3A3A3D; font-size: 21px; font-weight: 500; line-height: 1.3; scroll-margin-top: 16px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 22px; }
+.top .home { display: inline-flex; align-items: center; gap: 12px; height: 44px; font-family: "Source Serif 4", Georgia, serif; font-size: 22px; text-decoration: none; }
+.top .home img { width: 32px; height: 32px; }
+.top nav { display: flex; gap: 6px; }
+.top nav a { height: 44px; padding: 0 10px; display: flex; align-items: center; font-size: 16px; color: #A0A0A3; text-decoration: none; }
+.top nav a:hover { color: #EAEAEA; }
+.top nav a[aria-current] { color: #EAEAEA; box-shadow: inset 0 -2px 0 #EAEAEA; }
+.doc h1 { margin: 64px 0 0; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 64px; line-height: 1; letter-spacing: -0.015em; }
+.doc .date { margin: 16px 0 0; font-size: 15px; color: #8D8F96; }
+.doc .cols { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: start; gap: 72px; margin-top: 56px; padding-top: 28px; border-top: 1px solid #BDBDC0; }
+.doc .toc, .doc .jump { display: none; }
+.doc .side { position: sticky; top: 20px; max-height: calc(5593px - 40px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3A3A3D transparent; }
+.doc .side ol, .doc .toc ol { margin: 0; padding: 0; list-style: none; counter-reset: line; font-size: 14.5px; line-height: 1.3; }
+.doc .side li, .doc .toc li { counter-increment: line; display: grid; grid-template-columns: 30px minmax(0, 1fr); margin: 0; }
+.doc .side li::before, .doc .toc li::before { content: counter(line); padding-top: 4px; font-family: "Source Serif 4", Georgia, serif; font-variant-numeric: lining-nums tabular-nums; color: #6E6E72; }
+.doc .side a, .doc .toc a { padding: 4px 0; color: #A0A0A3; text-decoration: none; }
+.doc .side a:hover, .doc .toc a:hover { color: #EAEAEA; }
+.doc .text { max-width: 688px; font-size: 17px; line-height: 1.6; }
+.doc .text > :first-child { margin-top: 0; }
 .doc p { margin: 14px 0 0; color: #D4D4D6; }
-.doc ul { margin: 12px 0 0; padding-left: 22px; color: #D4D4D6; }
-.doc li { margin-top: 6px; }
+.doc .lead { font-size: 21px; line-height: 1.5; color: #EAEAEA; }
+.doc .lead + .lead { margin-top: 16px; font-size: 18px; color: #D4D4D6; }
+.doc ul { margin: 12px 0 0; padding-left: 20px; color: #D4D4D6; }
+.doc li { margin-top: 7px; }
+.doc li::marker { color: #6E6E72; }
 .doc strong { color: #EAEAEA; font-weight: 600; }
-.doc .contents { margin: 28px 0 0; padding: 0; list-style: none; columns: 2; column-gap: 32px; font-size: 15px; }
-.doc .contents li { margin: 0 0 6px; break-inside: avoid; }
-.doc .contents a { color: #A0A0A3; text-decoration: none; }
-.doc .contents a:hover { color: #EAEAEA; text-decoration: underline; }
+.doc .text a { color: #EAEAEA; }
+.doc section { counter-increment: part; margin-top: 76px; scroll-margin-top: 24px; }
+.doc .text { counter-reset: part; }
+.doc h2 { margin: 0; padding-top: 14px; border-top: 1px solid #3A3A3D; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 32px; line-height: 1.15; letter-spacing: -0.01em; }
+.doc h2::before { content: counter(part); display: block; margin-bottom: 10px; font-size: 17px; line-height: 1; letter-spacing: 0; font-variant-numeric: lining-nums; color: #8D8F96; }
+.doc h2 + p, .doc h2 + ul, .doc h2 + .item { margin-top: 20px; }
+.doc section:target h2 { border-top-color: #FF8C4A; }
+.doc section:target h2::before { color: #FF8C4A; }
+.doc #the-short-version ul { padding: 0; list-style: none; border-bottom: 1px solid #2A2A2D; }
+.doc #the-short-version li { margin: 0; padding: 13px 0; border-top: 1px solid #2A2A2D; color: #EAEAEA; }
+.doc .item { margin-top: 36px; }
+.doc h3 { margin: 0; padding-bottom: 10px; border-bottom: 1px solid #BDBDC0; font-size: 19px; font-weight: 600; line-height: 1.3; }
+.doc dl { margin: 0; }
+.doc .row { display: grid; grid-template-columns: 172px minmax(0, 1fr); gap: 20px; padding: 10px 0; border-bottom: 1px solid #2A2A2D; }
+.doc dt { padding-top: 1px; font-size: 15px; color: #8D8F96; }
+.doc dd { margin: 0; font-size: 16px; line-height: 1.55; color: #D4D4D6; }
+.full { min-height: 5593px; min-height: 5593px; display: flex; flex-direction: column; }
+.full > .wrap { width: 100%; box-sizing: border-box; }
+.lost { flex: 1; width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding-top: 56px; padding-bottom: 56px; }
+.lost .hole { display: flex; align-items: center; gap: 36px; }
+.lost .num { margin: 0; font-family: "Source Serif 4", Georgia, serif; font-size: 190px; line-height: .78; letter-spacing: -0.03em; font-variant-numeric: lining-nums; color: #EAEAEA; }
+.lost .lines { display: flex; flex-direction: column; align-items: flex-start; }
+.lost h1 { margin: 0; font-size: 32px; font-weight: 500; line-height: 1.2; }
+.lost p { margin: 4px 0 0; font-size: 22px; color: #A0A0A3; }
+.lost .next { margin-top: 6px; height: 44px; display: inline-flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 500; color: #FF8C4A; text-decoration: none; }
+.lost .next::after { content: ""; width: 10px; height: 10px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: rotate(45deg); }
+.lost .next:hover { color: #FF9D63; }
+.full footer { margin-top: 0; }
 </style>
 </helmet>
-<div class="site" style="min-height: 5593px; box-sizing: border-box; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
+<div class="site" style="min-height: 5593px; position: relative; box-sizing: border-box; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
 <main>
   <header class="wrap hero">
     <div class="pitch">
@@ -110,7 +150,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
     </div>
     <div class="duo">
       <figure class="phone"><img src="/_blob/e113e628fd36ba09cfde7b1a3297e80a" width="780" height="1688" alt="Scoring hole 7: a small scorecard for three players and a row of scores to tap."></figure>
-      <figure class="phone"><img src="/_blob/012fb85d4940e206646d88aa37fb96de" width="780" height="1688" alt="The home screen: a handicap, average scores on par 3s, 4s and 5s, and the last ten rounds."></figure>
+      <figure class="phone"><img src="/_blob/043bbc194671489490aa94bcac69ba06" width="780" height="1688" alt="The home screen: a handicap, average scores on par 3s, 4s and 5s, and the last ten rounds."></figure>
     </div>
   </header>
 
@@ -127,7 +167,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
       <h2>One tap a score</h2>
       <p>A card for up to four players. Each score takes its colour from the result, or circles and squares if you'd rather.</p>
     </div>
-    <figure class="phone"><img src="/_blob/cb6a047edab0fb992a1a92ec9dd88d9d" width="780" height="1688" alt="A finished scorecard for three players, each score coloured by its result."></figure>
+    <figure class="phone"><img src="/_blob/9a0285e6513d7428a34ba6d688d4ee4f" width="780" height="1688" alt="A finished scorecard for three players, each score coloured by its result."></figure>
   </section>
 
   <section class="wrap feature">
@@ -135,7 +175,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
       <h2>Strokes or Stableford</h2>
       <p>Play for points and Pencil does the sums. Give each player a handicap for the day, and each score shows what it's worth before you tap it.</p>
     </div>
-    <figure class="phone"><img src="/_blob/951a9b1a97873a53327d14e609c085a8" width="780" height="1688" alt="Scoring hole 7 in Stableford: each player's points so far, and the points each score would earn."></figure>
+    <figure class="phone"><img src="/_blob/901c2bd8884c856b7351a3e50a200e88" width="780" height="1688" alt="Scoring hole 7 in Stableford: each player's points so far, and the points each score would earn."></figure>
   </section>
 
   <section class="wrap feature">
@@ -143,7 +183,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
       <h2>Scan the scorecard</h2>
       <p>Point the camera at a course's card and Pencil reads the pars, indexes and lengths. Anything it isn't sure of is marked for you to check before you save. The photo is read by an AI service, not on your phone.</p>
     </div>
-    <figure class="phone"><img src="/_blob/67a764df7f877df6e97a7625e173fc42" width="780" height="1688" alt="Checking a scanned card: every hole's par, index and length, with the numbers to check marked in amber."></figure>
+    <figure class="phone"><img src="/_blob/80cb668c278485898f36dda96ed18330" width="780" height="1688" alt="Checking a scanned card: every hole's par, index and length, with the numbers to check marked in amber."></figure>
   </section>
 
   <section class="wrap feature">
@@ -151,7 +191,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
       <h2>A handicap that keeps itself</h2>
       <p>Worked out on your phone from the best 8 of your last 20 full rounds, using the tee's rating and slope once you've added them from the scorecard. It's a guide for your group, not an official handicap.</p>
     </div>
-    <figure class="phone"><img src="/_blob/e1c7f173570fec4c528d0f89c27c2a02" width="780" height="1688" alt="The handicap screen: an index of 7.9, a chart of the last 20 rounds, and the best 8 listed."></figure>
+    <figure class="phone"><img src="/_blob/d3db5331c867ba4bf2a5ea0d850818eb" width="780" height="1688" alt="The handicap screen: a handicap of 7.9, a chart of the last 20 rounds, and the best 8 listed."></figure>
   </section>
 
   <section class="wrap feature">
@@ -170,7 +210,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
       <h2>Your course is probably here</h2>
       <p>About 1,800 courses across Australia and New Zealand are listed by name, and about a third already have their pars. Where one has no card yet, the first player to add it fills it in for everyone. Spot a mistake on a card and you can correct it; once we've checked the change, everyone gets it.</p>
     </div>
-    <figure class="phone"><img src="/_blob/c44c1b9a33741f408fedd3ffd88c8e29" width="780" height="1688" alt="The courses list: courses already played with a best score, then others nearby."></figure>
+    <figure class="phone"><img src="/_blob/5171e3d35a70a95793a2b77676c10ed6" width="780" height="1688" alt="The courses list: courses already played with a best score, then others nearby."></figure>
   </section>
 
   <div class="wrap">
