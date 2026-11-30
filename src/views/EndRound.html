@@ -20,9 +20,9 @@
 
     <div style="display: grid; grid-template-columns: repeat({{cols}}, minmax(0, 1fr)); margin-top: 22px">
       <sc-for list="{{players}}" as="p">
-        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px">
+        <div style="min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px">
           <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 34px; line-height: 1.1">{{p.total}}</span>
-          <span style="font-size: 14px; color: #A0A0A3">{{p.name}} <span style="color: {{p.vsC}}">{{p.vs}}</span></span>
+          <span style="max-width: 100%; box-sizing: border-box; padding: 0 3px; display: flex; justify-content: center; gap: 4px; font-size: 14px; color: #A0A0A3"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.name}}</span><span style="flex: none; color: {{p.vsC}}">{{p.vs}}</span></span>
         </div>
       </sc-for>
     </div>

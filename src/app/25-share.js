@@ -102,11 +102,20 @@
       r.players.forEach(function (pl, i) { p.text(sum(idx, pl.s), col(i), y, font, '#EAEAEA', 'right'); });
     }
     p.text('Hole', PAD, y, f);
+    // One size for every name: the largest at which the longest fits, down to seven tenths; past that they are cut.
+    var px = size, room = colW - 16;
+    for (; px > size * 0.7; px -= 2) {
+      o.g.font = '400 ' + px + 'px ' + SERIF;
+      if (r.players.every(function (pl) { return o.g.measureText(pl.name).width <= room; })) break;
+    }
     r.players.forEach(function (pl, i) {
       var name = pl.name;
-      o.g.font = f;
-      while (name.length > 2 && o.g.measureText(name).width > colW - 16) name = name.slice(0, -1);
-      p.text(name, col(i), y, f, '#EAEAEA', 'right');
+      o.g.font = '400 ' + px + 'px ' + SERIF;
+      if (o.g.measureText(name).width > room) {
+        while (name.length > 1 && o.g.measureText(name + '…').width > room) name = name.slice(0, -1);
+        name += '…';
+      }
+      p.text(name, col(i), y, '400 ' + px + 'px ' + SERIF, '#EAEAEA', 'right');
     });
     p.rule(PAD, y + 18, right, y + 18);
     y += 10;

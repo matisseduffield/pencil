@@ -174,7 +174,9 @@
           var on = i === 1;
           return { n: n, w: WORDS[i], c: on ? '#4DBB7F' : '#EAEAEA', lc: on ? '#4DBB7F' : '#6E6E72', line: on ? '#4DBB7F' : '#2E2E31' };
         }),
-        bars: BARS.map(function (h) { return { h: h, c: h < 30 ? '#4DBB7F' : '#45454A' }; })
+        bars: BARS.map(function (h) { return { h: h, c: h < 30 ? '#4DBB7F' : '#45454A' }; }),
+        // Three players' Stableford points, the leader marked.
+        pts: [['Sam', 34], ['Jo', 36], ['Alex', 31]].map(function (x) { return { who: x[0], n: x[1], c: x[1] === 36 ? '#4DBB7F' : '#EAEAEA', line: x[1] === 36 ? '#4DBB7F' : '#3A3A3D' }; })
       };
     }
   };

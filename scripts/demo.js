@@ -58,6 +58,13 @@
     // The same round scored in Stableford points, each player off their handicap for the day.
     if (mode === 'stb') { var now = state.rounds[state.rounds.length - 1]; now.fmt = 'stableford'; [8, 18, 4].forEach(function (h, i) { now.players[i].hcp = h; }); }
   }
-  localStorage.setItem('pencil.v1', JSON.stringify(state));
+  // &long: the longest names a person can type, and four players, to see what a crowded screen does.
+  var text = JSON.stringify(state);
+  if (new URLSearchParams(location.search).get('long') != null) {
+    if (state.current) { var r = state.rounds[state.rounds.length - 1]; r.players.push({ name: 'Maximilian', hcp: 27, s: r.players[1].s.slice() }); text = JSON.stringify(state); }
+    text = text.replace(/"Sam"/g, '"Christopher"').replace(/"Jo"/g, '"Alexandria"').replace(/"Alex"/g, '"Bartholomew"').replace(/"Jo":/g, '"Alexandria":').replace(/"Alex":/g, '"Bartholomew":')
+      .replace(/"Riverside"/g, '"The Grange Golf Club West Course"').replace(/"Lakeside"/g, '"Royal Adelaide Golf Club"');
+  }
+  localStorage.setItem('pencil.v1', text);
   location.replace('/' + location.hash);
 })();

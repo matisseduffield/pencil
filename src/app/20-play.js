@@ -282,6 +282,9 @@
         if (!clear && st.settings.after === 'next') ctx.set({ sel: L.nextPlayer(r, h, sel) });
       }
 
+      var SANS = "'Hanken Grotesk', system-ui, sans-serif", who = r.players.map(function (p) { return p.name; });
+      var widest = function (size) { return Math.max.apply(null, who.map(function (n) { return S.textW(n, '600 ' + size + 'px ' + SANS); })); };
+      var nameSize = widest(16) > 74 ? 14 : 16, nameW = Math.max(50, Math.min(78, Math.ceil(widest(nameSize)) + 8));
       var nines = [];
       for (var from = first; from <= lastHole; from += 9) nines.push(holes.filter(function (i) { return i >= from && i < from + 9; }));
       var blocks = nines.map(function (idx, k) {
@@ -365,6 +368,8 @@
         head: r.course.name + (r.course.tee && r.course.tee.name ? ' · ' + r.course.tee.name + ' tees' : ''),
         holeNo: h + 1, holeTitle: 'Hole ' + (h + 1), facts: facts(st, r, h),
         nines: blocks, keys: keys, extra: extra,
+        // Names get the room they need, up to a point: past that they are set a little smaller, then cut.
+        nameW: nameW, nameSize: nameSize,
         moreOpen: !!ui.more, toggleMore: function () { ctx.set({ more: !ui.more }); },
         otherN: other ? current : '…', otherCls: other ? S.mark(st, current, par) : '',
         otherColor: other ? S.paint(st, current, par) : '#A0A0A3', otherSub: other ? '#EAEAEA' : '#A0A0A3', otherLine: other ? '#EAEAEA' : 'transparent',
@@ -449,12 +454,18 @@
       }
       function label(word, idx) { var p = sum(idx.map(function (h) { return par[h]; })); return word + (p ? ' · Par ' + p : ''); }
       var totalPar = L.parOf(r), at = r.hole == null ? holes[0] : r.hole;
+      // The label column is as wide as its longest line; the players share what is left of the screen.
+      var SERIF = "'Source Serif 4', Georgia, serif", names = r.players.map(function (p) { return p.name; });
+      var labels = [label('Out', front), label('In', back), label('Total', holes), 'Vs par', 'Handicap'];
+      var labW = Math.ceil(Math.max.apply(null, labels.map(function (t) { return S.textW(t, '20px ' + SERIF); }))) + 6;
+      var screenW = Math.min(window.innerWidth || 390, 520), colW = (screenW - 40 - 8 - labW) / names.length;
       return {
         title: 'Scorecard',
+        labW: labW, nameSize: S.sizeFor(names, colW - 5, 21, 12, SERIF),
         tableCls: st.settings.scores === 'classic' ? 'cl' : '',
         head: r.course.name + ' · ' + (r.done ? L.fmtDate(r.date) : 'Hole ' + (at + 1)),
         share: function () { P.shareCard(st, r); },
-        cols: r.players.length, colW: r.players.length > 3 ? 52 : 66,
+        cols: r.players.length,
         names: r.players.map(function (p) { return p.name; }),
         two: two, front: rows(two ? front : holes), back: two ? rows(back) : [],
         outLabel: label('Out', front), inLabel: label('In', back), totalLabel: label('Total', holes),

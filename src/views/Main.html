@@ -37,14 +37,14 @@
   <section class="{{tableCls}}" aria-label="Card so far" style="margin-top: 26px; flex: none; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; display: flex; flex-direction: column; gap: 14px">
     <sc-for list="{{nines}}" as="nine">
       <div>
-        <div style="display: grid; grid-template-columns: 50px repeat(9, minmax(0, 1fr)) 38px; height: 30px; align-items: center; border-bottom: 1px solid #BDBDC0; font-size: 16px">
+        <div style="display: grid; grid-template-columns: {{nameW}}px repeat(9, minmax(0, 1fr)) 38px; height: 30px; align-items: center; border-bottom: 1px solid #BDBDC0; font-size: 16px">
           <span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 14px; color: #A0A0A3">Hole</span>
           <sc-for list="{{nine.heads}}" as="h">
             <button aria-label="{{h.label}}" onClick="{{h.go}}" style="height: 30px; border: 0; padding: 0; font: inherit; cursor: pointer; color: {{h.fg}}; background: {{h.bg}}">{{h.n}}</button>
           </sc-for>
           <span style="text-align: right; font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 14px; color: #A0A0A3">{{nine.sumLabel}}</span>
         </div>
-        <div style="display: grid; grid-template-columns: 50px repeat(9, minmax(0, 1fr)) 38px; height: 26px; align-items: center; font-size: 15px; color: #A0A0A3">
+        <div style="display: grid; grid-template-columns: {{nameW}}px repeat(9, minmax(0, 1fr)) 38px; height: 26px; align-items: center; font-size: 15px; color: #A0A0A3">
           <span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 14px">Par</span>
           <sc-for list="{{nine.pars}}" as="p">
             <span style="text-align: center; line-height: 26px; background: {{p.bg}}">{{p.v}}</span>
@@ -52,8 +52,8 @@
           <span style="text-align: right">{{nine.parSum}}</span>
         </div>
         <sc-for list="{{nine.rows}}" as="r">
-          <button class="row" data-cur="{{r.selected}}" aria-pressed="{{r.selected}}" aria-label="{{r.label}}" onClick="{{r.select}}" style="width: 100%; display: grid; grid-template-columns: 50px repeat(9, minmax(0, 1fr)) 38px; height: 44px; align-items: center; border: 0; padding: 0; font: inherit; font-size: 19px; color: #EAEAEA; text-align: left; cursor: pointer; background: {{r.bg}}">
-            <span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 16px; font-weight: {{r.weight}}; color: {{r.nameColor}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 4px">{{r.name}}</span>
+          <button class="row" data-cur="{{r.selected}}" aria-pressed="{{r.selected}}" aria-label="{{r.label}}" onClick="{{r.select}}" style="width: 100%; display: grid; grid-template-columns: {{nameW}}px repeat(9, minmax(0, 1fr)) 38px; height: 44px; align-items: center; border: 0; padding: 0; font: inherit; font-size: 19px; color: #EAEAEA; text-align: left; cursor: pointer; background: {{r.bg}}">
+            <span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: {{nameSize}}px; font-weight: {{r.weight}}; color: {{r.nameColor}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 4px">{{r.name}}</span>
             <sc-for list="{{r.cells}}" as="c">
               <span style="height: 44px; display: flex; align-items: center; justify-content: center; color: {{c.color}}; background: {{c.bg}}"><span class="mk {{c.cls}}">{{c.v}}</span></span>
             </sc-for>

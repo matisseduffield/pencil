@@ -22,6 +22,7 @@
     });
   };
 
+  var measure = null;
   var S = P.S = {
     DASH: DASH, EMPTY: EMPTY, GREEN: GREEN,
 
@@ -34,6 +35,21 @@
     // The round an address means: its id if it gives one, else the one being played.
     roundFor: function (ctx) { return ctx.args[0] ? S.round(ctx.state, ctx.args[0]) : S.current(ctx.state); },
     hcp: function (st) { return L.handicap(st.rounds, st.me && st.me.hcp != null ? st.me.hcp : null); },
+    // How wide a piece of text is, in CSS pixels, in a font given the way a canvas takes it ("500 16px Hanken Grotesk").
+    textW: function (text, font) {
+      try {
+        measure = measure || document.createElement('canvas').getContext('2d');
+        measure.font = font;
+        return measure.measureText(String(text)).width;
+      } catch (e) { return String(text).length * 9; }
+    },
+    // The size, between `min` and `max` pixels, at which every one of `texts` fits in `room` pixels.
+    sizeFor: function (texts, room, max, min, face) {
+      for (var size = max; size > min; size--) {
+        if (texts.every(function (t) { return S.textW(t, size + 'px ' + face) <= room; })) return size;
+      }
+      return min;
+    },
     num: function (v, places) { return v == null ? DASH : v.toFixed(places == null ? 1 : places); },
 
     // Bars for a course's pars: taller and lighter for longer holes.

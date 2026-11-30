@@ -132,14 +132,16 @@
 
       var form = ten.map(L.myScore), best = form.length ? Math.min.apply(null, form) : 0, low = best - 4;
       var span = Math.max(8, Math.max.apply(null, form.concat([low])) - low);
-      v.hasForm = form.length > 1;
-      v.formTitle = 'Last ' + form.length + ' rounds';
+      v.hasForm = form.length > 0; v.hasAvg = form.length > 1;
+      v.formTitle = form.length === 1 ? 'Your rounds' : 'Last ' + form.length + ' rounds';
       v.avg = S.num(L.average(form));
       v.formLabel = 'Your last ' + form.length + ' scores, oldest to newest: ' + form.join(', ') + '. Opens all rounds.';
       v.form = form.map(function (s, i) {
         var latest = i === form.length - 1;
-        return { score: s, h: Math.round((s - low) / span * 108), color: latest ? '#EAEAEA' : (s === best ? '#4DBB7F' : '#45454A'), label: latest ? '#EAEAEA' : '#8D8F96' };
+        return { score: s, h: Math.round((s - low) / span * 108), color: latest ? '#EAEAEA' : (s === best && form.length > 1 ? '#4DBB7F' : '#45454A'), label: latest ? '#EAEAEA' : '#8D8F96', o: 'transparent', op: 1 };
       });
+      // Fewer than ten rounds: the rest of the chart is boxes waiting for them, fading as they go.
+      for (var g = 0; v.form.length < 10; g++) v.form.push({ score: '', h: 34, color: 'transparent', label: 'transparent', o: '#48484C', op: Math.max(0.25, 1 - g * 0.12) });
       return v;
     }
   };
