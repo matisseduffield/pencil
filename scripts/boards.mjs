@@ -130,8 +130,8 @@ function siteCss(width, height) {
 // [board, page file, title, width, height]. A height of "cut" pages is where the board stops: the page goes on.
 const HOME = 'SiteHome', PHONE = 'Phone';
 const SITE = [
-  ['SiteHome', 'index.html', 'Website: home', 1280, 5692],
-  ['SiteHomePhone', 'index.html', 'Website: home, on a phone', 390, 1994],
+  ['SiteHome', 'index.html', 'Website: home', 1280, 5888],
+  ['SiteHomePhone', 'index.html', 'Website: home, on a phone', 390, 2017],
   ['SitePrivacy', 'privacy/index.html', 'Website: privacy (the top of a long page)', 1280, 5900, 'cut'],
   ['SitePrivacyPhone', 'privacy/index.html', 'Website: privacy, on a phone (the top)', 390, 8000, 'cut'],
   ['SiteTerms', 'terms/index.html', 'Website: terms (the top of a long page)', 1280, 2400, 'cut'],
