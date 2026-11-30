@@ -144,7 +144,9 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
   workflow" (its private half lives only in the `RELEASES_DEPLOY_KEY` secret; it was replaced on 30 November 2026
   because the first was saved with Windows line endings, which ssh cannot read. Set a key secret from bytes, never
   from text, on this computer).
-- **Released: 1.0.6 on 30 November 2026** (tag `v1.0.6`: on the welcome screens, "I don't have one yet" and
+- **Released: 1.0.7 on 30 November 2026** (tag `v1.0.7`: the settle-in effect no longer replays on every redraw,
+  which showed as a flicker; Back from a round goes Home; and ten more fixes from a bug sweep, listed in the commit).
+  Before it, 1.0.6 (tag `v1.0.6`: on the welcome screens, "I don't have one yet" and
   "Not now" sit under the orange button, which now keeps the same place on every step). Before it, 1.0.5 (tag `v1.0.5`: long names fit on the scoring screen, scorecard,
   end-of-round sheet and shared card; the scorecard's Total line stays on one line; Home's chart starts from
   the first round; What's new lists Stableford). Before it, 1.0.4 (tag `v1.0.4`: blank Home fitted to the phone with the whole name, a
