@@ -129,6 +129,8 @@ const head = title => `<!doctype html>
 <meta name="theme-color" content="#171719">
 <title>${esc(title)}</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${SHEET}">
 </head>`;
 

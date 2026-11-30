@@ -19,6 +19,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/img/touch-icon.png">
+<link rel="preload" href="/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css?v=5">
 </head>
 <body>
@@ -41,7 +43,7 @@
       </ul>
     </div>
     <div class="duo">
-      <figure class="phone reel"><img src="/img/hole.webp" width="780" height="1688" alt="Scoring hole 7: a small scorecard for three players and a row of scores to tap."><img src="/img/card.webp" width="780" height="1688" alt=""><img src="/img/summary.webp" width="780" height="1688" alt=""></figure>
+      <figure class="phone reel"><img src="/img/hole.webp" width="780" height="1688" fetchpriority="high" alt="Scoring hole 7: a small scorecard for three players and a row of scores to tap."><img src="/img/card.webp" width="780" height="1688" decoding="async" alt=""><img src="/img/summary.webp" width="780" height="1688" decoding="async" alt=""></figure>
       <figure class="phone"><img src="/img/home.webp" width="780" height="1688" alt="The home screen: a handicap, average scores on par 3s, 4s and 5s, and the last ten rounds."></figure>
     </div>
   </header>
