@@ -171,14 +171,26 @@
   }
 
   // Strokes a player gets on each hole, from a handicap index. Without stroke indexes they are spread evenly.
+  // Where each hole comes in the order strokes are given: by stroke index, hardest first. A hole with no index
+  // comes after every hole that has one, in the order played, so two holes never share a place.
+  function rankOf(round) {
+    var si = round.course.si, order = round.course.par.map(function (_, i) { return i; }).sort(function (a, b) {
+      var x = si && si[a] ? si[a] : 100 + a, y = si && si[b] ? si[b] : 100 + b;
+      return x - y || a - b;
+    });
+    var rank = [];
+    order.forEach(function (h, k) { rank[h] = k + 1; });
+    return rank;
+  }
+
   function strokesGiven(round, index) {
     var rs = ratingOf(round), par = round.course.par, n = par.length;
     var ch = index == null ? null : Math.round(index * rs.slope / 113 + (rs.rating - parOf(round)));
+    var rank = rankOf(round);
     return par.map(function (_, i) {
       if (ch == null) return 3;                       // no handicap yet: the cap is par + 5
-      var si = round.course.si && round.course.si[i] ? round.course.si[i] : i + 1;
       var base = Math.floor(ch / n), extra = ch - base * n;
-      return base + (si <= extra ? 1 : 0);
+      return base + (rank[i] <= extra ? 1 : 0);
     });
   }
 
@@ -253,12 +265,7 @@
   function shotsFor(round, hcp) {
     var par = round.course.par, n = par.length, si = round.course.si;
     var ch = hcp == null ? 0 : Math.round(n === 9 ? hcp / 2 : hcp);
-    var order = par.map(function (_, i) { return i; }).sort(function (a, b) {
-      var x = si && si[a] ? si[a] : 100 + a, y = si && si[b] ? si[b] : 100 + b;
-      return x - y || a - b;
-    });
-    var rank = [];
-    order.forEach(function (h, k) { rank[h] = k + 1; });
+    var rank = rankOf(round);
     return par.map(function (_, i) {
       if (ch >= 0) { var base = Math.floor(ch / n), extra = ch - base * n; return base + (rank[i] <= extra ? 1 : 0); }
       return rank[i] > n - Math.min(n, -ch) ? -1 : 0;

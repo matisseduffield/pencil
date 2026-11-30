@@ -306,7 +306,8 @@
           ctx.update(function (s) { s.courses[course.id] = course; });
           // A new course, the first card for a library course, or a correction to a card: all are sent on.
           P.lib.add(Object.assign(base ? { for: base.id } : old ? { fix: old.id } : {}, course));
-          ctx.go(old ? '#/course/' + course.id : '#/new/' + course.id, true);
+          // A corrected card steps back to the course page it was opened from; a new course goes on to a round.
+          if (old) ctx.back('#/course/' + course.id); else ctx.go('#/new/' + course.id, true);
         }
         function edit(key, value) { ui[key][sel] = value; ui.touched[sel] = true; ctx.set({}); }
         return {

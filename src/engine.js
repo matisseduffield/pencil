@@ -176,6 +176,12 @@
   // '#/rounds' is the view "rounds"; '#/course/abc' is "course" with args ['abc'].
 
   var route = { name: null, args: [], key: null }, ui = {}, drawing = false, again = false, wantFocus = null, depth = 0, replacing = false;
+  var shown = null;                                  // the screen, layout and step last settled in
+  var trail = {}, spent = {}, popped = false;        // which screen each step of history showed; steps Back passes over; this draw came from Back or Forward
+
+  // The screen one step behind led only to this one and has done its job: Back will pass over it.
+  // (Start a round and the "choose a course" screen behind it is spent; Back from the round goes Home.)
+  function done(name) { if (depth > 1 && trail[depth - 1] === name) spent[depth - 1] = true; }
 
   function parse() {
     var parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
@@ -208,6 +214,11 @@
     try {
       var next = parse();
       if (!P.state.me && next.name !== 'welcome') { drawing = false; go('#/welcome', true); return; }
+      // An address that names no screen goes Home, and says so, instead of showing Home under the wrong address.
+      if (!P.views[next.name]) { drawing = false; go('#/', true); return; }
+      // A step of history that only led to what is now done (choosing the course for a round since started)
+      // is passed over on the way back.
+      if (spent[depth] && depth > 0 && next.key !== route.key) { drawing = false; history.back(); return; }
       var fresh = next.key !== route.key;
       if (fresh) {
         // The screen being left gets a chance to let go of what it holds (the camera, say).
@@ -216,23 +227,38 @@
         route = next; ui = {};
       }
       var view = P.views[route.name] || P.views.home;
+      trail[depth] = route.name;
       var ctx = {
         state: P.state, args: route.args, ui: ui, accent: ACCENT,
-        set: function (patch) { Object.assign(ui, patch); render(); },
-        update: update, go: go, back: back
+        // A screen's own notes belong to that visit. Something that answers late (a card being read, a timer)
+        // after the person has moved on changes the notes it was given and draws nothing: `live` says which.
+        set: function (patch) { Object.assign(ctx.ui, patch); if (ctx.ui === ui) render(); },
+        live: function () { return ctx.ui === ui; },
+        update: update, go: go, back: back, done: done
       };
       var vals = view.vals(ctx) || {};
-      if (vals.redirect) { drawing = false; go(vals.redirect, true); return; }
+      // A screen that only passes the person on, reached by stepping back, would bounce them forward again:
+      // keep stepping back instead.
+      if (vals.redirect) { drawing = false; if (popped && depth > 0) history.back(); else go(vals.redirect, true); return; }
       vals.accent = ACCENT;
       var host = document.getElementById('app'), bar = document.getElementById('tabs');
-      redraw(typeof view.tpl === 'function' ? view.tpl(ctx) : view.tpl, vals, host, !fresh);
+      var tpl = typeof view.tpl === 'function' ? view.tpl(ctx) : view.tpl;
+      redraw(tpl, vals, host, !fresh);
       if (view.tab) {
-        draw('Nav', { accent: ACCENT, tabs: P.tabs(view.tab) }, bar);
+        // The bar only changes when a different tab is lit, so it is only rebuilt then, not on every redraw.
+        if (bar.getAttribute('data-tab') !== view.tab) {
+          draw('Nav', { accent: ACCENT, tabs: P.tabs(view.tab) }, bar);
+          bar.setAttribute('data-tab', view.tab);
+        }
         bar.hidden = false;
-      } else { bar.hidden = true; bar.replaceChildren(); }
-      if (fresh) {
-        window.scrollTo(0, 0);
-        // Start the settle-in afresh for the new screen (not inside the screenshot frame, where it would be caught half way).
+      } else { bar.hidden = true; bar.replaceChildren(); bar.removeAttribute('data-tab'); }
+      if (fresh) window.scrollTo(0, 0);
+      // A new screen settles in. So does a new step of the same screen (a different layout, or a view's own
+      // `scene`, such as the question the welcome is on); a plain redraw does not. Not inside the screenshot
+      // frame, where it would be caught half way.
+      var scene = route.key + '\n' + tpl + '\n' + (vals.scene == null ? '' : vals.scene);
+      if (scene !== shown) {
+        shown = scene;
         if (window.top === window) {
           host.classList.remove('in'); void host.offsetWidth;
           host.classList.toggle('tab', !!view.tab); host.classList.add('in');
@@ -256,12 +282,13 @@
   // Nothing saved on the phone is touched.
   function oops() {
     var host = document.getElementById('app'), bar = document.getElementById('tabs');
-    bar.hidden = true; bar.replaceChildren();
-    host.innerHTML = '<div class="screen" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center">' +
+    bar.hidden = true; bar.replaceChildren(); bar.removeAttribute('data-tab');
+    host.innerHTML ='<div class="screen" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center">' +
       '<p style="margin: 0; font-size: 22px; font-weight: 500">That screen didn’t open</p>' +
       '<p style="margin: 0; font-size: 16px; color: #A0A0A3">Your rounds are still saved.</p>' +
       '<a href="#/" style="margin-top: 12px; height: 48px; padding: 0 22px; border-radius: 14px; background: #2C2C30; display: flex; align-items: center; font-size: 17px; text-decoration: none">Back to Home</a></div>';
     route = { name: null, args: [], key: null };       // the same address is tried afresh next time
+    shown = null;
   }
 
   function update(fn) {
@@ -283,22 +310,25 @@
   };
 
   // A link marked data-back is a back button: its href is only where to go when there is no history.
+  // A link marked data-replace takes this screen's place in history, so Back does not return to it: for two
+  // screens that are ways of doing the same thing (scan the card, or type it in).
   document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('a[data-back]');
+    var a = e.target.closest && e.target.closest('a[data-back], a[data-replace]');
     if (!a) return;
     e.preventDefault();
-    back(a.getAttribute('href'));
+    if (a.hasAttribute('data-back')) back(a.getAttribute('href')); else go(a.getAttribute('href'), true);
   });
   // Count how deep into the app's own history we are, so Back never leaves the app by surprise.
   // (Moving to a new address also fires popstate, with no state: only a real step back or forward carries one.)
-  window.addEventListener('popstate', function (e) { if (e.state && e.state.d != null) depth = e.state.d; });
+  window.addEventListener('popstate', function (e) { if (e.state && e.state.d != null) { depth = e.state.d; popped = true; } });
   window.addEventListener('hashchange', function () {
     if (!history.state || history.state.d == null) {
-      if (!replacing) depth++;
+      if (!replacing) { depth++; delete spent[depth]; }
       history.replaceState({ d: depth }, '');
     }
     replacing = false;
     render();
+    popped = false;
   });
   history.replaceState({ d: 0 }, '');
 

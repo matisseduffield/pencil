@@ -47,12 +47,15 @@ body {
 input, textarea { -webkit-user-select: text; user-select: text; }
 img { -webkit-user-drag: none; }
 
-/* A new screen settles in; a redraw of the same screen does not move. */
-@keyframes screen-in { from { opacity: 0; transform: translateY(8px); } }
-@keyframes tab-in { from { opacity: 0; } }
-#app.in > .screen { animation: screen-in .16s cubic-bezier(.2, .7, .3, 1) both; }
-#app.in.tab > .screen { animation: tab-in .12s ease-out both; }
-@media (prefers-reduced-motion: reduce) { #app.in > .screen { animation: none; } }
+/* A new screen settles in; a redraw of the same screen does not move. The settle is on the box the screens are
+   drawn into, which stays put: every redraw builds a new .screen, and an effect on that would start again each
+   time a score was tapped or a list arrived, as a flicker. It starts a little see-through, not from nothing, so
+   the screen never blinks out. */
+@keyframes screen-in { from { opacity: .35; transform: translateY(7px); } }
+@keyframes tab-in { from { opacity: .5; } }
+#app.in { animation: screen-in .15s cubic-bezier(.2, .7, .3, 1); }
+#app.in.tab { animation: tab-in .1s ease-out; }
+@media (prefers-reduced-motion: reduce) { #app.in { animation: none; } }
 a { color: #EAEAEA; }
 button, a { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 button:disabled { cursor: default !important; }

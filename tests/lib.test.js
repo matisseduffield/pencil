@@ -245,3 +245,11 @@ test('the handicap for the day follows the tee: index x slope / 113, plus rating
   assert.equal(L.courseHandicap(null, {}, 72), null);
   assert.equal(L.courseHandicap(-1.5, { rating: 70.2, slope: 120 }, 72), -3);
 });
+
+test('handicap strokes: a hole with no index comes after those that have one, never on top of them', () => {
+  const si = PAR.map((_, i) => (i === 2 ? 1 : i === 4 ? 2 : null));
+  const r = round(PAR.slice(), { course: { name: 'Typed in', par: PAR, si, tee: { rating: 72, slope: 113 } } });
+  const given = L.strokesGiven(r, 3);
+  assert.equal(given.reduce((t, v) => t + v, 0), 3);
+  assert.deepEqual([given[2], given[4], given[0], given[1]], [1, 1, 1, 0]);
+});

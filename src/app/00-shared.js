@@ -123,9 +123,11 @@
       var msg;
       try { msg = JSON.parse(e.data); } catch (x) { return; }
       if (msg.type !== 'info') return;
+      var was = P.app.info, same = was && was.version === msg.version && was.location === msg.location && was.camera === msg.camera;
       P.app.info = msg;                                // { version, location, camera }: the last two say what the phone already allows
       if (quietLocate && msg.location) { quietLocate = false; P.lib.locate(true); }
-      P.render();
+      // The phone says this again each time the app comes back to the front. Only what changed needs a redraw.
+      if (!same) P.render();
     };
     P.app.send({ type: 'hello' });
   }
@@ -177,9 +179,12 @@
       if (lib.at && q === lib.q && Date.now() - lib.at < 60000 && !lib.failed && !lib.stale) return;
       lib.busy = true; lib.q = q; lib.stale = false; lib.next = null;
       var url = API + '/api/courses?limit=30' + (q ? '&q=' + encodeURIComponent(q) : '') + (here ? '&lat=' + here.lat.toFixed(2) + '&lng=' + here.lng.toFixed(2) : '');
-      fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (body) {
+      var stop = window.AbortController ? new AbortController() : null;
+      var timer = setTimeout(function () { if (stop) stop.abort(); }, 12000);
+      fetch(url, stop ? { signal: stop.signal } : undefined).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (body) {
         lib.list = body.courses || []; lib.failed = false; keep(lib.list);
       }).catch(function () { lib.failed = true; }).then(function () {
+        clearTimeout(timer);
         var next = lib.next;
         lib.busy = false; lib.at = Date.now(); lib.next = null;
         P.render();

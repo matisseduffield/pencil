@@ -91,7 +91,8 @@
         var holes = L.holesIn(now), at = Math.min(now.hole == null ? holes[0] : now.hole, holes[holes.length - 1]);
         v.now = {
           course: now.course.name,
-          where: 'Hole ' + (at + 1) + ' of ' + now.course.par.length,
+          // Of the holes being played: a front nine is "of 9". A back nine starts at 10, so it has no "of".
+          where: 'Hole ' + (at + 1) + (holes[0] === 0 ? ' of ' + holes.length : ''),
           label: 'Resume round at ' + now.course.name + ', hole ' + (at + 1),
           players: now.players.map(function (p, i) {
             var t = L.totals(now, i);

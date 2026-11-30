@@ -57,14 +57,15 @@
       var st = ctx.state, q = ctx.ui.q || '';
       if (S.current(st)) return { redirect: '#/round' };
       if (!ctx.ui.asked) { ctx.ui.asked = true; P.lib.locate(true); P.lib.fetch(q); }
+      var rows = S.courseRows(st, q);
       return {
         title: 'Choose a course', q: q, setQ: S.search(ctx),
         locate: function () { P.lib.locate(false); },
         addHref: '#/scan' + (q.trim() ? '/named/' + encodeURIComponent(q.trim()) : ''),
         addLabel: q.trim() ? 'Add “' + q.trim() + '”' : 'Add a course',
-        unreached: !S.courseRows(st, q).length && P.lib.failed(), again: P.lib.again,
-        none: !q.trim() && !S.courseRows(st, q).length && P.lib.loaded(q) ? 'No courses near you yet. Search by name, or add yours.' : '',
-        courses: S.courseRows(st, q).slice(0, 40).map(function (row) {
+        unreached: !rows.length && P.lib.failed(), again: P.lib.again,
+        none: !q.trim() && !rows.length && P.lib.loaded(q) ? 'No courses near you yet. Search by name, or add yours.' : '',
+        courses: rows.slice(0, 40).map(function (row) {
           var c = row.c, p = row.played, best = p && p.best != null;
           return {
             name: c.name, href: S.playHref(c), shape: S.shape(c.par),
@@ -133,7 +134,7 @@
       }
       // Leaving the name field keeps the name. It waits a moment first: redrawing at once would take the
       // button away from under the finger that is tapping it.
-      function leave() { setTimeout(function () { if (ui === ctx.ui && /^#\/new\//.test(location.hash)) commit(); }, 250); }
+      function leave() { setTimeout(function () { if (ctx.live() && /^#\/new\//.test(location.hash)) commit(); }, 250); }
       var hasTees = c.tees.length > 1, hasHoles = n === 18, stb = ui.fmt === 'stableford';
       // My own handicap for the day follows the tee until I type one.
       var myHcp = L.courseHandicap(S.hcp(st).index, tee, sum(c.par) * (n === 9 ? 2 : 1));
@@ -230,6 +231,7 @@
             Object.keys(s.hcps).forEach(function (name) { if (s.friends.indexOf(name) < 0) delete s.hcps[name]; });
           });
           ctx.go('#/round', true);
+          ctx.done('play');
         }
       };
     }
@@ -278,8 +280,10 @@
         var row = r.players[sel].s, clear = row[h] === v;
         ui.more = false;
         P.app.tick();
-        ctx.update(function () { row[h] = clear ? null : v; });
-        if (!clear && st.settings.after === 'next') ctx.set({ sel: L.nextPlayer(r, h, sel) });
+        ctx.update(function () {
+          row[h] = clear ? null : v;
+          if (!clear && st.settings.after === 'next') ui.sel = L.nextPlayer(r, h, sel);
+        });
       }
 
       var SANS = "'Hanken Grotesk', system-ui, sans-serif", who = r.players.map(function (p) { return p.name; });
@@ -384,7 +388,7 @@
         finishLabel: r.done ? 'Done' : 'Finish round',
         finish: function () {
           // A finished round opened to correct a score just goes back to its summary.
-          if (r.done) return ctx.go('#/summary/' + r.id, true);
+          if (r.done) return ctx.back('#/summary/' + r.id);
           if (!everyoneDone(r)) return ctx.go('#/end');
           ctx.update(function (s) { finish(s, r); });
           ctx.go('#/summary/' + r.id, true);
@@ -415,12 +419,14 @@
           if (!played) return;
           ctx.update(function (s) { finish(s, r); });
           ctx.go('#/summary/' + r.id, true);
+          ctx.done('round');
         },
         discardLabel: ctx.ui.sure ? 'Tap again' : 'Discard',
         discard: function () {
           if (!ctx.ui.sure && played > 0) return ctx.set({ sure: true });
           ctx.update(function (s) { removeRound(s, r.id); });
           ctx.go('#/', true);
+          ctx.done('round');
         }
       };
     }

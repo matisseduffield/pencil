@@ -29,6 +29,7 @@
       }
       return {
         title: 'Welcome',
+        scene: step,
         isIntro: step === 0, isName: step === 1, isHcp: step === 2, isPlace: step === 3, isDone: step === 4, notDone: step !== 4,
         name: ui.name || '', hcp: hcp,
         setName: function (e) { ui.name = e.target.value; ctx.set({}); },

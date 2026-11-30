@@ -146,7 +146,7 @@
         shrink(file).then(function (blob) {
           return P.lib.scan(blob).then(function (out) {
             // If the person has moved on to another screen while the card was being read, leave them there.
-            if (ui !== ctx.ui || !/^#\/scan/.test(location.hash)) { ui.busy = false; return; }
+            if (!ctx.live() || !/^#\/scan/.test(location.hash)) { ui.busy = false; return; }
             drop();
             S.scan = { course: out.course, unsure: out.unsure || [], photo: URL.createObjectURL(blob), back: '#/scan' + w.tail, base: w.base, typed: w.typed || '' };
             ui.busy = false;
@@ -154,7 +154,7 @@
             ctx.go('#/scan/check', true);
           });
         }).catch(function (err) {
-          if (ui !== ctx.ui || !/^#\/scan/.test(location.hash)) { ui.busy = false; return; }
+          if (!ctx.live() || !/^#\/scan/.test(location.hash)) { ui.busy = false; return; }
           if (ui.still) { URL.revokeObjectURL(ui.still); ui.still = null; }
           ctx.set({ busy: false, said: SAID[err && err.message] || UNAVAILABLE });
         });
@@ -198,8 +198,8 @@
       var c = scan.course, n = c.par.length, units = st.settings.units;
       if (ui.tee == null) ui.tee = scan.tee || 0;
       scan.tee = ui.tee = Math.min(ui.tee, c.tees.length - 1);
-      if (ui.name == null) ui.name = scan.base ? scan.base.name : (c.name || scan.typed || '');
-      var tee = c.tees[ui.tee], mark = marks(scan, tee), name = (ui.name || '').trim(), ok = name.length >= 2;
+      if (scan.name == null) scan.name = scan.base ? scan.base.name : (c.name || scan.typed || '');
+      var tee = c.tees[ui.tee], mark = marks(scan, tee), name = (scan.name || '').trim(), ok = name.length >= 2;
       var sum = function (list) { return list.reduce(function (t, v) { return t + (v || 0); }, 0); };
       var length = S.total(tee.m, 0, n, units), bits = ['Par ' + sum(c.par)];
       if (length) bits.push(L.fmtInt(length) + ' ' + S.unit(units));
@@ -242,8 +242,8 @@
         title: 'Check the card', retakeHref: scan.back,
         notice: scan.base ? 'Saved on your phone, and sent on for other players.' : 'Saved on your phone. Other players see it once it\u2019s approved.',
         hasPhoto: !!scan.photo, photo: scan.photo || '',
-        nameLocked: !!scan.base, nameOpen: !scan.base, name: ui.name || '',
-        setName: function (e) { ui.name = e.target.value; ctx.set({}); },
+        nameLocked: !!scan.base, nameOpen: !scan.base, name: scan.name || '',
+        setName: function (e) { scan.name = e.target.value; ctx.set({}); },
         save: save, saveOff: !ok, saveOpacity: ok ? 1 : 0.4,
         line: bits.join(' · '), rated: S.rated(tee), unit: tee.m ? S.unit(units) : '',
         hasTees: c.tees.length > 1,

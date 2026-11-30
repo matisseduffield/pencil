@@ -6,14 +6,14 @@
 <div class="screen v-ScanCheck" style="--px: 20px; --pb: 20px; display: flex; flex-direction: column">
 
   <header style="display: flex; align-items: center; height: 48px; margin: 0 -14px; flex: none">
-    <a href="{{retakeHref}}" aria-label="Back" style="width: 44px; height: 44px; color: #EAEAEA; display: flex; align-items: center; justify-content: center; text-decoration: none">
+    <a href="{{retakeHref}}" data-replace aria-label="Back" style="width: 44px; height: 44px; color: #EAEAEA; display: flex; align-items: center; justify-content: center; text-decoration: none">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
     </a>
     <h1 style="flex: 1; margin: 0; font-size: 17px; font-weight: 400; color: #A0A0A3">Check the card</h1>
     <button onClick="{{save}}" disabled="{{saveOff}}" style="height: 44px; border: 0; padding: 0 14px; background: none; font: inherit; color: #FF8C4A; font-size: 17px; font-weight: 500; opacity: {{saveOpacity}}; cursor: pointer">Save</button>
   </header>
 
-  <a href="{{retakeHref}}" aria-label="Take the photo again" style="position: relative; margin-top: 10px; height: 92px; flex: none; border-radius: 12px; overflow: hidden; background: repeating-linear-gradient(135deg, #222225 0 10px, #26262A 10px 20px); display: flex; align-items: flex-end; justify-content: flex-end; padding: 10px 12px; box-sizing: border-box; text-decoration: none">
+  <a href="{{retakeHref}}" data-replace aria-label="Take the photo again" style="position: relative; margin-top: 10px; height: 92px; flex: none; border-radius: 12px; overflow: hidden; background: repeating-linear-gradient(135deg, #222225 0 10px, #26262A 10px 20px); display: flex; align-items: flex-end; justify-content: flex-end; padding: 10px 12px; box-sizing: border-box; text-decoration: none">
     <sc-if value="{{hasPhoto}}">
       <img alt="" src="{{photo}}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55">
     </sc-if>
