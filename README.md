@@ -200,7 +200,10 @@ Bundle id `com.matisseduffield.pencil`, iPhone only, iOS 17 or later, dark only.
 each "**Name**" followed by "Label: text" lines); it never changes them. It also writes the not-found page. Its pictures are real
 screens of the app: `node scripts/shots.mjs <folder> <names>` takes them (the preview must be running), and
 they are saved to `site/img/` as WebP, 780 pixels wide. `node scripts/serve-site.mjs 5199` (launch entry
-`pencil-site`) shows the site on this computer. The Worker serves `site/` when it is deployed.
+`pencil-site`) shows the site on this computer. The Worker serves `site/` when it is deployed. The site as it stands (new page layouts, fresh pictures, movement) went live on 30 November 2026.
+Cloudflare adds its Web Analytics script to every page it serves for a browser; the site's own security header
+refuses it, so it never runs, but it should be switched off for icant.golf in the Cloudflare dashboard
+(Analytics & Logs, Web Analytics) so the pages are as plain as the privacy policy says.
 
 ## Looking after the library
 
