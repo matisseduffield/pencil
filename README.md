@@ -351,6 +351,13 @@ holds one. A tee that plays to its own par is its own card ("Royal Melbourne Gol
 Venues with more than one eighteen are now listed by course: the venue's row becomes the first course and
 the others are added at it.
 
+**Fifty in Sydney** (30 November 2026) gave 29 cards, 18 with lengths that add up and 12 with ratings and
+slopes, among them The Australian, both Royal Sydney courses, Elanora and The Lakes. Sydney's clubs change
+often: Moore Park and Chatswood now play 12 holes (which the library cannot hold yet), Lane Cove plays a
+temporary par 60 during building works, The Coast moved to new tees in April 2026, Warringah renumbers its
+holes on 9 December 2026, and Kogarah has closed. Where the map's stroke index is out of date and the club
+gives none, the entry says `"si": null` so the map's is not kept.
+
 ### It is open data
 
 The library starts from OpenStreetMap. That data is under the Open Database License, which asks that a
