@@ -358,6 +358,13 @@ temporary par 60 during building works, The Coast moved to new tees in April 202
 holes on 9 December 2026, and Kogarah has closed. Where the map's stroke index is out of date and the club
 gives none, the entry says `"si": null` so the map's is not kept.
 
+**Fifty in south-east Queensland** (Brisbane, Gold Coast, Sunshine Coast; 30 November to 1 December 2026)
+gave 23 cards, 15 with lengths that add up and 14 with ratings and slopes: Indooroopilly's six eighteens
+(rated, with the club's 2025 indexes), Coolangatta & Tweed Heads' River and West, Lakelands, Palm Meadows,
+Maroochy River and The Pines at Sanctuary Cove among them. Several big clubs (Royal Queensland, Brookwater,
+Royal Pines, Twin Waters) publish only totals, and Keperra's three eighteens give pars with nothing to check
+them against.
+
 ### It is open data
 
 The library starts from OpenStreetMap. That data is under the Open Database License, which asks that a
