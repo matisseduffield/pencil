@@ -62,6 +62,7 @@ a:focus-visible { outline: 2px solid #FF8C4A; outline-offset: 3px; border-radius
 .strip .g { background: #E9B949; }
 .strip .b { background: #6AA8F0; }
 .strip .d { background: #EF8A4C; }
+.steps { display: none; }
 .feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px; margin-top: 112px; }
 .feature > .phone, .feature > .duo { justify-self: center; }
 .feature:nth-of-type(even) .say { order: 2; }
@@ -143,6 +144,46 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 .lost .next::after { content: ""; width: 10px; height: 10px; border-top: 2px solid currentColor; border-right: 2px solid currentColor; transform: rotate(45deg); }
 .lost .next:hover { color: #FF9D63; }
 .full footer { margin-top: 0; }
+@keyframes rise { from { opacity: 0; transform: translateY(20px); } }
+@keyframes tuck { from { opacity: 0; transform: translateX(-24%); } }
+@keyframes fill { from { opacity: .15; transform: scaleX(.3); } }
+@media (prefers-reduced-motion: no-preference) {
+  .pitch > * { animation: rise .75s cubic-bezier(.2, .7, .2, 1) both; }
+  .pitch > :nth-child(2) { animation-delay: 70ms; }
+  .pitch > :nth-child(3) { animation-delay: 140ms; }
+  .pitch > :nth-child(4) { animation-delay: 210ms; }
+  .hero .duo .phone { animation: rise .9s cubic-bezier(.2, .7, .2, 1) 180ms both; }
+  .hero .duo .phone + .phone { animation-name: tuck; animation-delay: 520ms; }
+  .strip li { transform-origin: left; animation: fill .45s cubic-bezier(.2, .7, .2, 1) both; }
+  .strip li:nth-child(1) { animation-delay: 505ms; }
+  .strip li:nth-child(2) { animation-delay: 560ms; }
+  .strip li:nth-child(3) { animation-delay: 615ms; }
+  .strip li:nth-child(4) { animation-delay: 670ms; }
+  .strip li:nth-child(5) { animation-delay: 725ms; }
+  .strip li:nth-child(6) { animation-delay: 780ms; }
+  .strip li:nth-child(7) { animation-delay: 835ms; }
+  .strip li:nth-child(8) { animation-delay: 890ms; }
+  .strip li:nth-child(9) { animation-delay: 945ms; }
+  .strip li:nth-child(10) { animation-delay: 1000ms; }
+  .strip li:nth-child(11) { animation-delay: 1055ms; }
+  .strip li:nth-child(12) { animation-delay: 1110ms; }
+  .strip li:nth-child(13) { animation-delay: 1165ms; }
+  .strip li:nth-child(14) { animation-delay: 1220ms; }
+  .strip li:nth-child(15) { animation-delay: 1275ms; }
+  .strip li:nth-child(16) { animation-delay: 1330ms; }
+  .strip li:nth-child(17) { animation-delay: 1385ms; }
+  .strip li:nth-child(18) { animation-delay: 1440ms; }
+  .top, .doc h1, .doc .intro { animation: rise .7s cubic-bezier(.2, .7, .2, 1) both; }
+  .doc .intro { animation-delay: 90ms; }
+  .lost .num, .lost .lines { animation: rise .8s cubic-bezier(.2, .7, .2, 1) both; }
+  .lost .lines { animation-delay: 140ms; }
+  .soon .get svg { transition: transform .25s ease-out; }
+  .soon .get:hover svg { transform: translateY(2px); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .feature .phone { transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+  .feature .phone:hover { transform: translateY(-8px); }
+}
 </style>
 </helmet>
 <div class="site" style="min-height: 5593px; position: relative; box-sizing: border-box; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
@@ -173,10 +214,11 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
     </ol>
   </div>
 
+  <div class="features">
   <section class="wrap feature">
     <div class="say">
       <h2>One tap a score</h2>
-      <p>A card for up to four players. Each score takes its colour from the result, or circles and squares if you'd rather.</p>
+      <p>A card for up to four players.<span class="more"> Each score takes its colour from the result, or circles and squares if you'd rather.</span></p>
     </div>
     <figure class="phone"><img src="/_blob/9a0285e6513d7428a34ba6d688d4ee4f" width="780" height="1688" alt="A finished scorecard for three players, each score coloured by its result."></figure>
   </section>
@@ -184,7 +226,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
   <section class="wrap feature">
     <div class="say">
       <h2>Strokes or Stableford</h2>
-      <p>Play for points and Pencil does the sums. Give each player a handicap for the day, and each score shows what it's worth before you tap it.</p>
+      <p>Play for points and Pencil does the sums.<span class="more"> Give each player a handicap for the day, and each score shows what it's worth before you tap it.</span></p>
     </div>
     <figure class="phone"><img src="/_blob/901c2bd8884c856b7351a3e50a200e88" width="780" height="1688" alt="Scoring hole 7 in Stableford: each player's points so far, and the points each score would earn."></figure>
   </section>
@@ -192,7 +234,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
   <section class="wrap feature">
     <div class="say">
       <h2>Scan the scorecard</h2>
-      <p>Point the camera at a course's card and Pencil reads the pars, indexes and lengths. Anything it isn't sure of is marked for you to check before you save. The photo is read by an AI service, not on your phone.</p>
+      <p>Point the camera at a course's card and Pencil reads the pars, indexes and lengths.<span class="more"> Anything it isn't sure of is marked for you to check before you save.</span> The photo is read by an AI service, not on your phone.</p>
     </div>
     <figure class="phone"><img src="/_blob/80cb668c278485898f36dda96ed18330" width="780" height="1688" alt="Checking a scanned card: every hole's par, index and length, with the numbers to check marked in amber."></figure>
   </section>
@@ -200,7 +242,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
   <section class="wrap feature">
     <div class="say">
       <h2>A handicap that keeps itself</h2>
-      <p>Worked out on your phone from the best 8 of your last 20 full rounds, using the tee's rating and slope once you've added them from the scorecard. It's a guide for your group, not an official handicap.</p>
+      <p>Worked out on your phone from the best 8 of your last 20 full rounds<span class="more">, using the tee's rating and slope once you've added them from the scorecard</span>. It's a guide for your group, not an official handicap.</p>
     </div>
     <figure class="phone"><img src="/_blob/d3db5331c867ba4bf2a5ea0d850818eb" width="780" height="1688" alt="The handicap screen: a handicap of 7.9, a chart of the last 20 rounds, and the best 8 listed."></figure>
   </section>
@@ -219,10 +261,12 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
   <section class="wrap feature">
     <div class="say">
       <h2>Your course is probably here</h2>
-      <p>About 1,800 courses across Australia and New Zealand are listed by name, and about a third already have their pars. Where one has no card yet, the first player to add it fills it in for everyone. Spot a mistake on a card and you can correct it; once we've checked the change, everyone gets it.</p>
+      <p>About 1,800 courses across Australia and New Zealand are listed by name, and about a third already have their pars.<span class="more"> Where one has no card yet, the first player to add it fills it in for everyone. Spot a mistake on a card and you can correct it; once we've checked the change, everyone gets it.</span></p>
     </div>
     <figure class="phone"><img src="/_blob/5171e3d35a70a95793a2b77676c10ed6" width="780" height="1688" alt="The courses list: courses already played with a best score, then others nearby."></figure>
   </section>
+  </div>
+  <ol class="steps" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li></ol>
 
   <div class="wrap">
     <ul class="facts">

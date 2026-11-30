@@ -63,6 +63,7 @@ a:focus-visible { outline: 2px solid #FF8C4A; outline-offset: 3px; border-radius
 .strip .b { background: #6AA8F0; }
 .strip .d { background: #EF8A4C; }
 
+.steps { display: none; }
 .feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px; margin-top: 112px; }
 .feature > .phone, .feature > .duo { justify-self: center; }
 .feature:nth-of-type(even) .say { order: 2; }
@@ -90,15 +91,26 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
   .pitch h1 { font-size: 68px; }
   .pitch .line { font-size: 19px; }
   .strip { margin-top: 56px; gap: 3px; }
-  .feature { grid-template-columns: 1fr; gap: 32px; margin-top: 76px; }
+  /* The six features are one row to swipe through: a screen, its name and one short line. The next one shows
+     at the edge, which is the hint that there is more. */
+  .features { margin-top: 52px; display: flex; gap: 18px; padding: 0 24px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 24px; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .features::-webkit-scrollbar { display: none; }
+  .feature { flex: 0 0 min(70%, 280px); max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px; scroll-snap-align: center; }
+  .feature > .phone, .feature > .duo { order: -1; width: 100%; max-width: none; }
+  .feature > .duo { display: block; }
+  .feature > .duo .phone { width: 100%; max-width: none; }
+  .feature > .duo .phone + .phone { display: none; }
   .feature:nth-of-type(even) .say { order: 0; justify-self: start; }
   .say { max-width: none; }
-  .say h2 { font-size: 34px; }
-  .say p { font-size: 17px; }
-  .feature > .phone { max-width: 280px; }
-  .facts { grid-template-columns: 1fr; border-top: 0; margin-top: 72px; }
-  .facts li { padding: 16px 0; border-top: 1px solid #2A2A2D; }
+  .say h2 { padding-top: 0; border-top: 0; font-size: 27px; line-height: 1.12; }
+  .say p { margin-top: 8px; font-size: 16px; line-height: 1.5; }
+  .more { display: none; }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 60px; }
+  .facts li { padding: 16px 14px 18px 0; text-align: left; font-size: 14px; line-height: 1.45; }
   .facts li + li { border-left: 0; }
+  .facts li:nth-child(even) { padding: 16px 0 18px 16px; border-left: 1px solid #2A2A2D; }
+  .facts li:nth-child(n+3) { border-top: 1px solid #2A2A2D; }
+  .facts strong { font-size: 21px; }
   footer { margin-top: 48px; }
 }
 
@@ -222,4 +234,72 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
   .lost .lines { align-items: center; }
   .lost h1 { font-size: 28px; }
   .lost p, .lost .next { font-size: 19px; }
+}
+
+/* ---- movement ----
+   All of it is here in the stylesheet: the site runs no scripts. A phone or computer set to reduce motion gets none. */
+@keyframes rise { from { opacity: 0; transform: translateY(20px); } }
+@keyframes tuck { from { opacity: 0; transform: translateX(-24%); } }
+@keyframes fill { from { opacity: .15; transform: scaleX(.3); } }
+@media (prefers-reduced-motion: no-preference) {
+  /* Opening the home page: the name arrives line by line, then the two phones, the second sliding out from behind. */
+  .pitch > * { animation: rise .75s cubic-bezier(.2, .7, .2, 1) both; }
+  .pitch > :nth-child(2) { animation-delay: 70ms; }
+  .pitch > :nth-child(3) { animation-delay: 140ms; }
+  .pitch > :nth-child(4) { animation-delay: 210ms; }
+  .hero .duo .phone { animation: rise .9s cubic-bezier(.2, .7, .2, 1) 180ms both; }
+  .hero .duo .phone + .phone { animation-name: tuck; animation-delay: 520ms; }
+  /* The strip fills in a hole at a time, like a round being played. */
+  .strip li { transform-origin: left; animation: fill .45s cubic-bezier(.2, .7, .2, 1) both; }
+  .strip li:nth-child(1) { animation-delay: 505ms; }
+  .strip li:nth-child(2) { animation-delay: 560ms; }
+  .strip li:nth-child(3) { animation-delay: 615ms; }
+  .strip li:nth-child(4) { animation-delay: 670ms; }
+  .strip li:nth-child(5) { animation-delay: 725ms; }
+  .strip li:nth-child(6) { animation-delay: 780ms; }
+  .strip li:nth-child(7) { animation-delay: 835ms; }
+  .strip li:nth-child(8) { animation-delay: 890ms; }
+  .strip li:nth-child(9) { animation-delay: 945ms; }
+  .strip li:nth-child(10) { animation-delay: 1000ms; }
+  .strip li:nth-child(11) { animation-delay: 1055ms; }
+  .strip li:nth-child(12) { animation-delay: 1110ms; }
+  .strip li:nth-child(13) { animation-delay: 1165ms; }
+  .strip li:nth-child(14) { animation-delay: 1220ms; }
+  .strip li:nth-child(15) { animation-delay: 1275ms; }
+  .strip li:nth-child(16) { animation-delay: 1330ms; }
+  .strip li:nth-child(17) { animation-delay: 1385ms; }
+  .strip li:nth-child(18) { animation-delay: 1440ms; }
+  .top, .doc h1, .doc .intro { animation: rise .7s cubic-bezier(.2, .7, .2, 1) both; }
+  .doc .intro { animation-delay: 90ms; }
+  .lost .num, .lost .lines { animation: rise .8s cubic-bezier(.2, .7, .2, 1) both; }
+  .lost .lines { animation-delay: 140ms; }
+  .soon .get svg { transition: transform .25s ease-out; }
+  .soon .get:hover svg { transform: translateY(2px); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .feature .phone { transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+  .feature .phone:hover { transform: translateY(-8px); }
+}
+/* Where the browser can tie movement to scrolling: on a computer each feature rises into place as it comes into
+   view; on a phone the screen you are on is full size and its neighbours sit back, and six small bars show which
+   of the six you are on. Elsewhere everything is simply there. */
+@supports (animation-timeline: view()) {
+  @media (min-width: 821px) and (prefers-reduced-motion: no-preference) {
+    /* Each is fully there once all of it is in view, so the last things on the page are never left half shown. */
+    .feature .say, .facts li, .credit { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    .feature > .phone, .feature > .duo { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+  }
+  @keyframes near { 0%, 100% { opacity: .4; transform: scale(.93); } 42%, 58% { opacity: 1; transform: none; } }
+  @keyframes along { to { left: calc(100% - 24px); } }
+  @media (max-width: 820px) {
+    main { timeline-scope: --features; }
+    .features { scroll-timeline: --features x; }
+    .steps { position: relative; display: flex; gap: 6px; width: max-content; margin: 26px auto 0; padding: 0; list-style: none; }
+    .steps li { width: 24px; height: 4px; border-radius: 2px; background: #3A3A3D; }
+    .steps::after { content: ""; position: absolute; left: 0; top: 0; width: 24px; height: 4px; border-radius: 2px; background: #EAEAEA; animation: along linear both; animation-timeline: --features; }
+  }
+  @media (max-width: 820px) and (prefers-reduced-motion: no-preference) {
+    .features { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+    .feature { animation: near linear both; animation-timeline: view(inline); }
+  }
 }

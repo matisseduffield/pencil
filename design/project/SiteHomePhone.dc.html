@@ -62,6 +62,7 @@ a:focus-visible { outline: 2px solid #FF8C4A; outline-offset: 3px; border-radius
 .strip .g { background: #E9B949; }
 .strip .b { background: #6AA8F0; }
 .strip .d { background: #EF8A4C; }
+.steps { display: none; }
 .feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px; margin-top: 112px; }
 .feature > .phone, .feature > .duo { justify-self: center; }
 .feature:nth-of-type(even) .say { order: 2; }
@@ -85,15 +86,24 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
   .pitch h1 { font-size: 68px; }
   .pitch .line { font-size: 19px; }
   .strip { margin-top: 56px; gap: 3px; }
-  .feature { grid-template-columns: 1fr; gap: 32px; margin-top: 76px; }
+  .features { margin-top: 52px; display: flex; gap: 18px; padding: 0 24px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 24px; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .features::-webkit-scrollbar { display: none; }
+  .feature { flex: 0 0 min(70%, 280px); max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px; scroll-snap-align: center; }
+  .feature > .phone, .feature > .duo { order: -1; width: 100%; max-width: none; }
+  .feature > .duo { display: block; }
+  .feature > .duo .phone { width: 100%; max-width: none; }
+  .feature > .duo .phone + .phone { display: none; }
   .feature:nth-of-type(even) .say { order: 0; justify-self: start; }
   .say { max-width: none; }
-  .say h2 { font-size: 34px; }
-  .say p { font-size: 17px; }
-  .feature > .phone { max-width: 280px; }
-  .facts { grid-template-columns: 1fr; border-top: 0; margin-top: 72px; }
-  .facts li { padding: 16px 0; border-top: 1px solid #2A2A2D; }
+  .say h2 { padding-top: 0; border-top: 0; font-size: 27px; line-height: 1.12; }
+  .say p { margin-top: 8px; font-size: 16px; line-height: 1.5; }
+  .more { display: none; }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 60px; }
+  .facts li { padding: 16px 14px 18px 0; text-align: left; font-size: 14px; line-height: 1.45; }
   .facts li + li { border-left: 0; }
+  .facts li:nth-child(even) { padding: 16px 0 18px 16px; border-left: 1px solid #2A2A2D; }
+  .facts li:nth-child(n+3) { border-top: 1px solid #2A2A2D; }
+  .facts strong { font-size: 21px; }
   footer { margin-top: 48px; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 22px; }
 .top .home { display: inline-flex; align-items: center; gap: 12px; height: 44px; font-family: "Source Serif 4", Georgia, serif; font-size: 22px; text-decoration: none; }
@@ -114,7 +124,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 .doc .strip li { margin: 0; }
 .doc .cols { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: start; gap: 72px; margin-top: 52px; }
 .doc .toc, .doc .jump { display: none; }
-.doc .side { position: sticky; top: 20px; max-height: calc(6814px - 40px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3A3A3D transparent; }
+.doc .side { position: sticky; top: 20px; max-height: calc(2252px - 40px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3A3A3D transparent; }
 .doc .side ol, .doc .toc ol { margin: 0; padding: 0; list-style: none; counter-reset: line; font-size: 14.5px; line-height: 1.3; }
 .doc .side li, .doc .toc li { counter-increment: line; display: grid; grid-template-columns: 30px minmax(0, 1fr); margin: 0; }
 .doc .side li::before, .doc .toc li::before { content: counter(line); padding-top: 4px; font-family: "Source Serif 4", Georgia, serif; font-variant-numeric: lining-nums tabular-nums; color: #6E6E72; }
@@ -163,10 +173,6 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
   .doc .toc a { padding: 9px 0; }
   .doc .toc li::before { padding-top: 9px; }
   .doc .jump { display: flex; position: absolute; right: 16px; bottom: 16px; z-index: 2; height: 44px; padding: 0 18px; align-items: center; border-radius: 22px; background: #2A2A2D; box-shadow: 0 0 0 1px #3A3A3D, 0 10px 24px rgba(0, 0, 0, .45); font-size: 15px; color: #EAEAEA; text-decoration: none; }
-  @supports (animation-timeline: scroll()) {
-    .doc .jump { animation: jump-in linear both; animation-timeline: scroll(root); animation-range: 520px 620px; }
-    @keyframes jump-in { from { opacity: 0; visibility: hidden; } to { opacity: 1; visibility: visible; } }
-  }
   .doc .text { margin-top: 40px; max-width: none; }
   .doc .lead { font-size: 20px; }
   .doc .lead + .lead { font-size: 17px; }
@@ -175,7 +181,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
   .doc .row { grid-template-columns: 1fr; gap: 2px; padding: 11px 0; }
   .doc dt { font-size: 14px; }
   .doc footer { padding-bottom: 84px; }
-.full { min-height: 6814px; min-height: 6814px; display: flex; flex-direction: column; }
+.full { min-height: 2252px; min-height: 2252px; display: flex; flex-direction: column; }
 .full > .wrap { width: 100%; box-sizing: border-box; }
 .lost { flex: 1; width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding-top: 56px; padding-bottom: 56px; }
 .lost .hole { display: flex; align-items: center; gap: 36px; }
@@ -192,9 +198,49 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
   .lost .lines { align-items: center; }
   .lost h1 { font-size: 28px; }
   .lost p, .lost .next { font-size: 19px; }
+@keyframes rise { from { opacity: 0; transform: translateY(20px); } }
+@keyframes tuck { from { opacity: 0; transform: translateX(-24%); } }
+@keyframes fill { from { opacity: .15; transform: scaleX(.3); } }
+@media (prefers-reduced-motion: no-preference) {
+  .pitch > * { animation: rise .75s cubic-bezier(.2, .7, .2, 1) both; }
+  .pitch > :nth-child(2) { animation-delay: 70ms; }
+  .pitch > :nth-child(3) { animation-delay: 140ms; }
+  .pitch > :nth-child(4) { animation-delay: 210ms; }
+  .hero .duo .phone { animation: rise .9s cubic-bezier(.2, .7, .2, 1) 180ms both; }
+  .hero .duo .phone + .phone { animation-name: tuck; animation-delay: 520ms; }
+  .strip li { transform-origin: left; animation: fill .45s cubic-bezier(.2, .7, .2, 1) both; }
+  .strip li:nth-child(1) { animation-delay: 505ms; }
+  .strip li:nth-child(2) { animation-delay: 560ms; }
+  .strip li:nth-child(3) { animation-delay: 615ms; }
+  .strip li:nth-child(4) { animation-delay: 670ms; }
+  .strip li:nth-child(5) { animation-delay: 725ms; }
+  .strip li:nth-child(6) { animation-delay: 780ms; }
+  .strip li:nth-child(7) { animation-delay: 835ms; }
+  .strip li:nth-child(8) { animation-delay: 890ms; }
+  .strip li:nth-child(9) { animation-delay: 945ms; }
+  .strip li:nth-child(10) { animation-delay: 1000ms; }
+  .strip li:nth-child(11) { animation-delay: 1055ms; }
+  .strip li:nth-child(12) { animation-delay: 1110ms; }
+  .strip li:nth-child(13) { animation-delay: 1165ms; }
+  .strip li:nth-child(14) { animation-delay: 1220ms; }
+  .strip li:nth-child(15) { animation-delay: 1275ms; }
+  .strip li:nth-child(16) { animation-delay: 1330ms; }
+  .strip li:nth-child(17) { animation-delay: 1385ms; }
+  .strip li:nth-child(18) { animation-delay: 1440ms; }
+  .top, .doc h1, .doc .intro { animation: rise .7s cubic-bezier(.2, .7, .2, 1) both; }
+  .doc .intro { animation-delay: 90ms; }
+  .lost .num, .lost .lines { animation: rise .8s cubic-bezier(.2, .7, .2, 1) both; }
+  .lost .lines { animation-delay: 140ms; }
+  .soon .get svg { transition: transform .25s ease-out; }
+  .soon .get:hover svg { transform: translateY(2px); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .feature .phone { transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+  .feature .phone:hover { transform: translateY(-8px); }
+}
 </style>
 </helmet>
-<div class="site" style="width: 390px; min-height: 6814px; position: relative; box-sizing: border-box; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
+<div class="site" style="width: 390px; min-height: 2252px; position: relative; box-sizing: border-box; background: #171719; color: #EAEAEA; font-family: 'Hanken Grotesk', system-ui, sans-serif">
 <main>
   <header class="wrap hero">
     <div class="pitch">
@@ -222,10 +268,11 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
     </ol>
   </div>
 
+  <div class="features">
   <section class="wrap feature">
     <div class="say">
       <h2>One tap a score</h2>
-      <p>A card for up to four players. Each score takes its colour from the result, or circles and squares if you'd rather.</p>
+      <p>A card for up to four players.<span class="more"> Each score takes its colour from the result, or circles and squares if you'd rather.</span></p>
     </div>
     <figure class="phone"><img src="/_blob/9a0285e6513d7428a34ba6d688d4ee4f" width="780" height="1688" alt="A finished scorecard for three players, each score coloured by its result."></figure>
   </section>
@@ -233,7 +280,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
   <section class="wrap feature">
     <div class="say">
       <h2>Strokes or Stableford</h2>
-      <p>Play for points and Pencil does the sums. Give each player a handicap for the day, and each score shows what it's worth before you tap it.</p>
+      <p>Play for points and Pencil does the sums.<span class="more"> Give each player a handicap for the day, and each score shows what it's worth before you tap it.</span></p>
     </div>
     <figure class="phone"><img src="/_blob/901c2bd8884c856b7351a3e50a200e88" width="780" height="1688" alt="Scoring hole 7 in Stableford: each player's points so far, and the points each score would earn."></figure>
   </section>
@@ -241,7 +288,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
   <section class="wrap feature">
     <div class="say">
       <h2>Scan the scorecard</h2>
-      <p>Point the camera at a course's card and Pencil reads the pars, indexes and lengths. Anything it isn't sure of is marked for you to check before you save. The photo is read by an AI service, not on your phone.</p>
+      <p>Point the camera at a course's card and Pencil reads the pars, indexes and lengths.<span class="more"> Anything it isn't sure of is marked for you to check before you save.</span> The photo is read by an AI service, not on your phone.</p>
     </div>
     <figure class="phone"><img src="/_blob/80cb668c278485898f36dda96ed18330" width="780" height="1688" alt="Checking a scanned card: every hole's par, index and length, with the numbers to check marked in amber."></figure>
   </section>
@@ -249,7 +296,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
   <section class="wrap feature">
     <div class="say">
       <h2>A handicap that keeps itself</h2>
-      <p>Worked out on your phone from the best 8 of your last 20 full rounds, using the tee's rating and slope once you've added them from the scorecard. It's a guide for your group, not an official handicap.</p>
+      <p>Worked out on your phone from the best 8 of your last 20 full rounds<span class="more">, using the tee's rating and slope once you've added them from the scorecard</span>. It's a guide for your group, not an official handicap.</p>
     </div>
     <figure class="phone"><img src="/_blob/d3db5331c867ba4bf2a5ea0d850818eb" width="780" height="1688" alt="The handicap screen: a handicap of 7.9, a chart of the last 20 rounds, and the best 8 listed."></figure>
   </section>
@@ -268,10 +315,12 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
   <section class="wrap feature">
     <div class="say">
       <h2>Your course is probably here</h2>
-      <p>About 1,800 courses across Australia and New Zealand are listed by name, and about a third already have their pars. Where one has no card yet, the first player to add it fills it in for everyone. Spot a mistake on a card and you can correct it; once we've checked the change, everyone gets it.</p>
+      <p>About 1,800 courses across Australia and New Zealand are listed by name, and about a third already have their pars.<span class="more"> Where one has no card yet, the first player to add it fills it in for everyone. Spot a mistake on a card and you can correct it; once we've checked the change, everyone gets it.</span></p>
     </div>
     <figure class="phone"><img src="/_blob/5171e3d35a70a95793a2b77676c10ed6" width="780" height="1688" alt="The courses list: courses already played with a best score, then others nearby."></figure>
   </section>
+  </div>
+  <ol class="steps" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li></ol>
 
   <div class="wrap">
     <ul class="facts">
@@ -295,7 +344,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":6814}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2252}}'>
 // A picture of the real website, made by scripts/boards.mjs from site/. Change the site, not this file.
 class Component extends DCLogic {
   renderVals() { return {}; }

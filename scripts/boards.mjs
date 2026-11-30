@@ -105,16 +105,20 @@ function siteCss(width, height) {
   let css = fs.readFileSync(path.join(root, 'site/styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   css = css.replace(/url\("(\/fonts\/[^"]+)"\)/g, (m, file) => `url("${asset(file)}")`);
   css = css.replace(/:root\s*\{[^}]*\}/, '').replace(/html\s*\{[^}]*\}/, '').replace(/\bbody\s*\{/, '.site {');
+  // Where the block that opens at `open` ends (just past its closing brace).
+  const close = open => { let end = open + 1; for (let depth = 1; depth; end++) { if (css[end] === '{') depth++; else if (css[end] === '}') depth--; } return end; };
+  // Movement tied to scrolling is left out: a board is a picture of the whole page at once, and anything
+  // waiting to scroll into view would never appear on it.
+  for (let at; (at = css.indexOf('@supports (animation-timeline')) >= 0;) css = css.slice(0, at) + css.slice(close(css.indexOf('{', at)));
   let out = '';
   for (let i = 0; ;) {
     const at = css.indexOf('@media', i);
     if (at < 0) { out += css.slice(i); break; }
-    const open = css.indexOf('{', at);
-    let end = open + 1;
-    for (let depth = 1; depth; end++) { if (css[end] === '{') depth++; else if (css[end] === '}') depth--; }
-    const max = /max-width:\s*(\d+)px/.exec(css.slice(at, open));
-    if (!max) throw new Error('site/styles.css: a media rule this script does not know: ' + css.slice(at, open));
-    out += css.slice(i, at) + (width <= Number(max[1]) ? css.slice(open + 1, end - 1) : '');
+    const open = css.indexOf('{', at), end = close(open), query = css.slice(at, open);
+    const max = /max-width:\s*(\d+)px/.exec(query), min = /min-width:\s*(\d+)px/.exec(query);
+    // A rule about width is settled here; any other (reduced motion, a pointer that can hover) is kept as it is.
+    if (max || min) out += css.slice(i, at) + ((!max || width <= Number(max[1])) && (!min || width >= Number(min[1])) ? css.slice(open + 1, end - 1) : '');
+    else out += css.slice(i, end);
     i = end;
   }
   // A board is not a window: "as tall as the window" becomes the board's height, and what the site pins to the
@@ -127,7 +131,7 @@ function siteCss(width, height) {
 const HOME = 'SiteHome', PHONE = 'Phone';
 const SITE = [
   ['SiteHome', 'index.html', 'Website: home', 1280, 5593],
-  ['SiteHomePhone', 'index.html', 'Website: home, on a phone', 390, 6814],
+  ['SiteHomePhone', 'index.html', 'Website: home, on a phone', 390, 2252],
   ['SitePrivacy', 'privacy/index.html', 'Website: privacy (the top of a long page)', 1280, 5900, 'cut'],
   ['SitePrivacyPhone', 'privacy/index.html', 'Website: privacy, on a phone (the top)', 390, 8000, 'cut'],
   ['SiteTerms', 'terms/index.html', 'Website: terms (the top of a long page)', 1280, 2400, 'cut'],
