@@ -338,8 +338,9 @@ add up to the club's totals, and pars (with ratings for Kapunda) for the other f
 or one that has lapsed, and the map's address for some was by then another club's or a gambling site, so
 those were taken away. Two courses on the map's own evidence: Robe's holes and the club's pages agree on
 par 70, where the map's total said 72, and the Patawalonga at West Beach, missing because the map draws its
-holes but no outline, went in where its holes are. The map also had seven courses with no name that clubs'
-sites and street addresses could put a name to.
+holes but no outline, went in where its holes are. The map also had three courses with no name (Lady Bay,
+Barmera, Mount Pleasant) that clubs' sites and street addresses could put a name to, and nine names out of
+date.
 
 ### It is open data
 
