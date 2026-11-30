@@ -73,9 +73,12 @@ a:focus-visible { outline: 2px solid #FF8C4A; outline-offset: 3px; border-radius
 .say p { margin: 16px 0 0; font-size: 18px; color: #A0A0A3; }
 
 .facts { margin: 120px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #BDBDC0; }
-.facts li { padding: 18px 16px 0; text-align: center; font-size: 15px; color: #A0A0A3; text-wrap: balance; }
+/* Four scores of nought, set like the numbers on the app's home screen: a big serif figure over what it counts. */
+.facts li { padding: 26px 16px 4px; text-align: center; font-size: 15px; color: #A0A0A3; text-wrap: balance; }
 .facts li + li { border-left: 1px solid #3A3A3D; }
-.facts strong { display: block; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 24px; line-height: 1.2; color: #EAEAEA; margin-bottom: 4px; }
+.facts strong { display: block; margin-bottom: 6px; font-size: 17px; font-weight: 500; line-height: 1.25; color: #EAEAEA; }
+.facts b { display: block; margin-bottom: 10px; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 64px; line-height: .9; font-variant-numeric: lining-nums; color: #4DBB7F; }
+.facts .more { display: block; }
 
 footer { margin: 88px 0 0; padding: 22px 0 40px; border-top: 1px solid #2A2A2D; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: 15px; color: #8D8F96; }
 footer a { color: #A0A0A3; text-decoration: none; }
@@ -105,13 +108,15 @@ footer .credit a { text-decoration: underline; text-decoration-color: #4A4A4D; }
   .say h2 { padding-top: 0; border-top: 0; font-size: 27px; line-height: 1.12; }
   .say p { margin-top: 8px; font-size: 16px; line-height: 1.5; }
   .more { display: none; }
-  /* The four facts as ruled rows: the name on the left, its line beside it, like the lines of a card. */
-  .facts { grid-template-columns: 1fr; margin-top: 60px; }
+  /* On a phone the four scores stand alone, without the sentence under each. */
+  .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 60px; padding-bottom: 26px; }
   /* The footer's own rule closes the last row. */
   .facts + footer { margin-top: 0; }
-  .facts li { display: grid; grid-template-columns: 142px minmax(0, 1fr); align-items: baseline; gap: 16px; padding: 15px 0 16px; text-align: left; font-size: 15px; line-height: 1.4; text-wrap: wrap; }
-  .facts li + li { border-left: 0; border-top: 1px solid #2A2A2D; }
-  .facts strong { margin: 0; font-size: 18px; line-height: 1.25; white-space: nowrap; }
+  .facts li { padding: 24px 3px 0; }
+  .facts li + li { border-left: 1px solid #2A2A2D; }
+  .facts strong { margin: 0; font-size: 13.5px; line-height: 1.25; }
+  .facts b { margin-bottom: 8px; font-size: 46px; }
+  .facts .more { display: none; }
   footer { margin-top: 48px; }
   /* The foot of the home page and the not-found page, centred like their tops: the three links as one row
      with fine dividers, then who makes Pencil, then whose the course data is. */
