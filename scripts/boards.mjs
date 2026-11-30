@@ -91,7 +91,7 @@ for (const [y, note, heading, list] of ROWS) {
     canvas.boards[name + '.dc.html'] = { x: i * 470, y, w: 390, h: 844, title, is_interactive: true };
     canvas.order.push(name + '.dc.html');
   });
-  canvas.notes[note] = { x: 0, y: y - 300, text: heading, kind: 'title1', maxW: Math.max(840, list.length * 470 - 80) };
+  canvas.notes[note] = { ...canvas.notes[note], x: 0, y: y - 300, text: heading, kind: 'title1', maxW: Math.max(840, list.length * 470 - 80) };
 }
 // ---- The website (site/), in a row to the right of the app: each page as a computer sees it and as a phone does. ----
 // The pictures and fonts a page uses are files stored with the canvas; design/site-assets.json says where each one
@@ -131,7 +131,7 @@ function siteCss(width, height) {
 const HOME = 'SiteHome', PHONE = 'Phone';
 const SITE = [
   ['SiteHome', 'index.html', 'Website: home', 1280, 5602],
-  ['SiteHomePhone', 'index.html', 'Website: home, on a phone', 390, 2148],
+  ['SiteHomePhone', 'index.html', 'Website: home, on a phone', 390, 2164],
   ['SitePrivacy', 'privacy/index.html', 'Website: privacy (the top of a long page)', 1280, 5900, 'cut'],
   ['SitePrivacyPhone', 'privacy/index.html', 'Website: privacy, on a phone (the top)', 390, 8000, 'cut'],
   ['SiteTerms', 'terms/index.html', 'Website: terms (the top of a long page)', 1280, 2400, 'cut'],
@@ -188,21 +188,21 @@ for (const [name, file, title, w, h, cut] of SITE) {
   canvas.order.push(name + '.dc.html');
   siteX += w + 80;
 }
-canvas.notes.site = { x: SITE_X, y: -300, text: 'The website: icant.golf', kind: 'title1', maxW: siteX - 80 - SITE_X };
-canvas.notes.sitehow = {
-  x: siteX - 80 - 1280 - 80 - 390, y: 1040, w: 420, fill: 'gray', size: 'm',
+canvas.notes.site = { ...canvas.notes.site, x: SITE_X, y: -300, text: 'The website: icant.golf', kind: 'title1', maxW: siteX - 80 - SITE_X };
+canvas.notes.sitehow = { ...canvas.notes.sitehow,
+  x: siteX - 80 - 1280 - 80 - 390, y: 1040, w: 420, fill: 'gray', size: 24,
   text: 'These boards are the real website\n\nEach page of icant.golf is here twice: as a computer shows it, and as a phone does. They are redrawn from the site’s own files whenever it changes.\n\nPrivacy and Terms are far longer than their boards: on a computer about 39,000 and 15,000 pixels tall. The boards show the top of each, which is where the layout is; press Play on one to scroll the rest.\n\nThe links at the foot of a page jump to that page’s board.',
 };
 
 canvas.boards['Brand.dc.html'] = keep['Brand.dc.html'];
 canvas.order.push('Brand.dc.html');
 delete canvas.notes.scan;
-canvas.notes.howto = {
-  x: 9 * 470, y: 0, w: 340, fill: 'gray', size: 'm',
+canvas.notes.howto = { ...canvas.notes.howto,
+  x: 9 * 470, y: 0, w: 340, fill: 'gray', size: 24,
   text: 'These boards are the real app\n\nEvery phone screen here is a picture of the app itself, taken with made-up rounds. They are redrawn from the app whenever it changes, so the design and the app always match.\n\nTap a link on a board to jump to that screen. Buttons that change things only work in the app.\n\nFooter: Home, Rounds, + (new round), Handicap, Courses. Settings is the sliders icon at the top of Home.\n\n+ opens Choose course, then New round, then Start round goes to Hole entry. Finish round shows the Summary, and Done returns to Home.',
 };
-canvas.notes.data = {
-  x: 4 * 470, y: 2600, w: 420, fill: 'green', size: 'm',
+canvas.notes.data = { ...canvas.notes.data,
+  x: 4 * 470, y: 2600, w: 420, fill: 'green', size: 24,
   text: 'Where course data comes from\n\n1. One shared library at icant.golf. The app searches it by name, or lists the nearest courses.\n\n2. The library starts with every named course OpenStreetMap has, with pars where its mappers added them. A course with a name but no card says “No card yet”: the first player to choose it types the card once, and everyone gets it.\n\n3. Type it in. Name, 9 or 18 holes, then par for each hole; index and length are optional. A course that is not in the library at all works on your phone straight away, and other people see it once it has been approved.\n\n4. Scan the card. One photo, read by Claude, back comes par, index and lengths for each tee. Plain arithmetic then checks it (the card’s own printed totals, lengths against pars), and any number in doubt is shown in amber to check before saving.\n\nWhen details are missing\n\nNo par: scores show in plain white; totals still add up.\n\nNo lengths or index: those lines are left out.\n\nNo rating or slope: the course counts as rated at its par for the handicap.',
 };
 fs.writeFileSync(out('canvas.json'), JSON.stringify(canvas, null, 2));

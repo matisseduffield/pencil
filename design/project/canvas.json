@@ -1,14 +1,6 @@
 {
   "v": 3,
-  "createdOnFiles": {
-    "v": 1,
-    "at": "2026-11-23T09:00:00Z"
-  },
-  "title": "Golf scoring app",
-  "launch": {
-    "view": "canvas"
-  },
-  "pages": [],
+  "attachments": {},
   "boards": {
     "Home.dc.html": {
       "x": 0,
@@ -311,7 +303,7 @@
       "x": 7960,
       "y": 0,
       "w": 390,
-      "h": 2148,
+      "h": 2164,
       "title": "Website: home, on a phone",
       "is_interactive": true
     },
@@ -365,11 +357,104 @@
       "is_interactive": true
     },
     "Brand.dc.html": {
-      "x": 0,
-      "y": 3900,
-      "w": 840,
       "h": 1020,
-      "title": "Pencil: the icon (C, refined)"
+      "title": "Pencil: the icon (C, refined)",
+      "w": 840,
+      "x": 0,
+      "y": 3900
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-23T09:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "flow",
+    "round",
+    "howto",
+    "adding",
+    "data",
+    "brand",
+    "extras",
+    "site",
+    "sitehow"
+  ],
+  "notes": {
+    "adding": {
+      "kind": "title1",
+      "maxW": 2270,
+      "text": "Adding a course",
+      "w": 240,
+      "x": 0,
+      "y": 2300
+    },
+    "brand": {
+      "kind": "title1",
+      "maxW": 840,
+      "text": "Pencil: the name and icon",
+      "w": 240,
+      "x": 0,
+      "y": 3600
+    },
+    "data": {
+      "fill": "green",
+      "size": 24,
+      "text": "Where course data comes from\n\n1. One shared library at icant.golf. The app searches it by name, or lists the nearest courses.\n\n2. The library starts with every named course OpenStreetMap has, with pars where its mappers added them. A course with a name but no card says “No card yet”: the first player to choose it types the card once, and everyone gets it.\n\n3. Type it in. Name, 9 or 18 holes, then par for each hole; index and length are optional. A course that is not in the library at all works on your phone straight away, and other people see it once it has been approved.\n\n4. Scan the card. One photo, read by Claude, back comes par, index and lengths for each tee. Plain arithmetic then checks it (the card’s own printed totals, lengths against pars), and any number in doubt is shown in amber to check before saving.\n\nWhen details are missing\n\nNo par: scores show in plain white; totals still add up.\n\nNo lengths or index: those lines are left out.\n\nNo rating or slope: the course counts as rated at its par for the handicap.",
+      "w": 420,
+      "x": 1880,
+      "y": 2600
+    },
+    "extras": {
+      "kind": "title1",
+      "maxW": 4150,
+      "text": "First launch",
+      "w": 240,
+      "x": 0,
+      "y": 5200
+    },
+    "flow": {
+      "kind": "title1",
+      "maxW": 4150,
+      "text": "The app: footer tabs",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "howto": {
+      "fill": "gray",
+      "size": 24,
+      "text": "These boards are the real app\n\nEvery phone screen here is a picture of the app itself, taken with made-up rounds. They are redrawn from the app whenever it changes, so the design and the app always match.\n\nTap a link on a board to jump to that screen. Buttons that change things only work in the app.\n\nFooter: Home, Rounds, + (new round), Handicap, Courses. Settings is the sliders icon at the top of Home.\n\n+ opens Choose course, then New round, then Start round goes to Hole entry. Finish round shows the Summary, and Done returns to Home.",
+      "w": 340,
+      "x": 4230,
+      "y": 0
+    },
+    "round": {
+      "kind": "title1",
+      "maxW": 6030,
+      "text": "Playing a round: tap + in the footer",
+      "w": 240,
+      "x": 0,
+      "y": 1000
+    },
+    "site": {
+      "kind": "title1",
+      "maxW": 7240,
+      "text": "The website: icant.golf",
+      "w": 240,
+      "x": 6600,
+      "y": -300
+    },
+    "sitehow": {
+      "fill": "gray",
+      "size": 24,
+      "text": "These boards are the real website\n\nEach page of icant.golf is here twice: as a computer shows it, and as a phone does. They are redrawn from the site’s own files whenever it changes.\n\nPrivacy and Terms are far longer than their boards: on a computer about 39,000 and 15,000 pixels tall. The boards show the top of each, which is where the layout is; press Play on one to scroll the rest.\n\nThe links at the foot of a page jump to that page’s board.",
+      "w": 420,
+      "x": 12090,
+      "y": 1040
     }
   },
   "order": [
@@ -419,73 +504,6 @@
     "SiteNotFoundPhone.dc.html",
     "Brand.dc.html"
   ],
-  "notes": {
-    "flow": {
-      "x": 0,
-      "y": -300,
-      "text": "The app: footer tabs",
-      "kind": "title1",
-      "maxW": 4150
-    },
-    "round": {
-      "x": 0,
-      "y": 1000,
-      "text": "Playing a round: tap + in the footer",
-      "kind": "title1",
-      "maxW": 6030
-    },
-    "howto": {
-      "x": 4230,
-      "y": 0,
-      "w": 340,
-      "fill": "gray",
-      "size": "m",
-      "text": "These boards are the real app\n\nEvery phone screen here is a picture of the app itself, taken with made-up rounds. They are redrawn from the app whenever it changes, so the design and the app always match.\n\nTap a link on a board to jump to that screen. Buttons that change things only work in the app.\n\nFooter: Home, Rounds, + (new round), Handicap, Courses. Settings is the sliders icon at the top of Home.\n\n+ opens Choose course, then New round, then Start round goes to Hole entry. Finish round shows the Summary, and Done returns to Home."
-    },
-    "adding": {
-      "x": 0,
-      "y": 2300,
-      "text": "Adding a course",
-      "kind": "title1",
-      "maxW": 2270
-    },
-    "data": {
-      "x": 1880,
-      "y": 2600,
-      "w": 420,
-      "fill": "green",
-      "size": "m",
-      "text": "Where course data comes from\n\n1. One shared library at icant.golf. The app searches it by name, or lists the nearest courses.\n\n2. The library starts with every named course OpenStreetMap has, with pars where its mappers added them. A course with a name but no card says “No card yet”: the first player to choose it types the card once, and everyone gets it.\n\n3. Type it in. Name, 9 or 18 holes, then par for each hole; index and length are optional. A course that is not in the library at all works on your phone straight away, and other people see it once it has been approved.\n\n4. Scan the card. One photo, read by Claude, back comes par, index and lengths for each tee. Plain arithmetic then checks it (the card’s own printed totals, lengths against pars), and any number in doubt is shown in amber to check before saving.\n\nWhen details are missing\n\nNo par: scores show in plain white; totals still add up.\n\nNo lengths or index: those lines are left out.\n\nNo rating or slope: the course counts as rated at its par for the handicap."
-    },
-    "brand": {
-      "x": 0,
-      "y": 3600,
-      "text": "Pencil: the name and icon",
-      "kind": "title1",
-      "maxW": 840
-    },
-    "extras": {
-      "x": 0,
-      "y": 5200,
-      "text": "First launch",
-      "kind": "title1",
-      "maxW": 4150
-    },
-    "site": {
-      "x": 6600,
-      "y": -300,
-      "text": "The website: icant.golf",
-      "kind": "title1",
-      "maxW": 7240
-    },
-    "sitehow": {
-      "x": 12090,
-      "y": 1040,
-      "w": 420,
-      "fill": "gray",
-      "size": "m",
-      "text": "These boards are the real website\n\nEach page of icant.golf is here twice: as a computer shows it, and as a phone does. They are redrawn from the site’s own files whenever it changes.\n\nPrivacy and Terms are far longer than their boards: on a computer about 39,000 and 15,000 pixels tall. The boards show the top of each, which is where the layout is; press Play on one to scroll the rest.\n\nThe links at the foot of a page jump to that page’s board."
-    }
-  },
-  "designSystems": []
+  "pages": [],
+  "title": "Golf scoring app"
 }

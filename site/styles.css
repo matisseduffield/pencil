@@ -113,6 +113,17 @@ footer .credit a { text-decoration: underline; text-decoration-color: #4A4A4D; }
   .facts li + li { border-left: 0; border-top: 1px solid #2A2A2D; }
   .facts strong { margin: 0; font-size: 18px; line-height: 1.25; white-space: nowrap; }
   footer { margin-top: 48px; }
+  /* The foot of the home page and the not-found page, centred like their tops: the three links as one row
+     with fine dividers, then who makes Pencil, then whose the course data is. */
+  .facts + footer, .full footer { flex-direction: column; align-items: center; gap: 0; padding: 14px 0 34px; text-align: center; }
+  .facts + footer nav, .full footer nav { order: -1; justify-content: center; gap: 0; }
+  .facts + footer nav a, .full footer nav a { position: relative; height: 44px; padding: 0 14px; display: flex; align-items: center; color: #EAEAEA; }
+  .facts + footer nav a + a::before, .full footer nav a + a::before { content: ""; position: absolute; left: 0; top: 15px; width: 1px; height: 14px; background: #3A3A3D; }
+  .facts + footer > span, .full footer > span { margin-top: 6px; font-size: 14px; }
+  footer .credit { flex-basis: auto; margin-top: 12px; }
+  /* Two even lines: whose the data is, then the licence and the download. */
+  footer .credit .who { display: block; }
+  footer .credit .dot { display: none; }
 }
 
 /* ---- the bar across the top of every page but the home page ---- */
