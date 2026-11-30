@@ -201,9 +201,11 @@ each "**Name**" followed by "Label: text" lines); it never changes them. It also
 screens of the app: `node scripts/shots.mjs <folder> <names>` takes them (the preview must be running), and
 they are saved to `site/img/` as WebP, 780 pixels wide. `node scripts/serve-site.mjs 5199` (launch entry
 `pencil-site`) shows the site on this computer. The Worker serves `site/` when it is deployed. The site as it stands (new page layouts, fresh pictures, movement) went live on 30 November 2026.
-Cloudflare adds its Web Analytics script to every page it serves for a browser; the site's own security header
-refuses it, so it never runs, but it should be switched off for icant.golf in the Cloudflare dashboard
-(Analytics & Logs, Web Analytics) so the pages are as plain as the privacy policy says.
+Cloudflare was adding its Web Analytics script to every page it served to a browser. The site's headers now
+carry `Cache-Control: no-transform` on its pages, which makes Cloudflare serve them untouched: checked on
+30 November 2026, no page carries the script. The cost is that Cloudflare no longer compresses those pages
+(the privacy page is about 97 KB). Switching Web Analytics off for icant.golf in the Cloudflare dashboard
+(Analytics & Logs, Web Analytics) would let `no-transform` come out of `scripts/site.mjs` and bring compression back.
 
 ## Looking after the library
 

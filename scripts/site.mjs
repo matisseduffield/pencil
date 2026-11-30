@@ -169,16 +169,27 @@ ${FOOTER}
 
 // No scripts anywhere on the site, so the policy allows none. Styles come from the stylesheet only: a style
 // written on an element itself would be refused.
+// "no-transform" tells Cloudflare to serve each page exactly as it is. Without it Cloudflare adds its own
+// analytics script to every page (the policy above refuses to run it, but it should not be there at all).
+// It also stops Cloudflare compressing what it serves, so it is kept off the stylesheet, where nothing is added
+// anyway. If Web Analytics is ever switched off for icant.golf in Cloudflare, "no-transform" can go and the
+// pages will be compressed again.
 const HEADERS = `/*
   Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Strict-Transport-Security: max-age=15552000
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: geolocation=(), camera=(), microphone=(), interest-cohort=()
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 
+/styles.css
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
 /fonts/*
+  ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 /img/*
+  ! Cache-Control
   Cache-Control: public, max-age=86400
 `;
 
