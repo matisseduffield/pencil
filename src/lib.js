@@ -356,6 +356,20 @@
     return { course: out };
   }
 
+  // A name as it is searched: small letters and digits only, one space between words. "St Michael's" and
+  // "st michaels" come out the same, as do "Ōhope" and "ohope", "Coolangatta & Tweed" and "coolangatta and tweed".
+  function searchKey(text) {
+    var s = String(text == null ? '' : text);
+    if (s.normalize) s = s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    return s.toLowerCase().replace(/&/g, ' and ').replace(/['’`.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  // Whether every word typed is somewhere in the name, in any order. `key` has been through searchKey().
+  function found(key, typed) {
+    var words = searchKey(typed).split(' ');
+    for (var i = 0; i < words.length; i++) if (words[i] && key.indexOf(words[i]) < 0) return false;
+    return true;
+  }
+
   // ---- dates ----
   // Dates are kept as 'YYYY-MM-DD' in the phone's own time zone.
 
@@ -395,7 +409,7 @@
     countRule: countRule, strokesGiven: strokesGiven, adjustedGross: adjustedGross, differential: differential,
     indexFrom: indexFrom, handicap: handicap, indexBefore: indexBefore, ratingOf: ratingOf,
     courseHandicap: courseHandicap, shotsFor: shotsFor, points: points, stableford: stableford,
-    totalMetres: totalMetres, toYards: toYards, fromYards: fromYards, parseHcp: parseHcp, fmtHcp: fmtHcp, km: km, kmLabel: kmLabel, cleanCourse: cleanCourse,
+    totalMetres: totalMetres, toYards: toYards, fromYards: fromYards, parseHcp: parseHcp, fmtHcp: fmtHcp, km: km, kmLabel: kmLabel, cleanCourse: cleanCourse, searchKey: searchKey, found: found,
     isoDate: isoDate, parseDate: parseDate, fmtDate: fmtDate, fmtInt: fmtInt, newId: newId, round1: round1
   };
 });

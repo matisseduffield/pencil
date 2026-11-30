@@ -28,6 +28,9 @@ stored again and that list updated. Privacy and Terms are far too long for a boa
 - `scripts/boards.mjs`, `scripts/snapall.js`: redraw the design boards from the app (steps at the top of `boards.mjs`).
 - `worker/worker.mjs`, `worker/schema.sql`, `worker/wrangler.toml`: the server at icant.golf. The course library
   (`GET` and `POST /api/courses`) and reading a scorecard photo (`POST /api/scan`, Claude Sonnet 5.5; see below). `scripts/d1.mjs` stands in for the database in tests and `dev.mjs`.
+- `worker/rules.mjs`: what is always true of a scorecard (totals add up, each index once, a length suits its par),
+  used by the photo reader and by the import. `worker/cards/<country>.json`: cards copied from clubs' own websites.
+  `scripts/osm-import.mjs` and `scripts/osm.mjs`: build `worker/seed/osm-<country>.sql` from the map and those cards.
 - `site/`: the website at icant.golf (one page, plus privacy and terms built by `scripts/site.mjs` from
   `APPS/play-store/pencil/*.md`). No scripts, no cookies, no analytics.
 - `scripts/import-design.mjs`: how `src/views/` was first made from `design/`. One-off; it refuses to run again.
@@ -219,6 +222,8 @@ carry `Cache-Control: no-transform` on its pages, which makes Cloudflare serve t
     node scripts/courses.mjs fixes              # corrections players sent for cards already there, with what differs
     node scripts/courses.mjs accept <fix id>    # put one in place for everyone
     node scripts/courses.mjs drop <fix id> ...
+    node scripts/courses.mjs history <id>       # every card a course has had, and when each was replaced
+    node scripts/courses.mjs undo <id>          # put back what a course was before its last change
 
 `pending` also says how many corrections are waiting. A correction is a row in `fixes`: the whole card as the
 player's phone has it, under the course's own name. Nothing tells you when one arrives, so look now and then.
@@ -255,11 +260,74 @@ and indexes (one or two digits in a dense row). Setting `SCAN_FIRST = "quick"` a
 gives a cheap first read with the careful one only when a check fails; it was not chosen because a wrong
 number that passes every check would slip through.
 
-## The course library is open data
+## The course library
 
-The library starts from OpenStreetMap (`scripts/osm-import.mjs`: every named golf course in a country, with
-pars and stroke indexes where mappers have added every hole). That data is under the Open Database License,
-which asks that a database built from it is shared the same way. So:
+One Cloudflare D1 database (`worker/schema.sql`). About 1,850 courses in Australia and New Zealand take
+0.4 MB; the whole world would be about 15 MB, so nothing about its size needs care. Each course is one row:
+its name, place, website and other names in columns, and its card as JSON (`par`, `si`, `tees` with lengths,
+rating and slope, and `women` where a club prints its own par for women; a tee's `wr` and `ws` are the
+women's rating and slope). The app does not use the women's figures yet; they are kept because clubs print them.
+
+**Where a card came from is recorded** (`card_src`, `card_url`, `card_at`): `osm` the map, `club` the club's
+own website with the page and the day it was read, `user` or `scan` a player. `GET /api/export` hands this out.
+
+**Every change is kept.** Two triggers copy a course into `history` before its card, name or status changes,
+whoever makes the change. `courses.mjs history` shows it and `undo` puts the last one back.
+
+**Search** is on `find`: the name, the other names and the town, in small letters with accents and
+punctuation taken out (`searchKey` in `src/lib.js`). Every word typed has to be in it, in any order, so
+"st michaels", "adelaide royal" and "aston hills" (a new name for an old club) all work. The app filters
+its own saved courses the same way from the release after 1.0.7; older apps only show a result whose name
+holds exactly what was typed.
+
+### Building it
+
+    node scripts/osm-import.mjs AU NZ           # writes worker/seed/osm-AU.sql and osm-NZ.sql, and a summary
+    npx.cmd --yes wrangler@4 d1 export pencil --remote --output backups\pencil-<date>.sql --config worker\wrangler.toml
+    npx.cmd --yes wrangler@4 d1 execute pencil --remote --yes --file worker\seed\osm-AU.sql --config worker\wrangler.toml
+
+The map's answer is kept for a week in `.cache/` (not committed), so adding a club's card and building again
+does not ask the map each time; `--fresh` asks again. `backups/` is not committed either: a backup holds the
+secret used to scramble callers' addresses. Loading is safe to repeat. What a load may change is written
+above `toSql()` in `scripts/osm.mjs`; in short, the place and name follow the file, a club's card beats the
+map's, the map's card only replaces the map's, and a card a player typed stays until a club's own card is
+read after it.
+
+From the map (`scripts/osm.mjs`): every named course with its position, website, other names and town; a card
+where every hole is drawn with a par; stroke indexes only when no number is used twice; tee lengths only when
+every hole has one that suits its par. Three checks keep bad cards out:
+
+- A course whose holes do not add up to the total par the map gives for it goes in with no card. This caught
+  Echunga, where the map was one stroke out against the club's own card.
+- The same hole drawn twice is fine if both say the same par. More than three such holes means two courses
+  with nothing to tell them apart, and no card.
+- Holes that name their course ("Moonah 7") are dealt out to a course of their own, "The National Golf Club
+  (Moonah)", when at least nine say the same name.
+
+From clubs (`worker/cards/AU.json`): one entry a course, with the page it was read from, the day, and the
+totals as the club prints them. `checkCard` in `worker/rules.mjs` turns away an entry whose pars or lengths
+do not add up to those totals, or whose stroke indexes are not one each. An entry may also only put a name
+or website right, add a course at a venue (`at`), or hide a venue's own row (`hide`).
+
+**Rules for a club's card.** Only the club's own website (its pages, or a card it hosts). Only numbers that
+can be checked against something else the club prints: pars against the printed par, a tee's lengths against
+its printed total. A stroke index only if it is one each and current; a rating only from a dated card or
+chart, and never when two of the club's pages disagree. What cannot be checked is left out and said so in the
+entry's `note`, not guessed. A tee that plays to a different par is a different card ("Echunga Golf Club (Orange)").
+
+**What the first twenty clubs showed** (South Australia, 30 November 2026). Six published a card with
+lengths that added up to its printed totals, six more gave pars (and sometimes an index or ratings) that
+could be checked, eight had nothing that could be. On eight of the nine courses where both the map and the
+club gave pars, they agreed hole for hole, and the ninth was the one the total-par check had already
+caught; stroke indexes on the map were out of date at two of three. So the map's pars can be trusted where they are
+complete, its indexes less so, and lengths and ratings only come from clubs. Clubs' websites disagree with
+themselves often (hole pages against the card, last year's ratings against this year's), which is why the
+totals check matters. Reading one club's site took an AI reader about 40,000 tokens and 10 to 30 pages.
+
+### It is open data
+
+The library starts from OpenStreetMap. That data is under the Open Database License, which asks that a
+database built from it is shared the same way. So:
 
 - The library is open: `GET https://icant.golf/api/export` hands it out, a page at a time, with the licence
   and the credit. Courses players add become part of it.
@@ -268,12 +336,11 @@ which asks that a database built from it is shared the same way. So:
 - Nothing personal is in the library. Rounds, scores and names stay on the phone.
 - A course can be in the library with a name and no card (`par: []`, "No card yet"). The first player to
   choose it types the card, which fills it for everyone at once: only numbers are taken, the name and place
-  stay OpenStreetMap's, so there is nothing rude to approve. A course that is not in the library at all is
-  still held back until the owner approves it.
-  Known gap: only the first card sent is used, and the app has no way to report or replace a wrong one yet
-  (it is fixed by hand in the database when someone writes in). The phone that typed a card keeps its own copy.
+  stay the library's, so there is nothing rude to approve. A course that is not in the library at all is
+  still held back until the owner approves it. A different card for a course that has one waits as a
+  correction (`courses.mjs fixes`).
 - Do not copy from Golf Australia, the USGA rating database or scorecard sites: their terms forbid it
-  (`docs/course-data-research.md`). Lengths, ratings and slopes come from club cards typed in by hand.
+  (`docs/course-data-research.md`). Lengths, ratings and slopes come from clubs' own cards.
 
 ## Checking a change
 

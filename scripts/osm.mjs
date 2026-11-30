@@ -1,0 +1,259 @@
+// Turning an OpenStreetMap answer into rows for the course library. No network and no files in here,
+// so `node --test` runs it: scripts/osm-import.mjs does the asking and the writing.
+import L from '../src/lib.js';
+import { DOTS, LENGTHS, fullIndex, checkCard } from '../worker/rules.mjs';
+
+const NOT_A_COURSE = /driving range|mini.?golf|minigolf|putt.?putt|disc golf|frisbee|foot.?golf|pitch.?(and|&|n).?putt|simulator/i;
+const NOT_A_CLUB_SITE = /(^|\.)(facebook|instagram|twitter|x|linkedin|youtube|tripadvisor|google|wikipedia)\.[a-z.]+$/i;
+const EMPTY_TEE = { name: '', dot: DOTS.white, m: null, rating: null, slope: null };
+
+const km = (a, b) => L.km(a.lat, a.lng, b.lat, b.lng);
+// A name without the words every course has: "Camperdown Golf Club" and "Camperdown Golf Course" are one place.
+const core = name => L.searchKey(name).replace(/\b(the|golf|club|course|links|country|inc)\b/g, ' ').replace(/ +/g, ' ').trim();
+const tidy = (v, max) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+// The club's own website, if the map has one. Social pages are not a club's website.
+export function website(tags) {
+  let u = String(tags.website || tags['contact:website'] || tags.url || '').split(';')[0].trim();
+  if (!u) return null;
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  try {
+    const x = new URL(u);
+    if (!x.hostname.includes('.') || NOT_A_CLUB_SITE.test(x.hostname)) return null;
+    x.hash = '';
+    return x.href.length <= 200 ? x.href : x.origin + '/';
+  } catch (e) { return null; }
+}
+
+// Other names the map gives a course, without the one it already goes by.
+export function otherNames(tags, name) {
+  const out = [];
+  for (const k of ['official_name', 'alt_name', 'short_name', 'loc_name', 'old_name']) {
+    for (const part of String(tags[k] || '').split(';')) {
+      const v = tidy(part, 60);
+      if (v.length >= 2 && v.toLowerCase() !== name.toLowerCase() && !out.some(o => o.toLowerCase() === v.toLowerCase())) out.push(v);
+    }
+  }
+  return out.slice(0, 4);
+}
+
+// Which course at a venue a hole belongs to, where the map says: "Moonah 7" is Moonah, "Classic Nine #3"
+// is Classic Nine. A hole with only a number, or no name, says nothing.
+export function labelOf(tags) {
+  const said = tags['golf:course:name'] || String(tags.name || '').replace(/#?\b\d+[a-z]?\b/gi, ' ').replace(/\b(hole|no|number)\b\.?/gi, ' ');
+  return tidy(said.replace(/[^\p{L}' ]+/gu, ' '), 30);
+}
+
+// A length written on the map, in metres. Plain numbers are metres; "410 yd" is converted.
+function metres(v) {
+  const n = parseFloat(v);
+  if (!Number.isFinite(n)) return null;
+  const m = /y/i.test(String(v)) ? n / 1.09361 : n;
+  return m >= 30 && m <= 800 ? Math.round(m) : null;
+}
+
+// The card for holes 1..n if every one is there and they agree; otherwise nothing.
+// The same hole drawn twice (a second tee, a slip) is fine when both say the same par. More than three
+// holes drawn twice means two courses with nothing to tell them apart, and that is left alone.
+export function cardOf(holes, courseTags = {}) {
+  const by = new Map();
+  let twice = 0;
+  for (const h of holes) {
+    const ref = Number(h.tags.ref);
+    if (!Number.isInteger(ref) || ref < 1 || ref > 18 || ![3, 4, 5, 6].includes(Number(h.tags.par))) continue;
+    if (!by.has(ref)) by.set(ref, []); else if (by.get(ref).length === 1) twice++;
+    by.get(ref).push(h.tags);
+  }
+  if (twice > 3) return null;
+  const n = by.size === 18 ? 18 : by.size === 9 && Math.max(...by.keys()) === 9 ? 9 : 0;   // anything else is a half-mapped course: wait
+  if (!n) return null;
+  const refs = Array.from({ length: n }, (_, i) => i + 1);
+  // What the drawings of one hole say for a tag, if they all say one thing.
+  const agreed = (r, read) => { const seen = [...new Set(by.get(r).map(read).filter(v => v != null))]; return seen.length === 1 ? seen[0] : seen.length ? undefined : null; };
+  const par = refs.map(r => agreed(r, t => Number(t.par)));
+  if (par.some(p => p == null)) return null;
+
+  // Stroke indexes: kept only when no number is given to two holes. Missing ones stay blank.
+  let si = refs.map(r => agreed(r, t => { const v = Number(t.handicap); return Number.isInteger(v) && v >= 1 && v <= 18 ? v : null; }) ?? null);
+  const given = si.filter(v => v != null);
+  if (!given.length || new Set(given).size !== given.length) si = null;
+
+  // Hole lengths, tee by tee, where a tee has one for every hole and each suits its par.
+  const colours = new Set();
+  for (const r of refs) for (const t of by.get(r)) for (const k of Object.keys(t)) { const m = /^dist:([a-z]+)$/.exec(k); if (m) colours.add(m[1]); }
+  const row = key => {
+    const m = refs.map(r => agreed(r, t => metres(t[key])));
+    return m.every((v, i) => v != null && v >= LENGTHS[par[i]][0] && v <= LENGTHS[par[i]][1]) ? m : null;
+  };
+  const rated = c => {
+    const rating = Number(courseTags['course_rating:' + c]), slope = Number(courseTags['slope_rating:' + c]);
+    return { rating: rating >= 50 && rating <= 85 ? Math.round(rating * 10) / 10 : null, slope: Number.isInteger(slope) && slope >= 55 && slope <= 155 ? slope : null };
+  };
+  let tees = [];
+  for (const c of colours) {
+    const m = row('dist:' + c);
+    if (m) tees.push({ name: c[0].toUpperCase() + c.slice(1), dot: DOTS[c] || DOTS.other, m, ...rated(c) });
+  }
+  if (!tees.length) { const m = row('dist') || row('distance'); if (m) tees.push({ ...EMPTY_TEE, m }); }
+  const total = t => t.m.reduce((a, v) => a + v, 0);
+  tees.sort((a, b) => total(b) - total(a));
+  return { par, si, tees: tees.length ? tees.slice(0, 6) : [{ ...EMPTY_TEE }] };
+}
+
+// Every course in an Overpass answer, as the library keeps them, with the clubs' own cards laid over the top.
+//   data: the answer to QUERY (scripts/osm-import.mjs); code: the country; cards: worker/cards/<code>.json;
+//   today: 'YYYY-MM-DD'. Gives { rows, report }.
+export function build(data, code, cards = [], today) {
+  const places = [], holes = [];
+  for (const e of data.elements) {
+    if (!e.tags) continue;
+    const at = e.center ? { lat: e.center.lat, lng: e.center.lon } : e.lat != null ? { lat: e.lat, lng: e.lon }
+      : e.bounds ? { lat: (e.bounds.minlat + e.bounds.maxlat) / 2, lng: (e.bounds.minlon + e.bounds.maxlon) / 2 } : null;
+    if (!at) continue;
+    if (e.tags.golf === 'hole') { holes.push({ at, tags: e.tags }); continue; }
+    const name = tidy(e.tags.name, 60);
+    if (name.length < 3 || NOT_A_COURSE.test(name)) continue;
+    const b = e.bounds || { minlat: at.lat, maxlat: at.lat, minlon: at.lng, maxlon: at.lng };
+    places.push({
+      id: 'osm' + e.type[0] + e.id, name, at, b, area: (b.maxlat - b.minlat) * (b.maxlon - b.minlon), tags: e.tags, holes: [],
+      website: website(e.tags), aka: otherNames(e.tags, name),
+      place: tidy(e.tags['addr:suburb'] || e.tags['addr:city'] || e.tags['addr:town'] || e.tags['addr:village'] || e.tags['addr:hamlet'], 40) || null,
+    });
+  }
+  // The same course is sometimes mapped twice (an outline and a point): keep the bigger one, and anything
+  // only the smaller one knew.
+  places.sort((a, b) => b.area - a.area || a.id.localeCompare(b.id));
+  const venues = [], twins = [];
+  for (const p of places) {
+    const twin = venues.find(c => (c.name.toLowerCase() === p.name.toLowerCase() && km(c.at, p.at) < 2) || (core(p.name) && core(c.name) === core(p.name) && km(c.at, p.at) < 0.3));
+    if (!twin) { venues.push(p); continue; }
+    twins.push(p.id);
+    twin.website = twin.website || p.website;
+    twin.place = twin.place || p.place;
+    for (const a of p.aka) if (twin.aka.length < 4 && !twin.aka.some(o => o.toLowerCase() === a.toLowerCase())) twin.aka.push(a);
+  }
+  // A hole belongs to the smallest course outline it sits inside.
+  for (const h of holes) {
+    const inside = venues.filter(c => c.area > 0 && h.at.lat >= c.b.minlat && h.at.lat <= c.b.maxlat && h.at.lng >= c.b.minlon && h.at.lng <= c.b.maxlon);
+    if (inside.length) inside.sort((a, b) => a.area - b.area)[0].holes.push(h);
+  }
+
+  const report = { code, courses: 0, withCard: 0, withIndex: 0, withLengths: 0, rated: 0, withWebsite: 0, withOtherNames: 0, split: 0, fromClubs: 0, indexFromMap: 0, parTagDisagrees: [], turnedAway: [] };
+  const rows = new Map(), cleared = [];
+  const row = (v, extra) => ({
+    id: v.id, name: v.name, lat: v.at.lat, lng: v.at.lng, cc: code, place: v.place, website: v.website, aka: v.aka.join(' | ') || null,
+    status: 'ok', src: 'osm', card: null, card_src: null, card_url: null, card_at: null, ...extra,
+  });
+  for (const v of venues) {
+    // Holes that name their course are dealt out to it, when at least nine say the same name.
+    const groups = new Map([['', []]]);
+    for (const h of v.holes) { const l = labelOf(h.tags); const k = l.toLowerCase(); if (!groups.has(k)) groups.set(k, Object.assign([], { label: l })); groups.get(k).push(h); }
+    // A name that is only the venue's own ("Lost Farm 7" at Barnbougle Lost Farm) tells nothing apart.
+    for (const [k, g] of [...groups]) if (k && (g.length < 9 || L.searchKey(v.name).includes(L.searchKey(k)))) { groups.get('').push(...g); groups.delete(k); }
+    let whole = cardOf(groups.get(''), v.tags);
+    // The total par the map gives for the course is a second opinion on the holes. Where the two disagree,
+    // one of them is wrong and there is no telling which, so the course goes in without a card.
+    // (A nine played twice is often given its eighteen-hole par, which is no disagreement.)
+    const said = /^\d+$/.test(v.tags['golf:par'] || '') ? Number(v.tags['golf:par']) : null;
+    const adds = whole ? whole.par.reduce((t, p) => t + p, 0) : 0;
+    if (whole && said >= 27 && said !== adds && !(whole.par.length === 9 && said === adds * 2)) {
+      report.parTagDisagrees.push(`${v.id} ${v.name} (${whole.par.length} holes add to ${adds}, the course says ${said})`);
+      whole = null;
+      cleared.push(v.id);
+    }
+    rows.set(v.id, row(v, whole ? { card: whole, card_src: 'osm', card_at: today } : {}));
+    for (const [k, g] of groups) {
+      if (!k) continue;
+      const card = cardOf(g);
+      if (!card) continue;
+      const id = v.id + 'c' + k.replace(/[^a-z0-9]/g, '').slice(0, 16);
+      rows.set(id, row(v, { id, name: tidy(v.name + ' (' + g.label + ')', 60), card, card_src: 'osm', card_at: today }));
+      report.split++;
+      if (!whole && !cleared.includes(v.id)) cleared.push(v.id);      // the card belongs to the named course now
+    }
+  }
+
+  // The clubs' own cards. Each replaces whatever the map had for that course. An entry with `at` is a
+  // course at a venue the map has under one name (its second eighteen, a short course): it takes the
+  // venue's place and website. `hide: true` takes a venue's own row out of the list, for when every
+  // course there is listed by name.
+  for (const entry of cards) {
+    const own = rows.get(entry.id) || null, venue = !own && entry.at ? rows.get(entry.at) : null;
+    // A course added at a venue starts with the venue's place and website, and no card.
+    const base = own || (venue ? { ...venue, id: entry.id, aka: null, card: null, card_src: null, card_url: null, card_at: null } : null);
+    if (entry.hide) { if (own) rows.set(entry.id, { ...own, status: 'no' }); else report.turnedAway.push(entry.id + ': hide, but no such course'); continue; }
+    // What an entry may say about the course itself, with or without a card: its name, website, town, other names.
+    const about = from => {
+      const name = tidy(entry.name || from.name, 60);
+      const aka = [...(from.aka ? from.aka.split(' | ') : []), ...(entry.aka || []), ...(name !== from.name && from.name ? [from.name] : [])].filter(a => a.toLowerCase() !== name.toLowerCase());
+      return { ...from, id: entry.id, name, status: 'ok', website: entry.website || from.website, place: entry.place || from.place, aka: [...new Set(aka)].slice(0, 4).join(' | ') || null };
+    };
+    if (!entry.par) {
+      if (!base || (venue && !entry.name)) { report.turnedAway.push(entry.id + ': no such course'); continue; }
+      rows.set(entry.id, about(base));
+      continue;
+    }
+    const { card, problems } = checkCard(entry);
+    if (!card) { report.turnedAway.push((entry.name || entry.id) + ': ' + problems.join('; ')); continue; }
+    if (!base && !(typeof entry.lat === 'number' && typeof entry.lng === 'number' && entry.name)) { report.turnedAway.push(entry.id + ': not on the map, and no name and place given'); continue; }
+    if (venue && !entry.name) { report.turnedAway.push(entry.id + ': a course added at a venue needs its own name'); continue; }
+    // Where the club does not publish its stroke indexes, the map's are kept, provided the two agree on every par.
+    // `"si": null` in an entry says the map's are known to be out of date too.
+    if (!card.si && entry.si === undefined && own && own.card && own.card.si && own.card.par.join() === card.par.join()) { card.si = own.card.si; report.indexFromMap++; }
+    rows.set(entry.id, { ...about(base || { name: entry.name, lat: entry.lat, lng: entry.lng, cc: code, place: null, website: null, aka: null, src: 'seed' }), card, card_src: 'club', card_url: entry.url, card_at: entry.read });
+    report.fromClubs++;
+  }
+
+  for (const r of rows.values()) {
+    if (r.status !== 'ok') continue;
+    report.courses++;
+    if (r.website) report.withWebsite++;
+    if (r.aka) report.withOtherNames++;
+    if (!r.card) continue;
+    report.withCard++;
+    if (fullIndex(r.card.si, r.card.par.length)) report.withIndex++;
+    if (r.card.tees.some(t => t.m)) report.withLengths++;
+    if (r.card.tees.some(t => t.rating != null && t.slope != null)) report.rated++;
+  }
+  // What a database loaded from an earlier answer may still hold and should not: a card from the map on a
+  // course that no longer has one here (it moved to a named course, or failed a check), and a second
+  // drawing of a course that is now folded into the first. Players' cards are never touched by these.
+  const after = [];
+  for (const id of cleared) if (!rows.get(id).card) after.push({ clear: id, name: rows.get(id).name });
+  for (const id of twins) if (!rows.has(id)) after.push({ hide: id });
+  return { rows: [...rows.values()], after, report };
+}
+
+const sql = v => (v == null ? 'NULL' : typeof v === 'number' ? String(v) : "'" + String(v).replace(/'/g, "''") + "'");
+
+// The file that loads what build() made, as lines of SQL. The courses go into a side table, one short
+// line each, and a single statement then moves them across. Loading again is safe, and that statement
+// says what may change:
+// - where the course is, what it is called and its website always follow this file;
+// - a card from a club's own website replaces the map's card, an older club card, or a player's card
+//   that was put in before the club's was read;
+// - a card from the map fills a course with none, and replaces an earlier card from the map;
+// - nothing else is touched: a card a player typed stays until a club's own card is read after it.
+// Whatever is replaced is kept in `history` by the database itself.
+const COLUMNS = 'id, name, name_lc, find, holes, lat, lng, data, status, src, cc, place, website, aka, card_src, card_url, card_at';
+export function toSql(built, today) {
+  const take = `excluded.holes > 0 AND (courses.holes = 0 OR (excluded.card_src = 'osm' AND courses.card_src = 'osm') OR (excluded.card_src = 'club' AND (courses.card_src IS NULL OR courses.card_src = 'osm' OR (courses.card_src = 'club' AND excluded.card_at >= courses.card_at) OR excluded.card_at > courses.card_at)))`;
+  const lines = ['DROP TABLE IF EXISTS incoming;',
+    'CREATE TABLE incoming (id TEXT PRIMARY KEY, name TEXT, name_lc TEXT, find TEXT, holes INTEGER, lat REAL, lng REAL, data TEXT, status TEXT, src TEXT, cc TEXT, place TEXT, website TEXT, aka TEXT, card_src TEXT, card_url TEXT, card_at TEXT);'];
+  for (const r of built.rows) {
+    const data = JSON.stringify({ name: r.name, par: r.card ? r.card.par : [], si: r.card ? r.card.si : null, tees: r.card ? r.card.tees : [{ ...EMPTY_TEE }], ...(r.card && r.card.women ? { women: r.card.women } : {}) });
+    const find = L.searchKey([r.name, r.aka, r.place].filter(Boolean).join(' '));
+    lines.push(`INSERT INTO incoming VALUES (${[r.id, r.name, r.name.toLowerCase(), find, r.card ? r.card.par.length : 0].map(sql).join(', ')}, ${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}, ${[data, r.status, r.src, r.cc, r.place, r.website, r.aka, r.card_src, r.card_url, r.card_at].map(sql).join(', ')});`);
+  }
+  lines.push(`INSERT INTO courses (${COLUMNS}, created) SELECT ${COLUMNS}, ${sql(today)} FROM incoming WHERE true `
+    + `ON CONFLICT (id) DO UPDATE SET name = excluded.name, name_lc = excluded.name_lc, find = excluded.find, lat = excluded.lat, lng = excluded.lng, status = excluded.status, cc = excluded.cc, place = excluded.place, website = excluded.website, aka = excluded.aka, `
+    + `data = CASE WHEN ${take} THEN excluded.data WHEN courses.name IS NOT excluded.name THEN json_set(courses.data, '$.name', excluded.name) ELSE courses.data END, `
+    + `card_src = CASE WHEN ${take} THEN excluded.card_src ELSE courses.card_src END, card_url = CASE WHEN ${take} THEN excluded.card_url ELSE courses.card_url END, card_at = CASE WHEN ${take} THEN excluded.card_at ELSE courses.card_at END, `
+    + `holes = CASE WHEN ${take} THEN excluded.holes ELSE courses.holes END;`);
+  lines.push('DROP TABLE incoming;');
+  for (const r of built.after) {
+    if (r.clear) lines.push(`UPDATE courses SET holes = 0, data = ${sql(JSON.stringify({ name: r.name, par: [], si: null, tees: [{ ...EMPTY_TEE }] }))}, card_src = NULL, card_url = NULL, card_at = NULL WHERE id = ${sql(r.clear)} AND holes > 0 AND card_src = 'osm';`);
+    else lines.push(`UPDATE courses SET status = 'no' WHERE id = ${sql(r.hide)} AND status = 'ok' AND src = 'osm' AND (card_src IS NULL OR card_src = 'osm');`);
+  }
+  return lines;
+}

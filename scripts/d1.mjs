@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
+import L from '../src/lib.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -21,9 +22,9 @@ export function memoryDb() {
 
 // Put approved courses straight into a database made by memoryDb().
 export function seed(DB, courses) {
-  const put = DB.raw.prepare("INSERT INTO courses (id, name, name_lc, holes, lat, lng, data, status, src, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'seed', '2026-11-29')");
+  const put = DB.raw.prepare("INSERT INTO courses (id, name, name_lc, find, holes, lat, lng, data, status, src, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'seed', '2026-11-29')");
   for (const c of courses) {
-    put.run(c.id, c.name, c.name.toLowerCase(), c.par.length, c.lat ?? null, c.lng ?? null,
+    put.run(c.id, c.name, c.name.toLowerCase(), L.searchKey(c.name + ' ' + (c.aka || '')), c.par.length, c.lat ?? null, c.lng ?? null,
       JSON.stringify({ name: c.name, par: c.par, si: c.si ?? null, tees: c.tees ?? [{ name: '', dot: '#EAEAEA', m: null, rating: null, slope: null }] }), c.status ?? 'ok');
   }
 }

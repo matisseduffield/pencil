@@ -12,6 +12,7 @@
 // scrambled form of their IP address, for two days, to count requests (see fingerprint()).
 import Anthropic from '@anthropic-ai/sdk';
 import L from '../src/lib.js';
+import { DOTS, LENGTHS, doubts } from './rules.mjs';
 
 const CORS = { 'access-control-allow-origin': '*' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -66,16 +67,19 @@ const num = v => (v == null || v === '' || isNaN(Number(v)) ? null : Number(v));
 // Courses matching `q`, or the nearest ones. With no place given, Cloudflare's rough guess from the
 // caller's IP address (city level) is used to put nearby courses first. Neither place is stored or sent back.
 async function search(url, request, env) {
-  const q = (url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 60);
+  // What was typed, as words of small letters and digits: each has to be somewhere in the course's search
+  // text (its name, its other names and its town), in any order.
+  const q = L.searchKey((url.searchParams.get('q') || '').slice(0, 60)).split(' ').filter(Boolean).slice(0, 6);
   const limit = Math.max(1, Math.min(50, Math.round(num(url.searchParams.get('limit')) || 30)));
   let lat = num(url.searchParams.get('lat')), lng = num(url.searchParams.get('lng'));
   if ((lat == null || lng == null) && request.cf && request.cf.latitude != null) { lat = num(request.cf.latitude); lng = num(request.cf.longitude); }
   const from = lat != null && lng != null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
 
   let rows = [];
-  if (q) {
-    const like = '%' + q.replace(/[\\%_]/g, '\\$&') + '%';
-    rows = (await env.DB.prepare("SELECT id, data, lat, lng FROM courses WHERE status = 'ok' AND name_lc LIKE ? ESCAPE '\\' LIMIT 300").bind(like).all()).results;
+  if (q.length) {
+    rows = (await env.DB.prepare("SELECT id, data, lat, lng FROM courses WHERE status = 'ok'" + ' AND find LIKE ?'.repeat(q.length) + ' LIMIT 300').bind(...q.map(w => '%' + w + '%')).all()).results;
+  } else if ((url.searchParams.get('q') || '').trim()) {
+    rows = [];                                        // something was typed, but nothing a name could hold
   } else if (from) {
     // Widen the box until there are enough: about 65 km, then 280 km, then 900 km.
     for (const deg of [0.6, 2.5, 8]) {
@@ -97,8 +101,19 @@ const CREDIT = 'Contains information from OpenStreetMap, © OpenStreetMap contri
 async function exportAll(url, request, env) {
   if (!(await allow(env, 'export', request, EXPORTS_A_DAY))) return json({ error: 'slow_down' }, 429);
   const after = (url.searchParams.get('after') || '').slice(0, 40);
-  const rows = (await env.DB.prepare("SELECT id, data, lat, lng, src FROM courses WHERE status = 'ok' AND id > ? ORDER BY id LIMIT 1000").bind(after).all()).results;
-  return json({ licence: LICENCE, attribution: CREDIT, courses: rows.map(r => ({ ...toCourse(r), source: r.src })), next: rows.length === 1000 ? rows[999].id : null });
+  const rows = (await env.DB.prepare("SELECT id, data, lat, lng, src, cc, place, website, aka, card_src, card_url, card_at FROM courses WHERE status = 'ok' AND id > ? ORDER BY id LIMIT 1000").bind(after).all()).results;
+  // Each course says where it came from, and where its card did: `card.source` is 'osm' (the map), 'club'
+  // (the club's own website, with the page and the day it was read), 'user' or 'scan' (a player).
+  const full = r => {
+    const c = { ...toCourse(r), source: r.src };
+    if (r.cc) c.country = r.cc;
+    if (r.place) c.place = r.place;
+    if (r.website) c.website = r.website;
+    if (r.aka) c.other_names = r.aka.split(' | ');
+    if (r.card_src) c.card = { source: r.card_src, ...(r.card_url ? { url: r.card_url } : {}), ...(r.card_at ? { date: r.card_at } : {}) };
+    return c;
+  };
+  return json({ licence: LICENCE, attribution: CREDIT, courses: rows.map(full), next: rows.length === 1000 ? rows[999].id : null });
 }
 
 // A course someone typed in or scanned.
@@ -136,7 +151,8 @@ async function add(request, env) {
       const sameTees = c.tees.length === (now.tees || []).length;
       const tees = c.tees.map((t, k) => ({ ...t, name: TEE_WORDS.includes(t.name.toLowerCase()) ? t.name : (sameTees && now.tees[k].name) || '' }));
       next = { name: now.name, par: c.par, si: c.si, tees };
-      done = await env.DB.prepare("UPDATE courses SET data = ?, holes = ?, src = src || '+user' WHERE id = ? AND status = 'ok' AND holes = 0 RETURNING id").bind(JSON.stringify(next), c.par.length, base.id).first();
+      done = await env.DB.prepare("UPDATE courses SET data = ?, holes = ?, src = src || '+user', card_src = ?, card_url = NULL, card_at = ? WHERE id = ? AND status = 'ok' AND holes = 0 RETURNING id")
+        .bind(JSON.stringify(next), c.par.length, body.src === 'scan' ? 'scan' : 'user', dayString(0), base.id).first();
     } else {
       // Still waiting to be approved, so it is read in full before anyone sees it: the name as typed.
       next = { name: c.name, par: c.par, si: c.si, tees: c.tees };
@@ -152,8 +168,9 @@ async function add(request, env) {
   }
   const id = /^[a-z0-9]{16}$/.test(body.id || '') ? body.id : L.newId();
   const data = JSON.stringify({ name: c.name, par: c.par, si: c.si, tees: c.tees });
-  await env.DB.prepare("INSERT OR IGNORE INTO courses (id, name, name_lc, holes, lat, lng, data, status, src, created) VALUES (?, ?, ?, ?, ?, ?, ?, 'new', ?, ?)")
-    .bind(id, c.name, c.name.toLowerCase(), c.par.length, c.lat ?? null, c.lng ?? null, data, body.src === 'scan' ? 'scan' : 'user', dayString(0)).run();
+  const how = body.src === 'scan' ? 'scan' : 'user';
+  await env.DB.prepare("INSERT OR IGNORE INTO courses (id, name, name_lc, find, holes, lat, lng, data, status, src, created, card_src, card_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?)")
+    .bind(id, c.name, c.name.toLowerCase(), L.searchKey(c.name), c.par.length, c.lat ?? null, c.lng ?? null, data, how, dayString(0), how, dayString(0)).run();
   return json({ id });
 }
 
@@ -210,7 +227,6 @@ const PROMPT = `This is a photo of a golf scorecard. Read the printed numbers an
 - name: the course name if it is printed, otherwise empty.
 - unsure: every cell you had to guess, written like "par 7" or "Blue 12".
 Ignore handwriting. If this is not a golf scorecard, set is_scorecard to false and leave the rest empty.`;
-const DOTS = { black: '#3A3A3D', blue: '#5B8DEF', white: '#EAEAEA', yellow: '#E9B949', red: '#E5604D', green: '#4DBB7F', gold: '#D19A33', other: '#A0A0A3' };
 
 function base64(bytes) {
   let s = '';
@@ -218,31 +234,9 @@ function base64(bytes) {
   return btoa(s);
 }
 
-// Checks that need no AI, using what is always true of a scorecard. Anything that fails is added to the
-// cells the app asks the player to look at, and sends the photo for a second, more careful read.
-const LENGTHS = { 3: [60, 260], 4: [200, 480], 5: [380, 620], 6: [520, 800] };
-function doubts(course) {
-  const out = [], n = course.par.length, total = course.par.reduce((t, p) => t + p, 0);
-  // A nine is par 27 to 38, eighteen 62 to 74. Outside that, a par has been misread somewhere.
-  if (total < (n === 9 ? 27 : 62) || total > (n === 9 ? 38 : 74)) out.push('par total ' + total);
-  // Each stroke index appears once on a card.
-  if (course.si) {
-    const seen = new Map();
-    course.si.forEach((v, i) => { if (v != null) seen.set(v, (seen.get(v) || []).concat(i + 1)); });
-    for (const holes of seen.values()) if (holes.length > 1) holes.forEach(h => out.push('index ' + h));
-    course.si.forEach((v, i) => { if (v == null || (n === 18 && v > 18)) out.push('index ' + (i + 1)); });
-  }
-  // A hole's length has to suit its par.
-  course.tees.forEach((t, k) => {
-    if (!t.m) return;
-    const label = t.name || 'Tee ' + (k + 1);
-    t.m.forEach((v, i) => {
-      const range = LENGTHS[course.par[i]];
-      if (v == null || (range && (v < range[0] || v > range[1]))) out.push(label + ' ' + (i + 1));
-    });
-  });
-  return out;
-}
+// Checks that need no AI, using what is always true of a scorecard (doubts() in rules.mjs, and sums() here).
+// Anything that fails is added to the cells the app asks the player to look at, and sends the photo for a
+// second, more careful read.
 // The card adds its own rows up: OUT and IN are printed. If the numbers read for a nine do not add up to
 // the total printed beside them, something in that nine was misread. `printed` is [out, in] or [total].
 function sums(label, row, printed, out) {

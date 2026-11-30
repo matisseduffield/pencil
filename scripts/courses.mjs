@@ -8,7 +8,10 @@
 //   node scripts/courses.mjs fixes                corrections players have sent for cards already in the library, with what differs
 //   node scripts/courses.mjs accept <fix id>      put a correction in place for everyone (other corrections for that course are dropped)
 //   node scripts/courses.mjs drop <fix id> ...    throw corrections away
+//   node scripts/courses.mjs history <id>         every card a course has had, oldest first, and when each was replaced
+//   node scripts/courses.mjs undo <id>            put back the card a course had before its last change
 import { execFileSync } from 'node:child_process';
+import L from '../src/lib.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,6 +33,7 @@ function show(rows) {
   for (const r of rows) {
     const c = JSON.parse(r.data), par = c.par.reduce((t, p) => t + p, 0);
     console.log(`${r.id}  ${r.status.padEnd(3)}  ${r.created}  ${r.src.padEnd(8)}  ${c.name}  (${c.par.length ? c.par.length + ' holes, par ' + par : 'no card'})`);
+    if (what === 'find' && r.card_src) console.log(`    card from ${r.card_src}${r.card_at ? ', ' + r.card_at : ''}${r.card_url ? ', ' + r.card_url : ''}`);
     if (what === 'find' && c.par.length) console.log('    par ' + c.par.join(' ') + (c.si ? '\n    idx ' + c.si.map(v => v ?? '-').join(' ') : ''));
   }
 }
@@ -80,18 +84,45 @@ else if (what === 'accept' && rest.length === 1) {
   if (!fix) { console.error('No such correction.'); process.exit(1); }
   // The database copies the card across itself, which keeps double quotes out of the command.
   const data = `(SELECT data FROM fixes WHERE id = ${sql(fix.id)})`;
-  run(`UPDATE courses SET data = ${data}, name = json_extract(${data}, '$.name'), name_lc = lower(json_extract(${data}, '$.name')), holes = json_array_length(${data}, '$.par'), src = src || '+fix' WHERE id = ${sql(fix.course)}`);
+  // The search text follows the name, which a correction can change on a course still waiting to be approved.
+  const now = run(`SELECT json_extract(${data}, '$.name') AS name, aka, place FROM courses WHERE id = ${sql(fix.course)}`)[0];
+  const find = L.searchKey([now.name, now.aka, now.place].filter(Boolean).join(' '));
+  run(`UPDATE courses SET data = ${data}, name = json_extract(${data}, '$.name'), name_lc = lower(json_extract(${data}, '$.name')), find = ${sql(find)}, holes = json_array_length(${data}, '$.par'), src = src || '+fix', card_src = 'user', card_url = NULL, card_at = date('now') WHERE id = ${sql(fix.course)}`);
   run(`DELETE FROM fixes WHERE course = ${sql(fix.course)}`);
   console.log('Accepted. The corrected card is the one in the library now.');
 }
 else if (what === 'drop') { run(`DELETE FROM fixes WHERE id IN (${ids()})`); console.log('Dropped.'); }
 else if (what === 'approve') { run(`UPDATE courses SET status = 'ok' WHERE status != 'ok' AND id IN (${ids()})`); console.log('Approved.'); }
 else if (what === 'reject') { run(`UPDATE courses SET status = 'no' WHERE status = 'new' AND id IN (${ids()})`); console.log('Rejected.'); }
-else if (what === 'find' && rest.length) show(run(`SELECT id, status, src, created, data FROM courses WHERE instr(name_lc, ${sql(rest.join(' ').toLowerCase().replace(/["%]/g, ''))}) > 0 ORDER BY name_lc LIMIT 40`));
+else if (what === 'find' && rest.length) {
+  // The same search the app makes: every word, anywhere in the name, the other names or the town.
+  const words = L.searchKey(rest.join(' ')).split(' ').filter(Boolean);
+  show(run(`SELECT id, status, src, created, data, card_src, card_url, card_at FROM courses WHERE ${words.map(w => `instr(find, ${sql(w)}) > 0`).join(' AND ') || '1 = 0'} ORDER BY name_lc LIMIT 40`));
+}
+else if (what === 'history' && rest.length === 1) {
+  const rows = run(`SELECT n, at, name, holes, status, card_src, card_url, card_at, data FROM history WHERE course IN (${ids()}) ORDER BY n`);
+  if (!rows.length) console.log('Nothing has changed on that course since history began (30 November 2026).');
+  for (const r of rows) {
+    const c = JSON.parse(r.data), par = (c.par || []).reduce((t, p) => t + p, 0);
+    console.log(`${String(r.n).padStart(5)}  until ${r.at}  ${r.status.padEnd(3)}  ${r.name}  (${r.holes ? r.holes + ' holes, par ' + par + ', from ' + (r.card_src || '?') + (r.card_at ? ' ' + r.card_at : '') : 'no card'})`);
+    if (r.holes) console.log('       par ' + c.par.join(' ') + (c.si ? '\n       idx ' + c.si.map(v => v ?? '-').join(' ') : ''));
+  }
+}
+else if (what === 'undo' && rest.length === 1) {
+  const last = run(`SELECT n, name, at FROM history WHERE course IN (${ids()}) ORDER BY n DESC LIMIT 1`)[0];
+  if (!last) { console.error('Nothing to undo: that course has not changed since history began.'); process.exit(1); }
+  const was = col => `(SELECT ${col} FROM history WHERE n = ${Number(last.n)})`;
+  const place = run(`SELECT aka, place FROM courses WHERE id IN (${ids()})`)[0];
+  if (!place) { console.error('No such course.'); process.exit(1); }
+  const find = L.searchKey([last.name, place.aka, place.place].filter(Boolean).join(' '));
+  // What it is now goes into the history first (the database does that), so an undo can itself be undone.
+  run(`UPDATE courses SET data = ${was('data')}, name = ${was('name')}, name_lc = lower(${was('name')}), find = ${sql(find)}, holes = ${was('holes')}, status = ${was('status')}, card_src = ${was('card_src')}, card_url = ${was('card_url')}, card_at = ${was('card_at')} WHERE id IN (${ids()})`);
+  console.log(`Put back ${last.name} as it was until ${last.at}. If the change came from an import, the next import makes it again unless worker/cards or the map has changed.`);
+}
 else if (what === 'clear' && rest.length === 1) {
   const row = run(`SELECT id, data FROM courses WHERE id IN (${ids()})`)[0];
   if (!row) { console.error('No such course.'); process.exit(1); }
   // The empty card is put together by the database, which keeps double quotes out of the command.
-  run(`UPDATE courses SET holes = 0, data = json_object('name', json_extract(data, '$.name'), 'par', json_array(), 'si', NULL, 'tees', json_array(json_object('name', '', 'dot', '#EAEAEA', 'm', NULL, 'rating', NULL, 'slope', NULL))) WHERE id = ${sql(row.id)}`);
+  run(`UPDATE courses SET holes = 0, card_src = NULL, card_url = NULL, card_at = NULL, data = json_object('name', json_extract(data, '$.name'), 'par', json_array(), 'si', NULL, 'tees', json_array(json_object('name', '', 'dot', '#EAEAEA', 'm', NULL, 'rating', NULL, 'slope', NULL))) WHERE id = ${sql(row.id)}`);
   console.log(`Cleared the card on ${JSON.parse(row.data).name}. It says "No card yet" again.`);
-} else console.log('Usage: node scripts/courses.mjs pending | approve <id>... | reject <id>... | find <text> | clear <id> | fixes | accept <fix id> | drop <fix id>...');
+} else console.log('Usage: node scripts/courses.mjs pending | approve <id>... | reject <id>... | find <text> | clear <id> | fixes | accept <fix id> | drop <fix id>... | history <id> | undo <id>');

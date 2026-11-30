@@ -12,3 +12,5 @@ keystore.properties
 shots/
 *.apk
 web/
+.cache/
+backups/

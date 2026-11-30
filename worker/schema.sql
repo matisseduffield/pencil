@@ -1,10 +1,18 @@
 -- Pencil's course library. One Cloudflare D1 database, binding DB.
 -- Nothing about a person is kept here: no accounts, no rounds, no scores, no names of players.
+-- A database made before 30 November 2026 needs worker/migrate-2.sql run once before this file.
 
 -- A golf course. `data` is JSON: { name, par[], si[]|null, tees[{ name, dot, m[]|null, rating, slope }] }.
 -- status: 'ok' is shown to everyone; 'new' was typed in by someone and waits for the owner to approve it
--- (so nobody can publish a rude name); 'no' was turned down.
--- src: 'user' typed in, 'scan' read from a card photo, 'osm' from OpenStreetMap, 'seed' loaded by the owner.
+-- (so nobody can publish a rude name); 'no' is hidden (turned down, or a venue whose courses are listed
+-- one by one instead).
+-- src: where the course itself came from. 'user' typed in, 'scan' read from a card photo, 'osm' from
+-- OpenStreetMap, 'seed' loaded by the owner.
+-- find: the name as it is searched (searchKey in src/lib.js), with the course's other names and its town.
+-- cc, place, website, aka: country code, town or suburb, the club's own website, other names (' | ' between).
+-- card_src: where the pars, indexes and tees came from, which is not always where the course did.
+--   'osm' the map, 'club' the club's own website (card_url is the page, card_at the day it was read),
+--   'user' typed by a player, 'scan' a player's photo of the card. card_at is the day the card was put in.
 CREATE TABLE IF NOT EXISTS courses (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -15,10 +23,47 @@ CREATE TABLE IF NOT EXISTS courses (
   data TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'new',
   src TEXT NOT NULL DEFAULT 'user',
-  created TEXT NOT NULL
+  created TEXT NOT NULL,
+  find TEXT NOT NULL DEFAULT '',
+  cc TEXT,
+  place TEXT,
+  website TEXT,
+  aka TEXT,
+  card_src TEXT,
+  card_url TEXT,
+  card_at TEXT
 );
 CREATE INDEX IF NOT EXISTS courses_where ON courses (status, lat, lng);
 CREATE INDEX IF NOT EXISTS courses_name ON courses (status, name_lc);
+
+-- Every card a course has had. Whenever a course's card, name or status changes, or a course is removed,
+-- what it was goes here first, so any change can be looked at and put back
+-- (scripts/courses.mjs history | undo). The database does this itself, whoever makes the change.
+CREATE TABLE IF NOT EXISTS history (
+  n INTEGER PRIMARY KEY,
+  course TEXT NOT NULL,
+  at TEXT NOT NULL,
+  name TEXT NOT NULL,
+  holes INTEGER NOT NULL,
+  data TEXT NOT NULL,
+  status TEXT NOT NULL,
+  src TEXT NOT NULL,
+  card_src TEXT,
+  card_url TEXT,
+  card_at TEXT
+);
+CREATE INDEX IF NOT EXISTS history_course ON history (course, n);
+CREATE TRIGGER IF NOT EXISTS courses_changed AFTER UPDATE ON courses
+WHEN old.data IS NOT new.data OR old.status IS NOT new.status
+BEGIN
+  INSERT INTO history (course, at, name, holes, data, status, src, card_src, card_url, card_at)
+  VALUES (old.id, datetime('now'), old.name, old.holes, old.data, old.status, old.src, old.card_src, old.card_url, old.card_at);
+END;
+CREATE TRIGGER IF NOT EXISTS courses_removed AFTER DELETE ON courses
+BEGIN
+  INSERT INTO history (course, at, name, holes, data, status, src, card_src, card_url, card_at)
+  VALUES (old.id, datetime('now'), old.name, old.holes, old.data, old.status, old.src, old.card_src, old.card_url, old.card_at);
+END;
 
 -- A correction someone sent for a course that already has a card, or a change to a course still waiting to
 -- be approved: the same JSON as `courses.data`. It changes nothing until the owner accepts it

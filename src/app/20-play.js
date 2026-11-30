@@ -24,12 +24,19 @@
 
   // Courses matching what is typed: played ones first (latest first), then nearest, then by name.
   S.courseRows = function (st, q) {
-    var played = playedAt(st), ql = (q || '').trim().toLowerCase(), seen = {}, rows = [];
-    Object.keys(st.courses).map(function (id) { return st.courses[id]; }).concat(P.lib.list()).forEach(function (c) {
-      if (seen[c.id] || (ql && c.name.toLowerCase().indexOf(ql) < 0)) return;
-      seen[c.id] = true;
-      rows.push({ c: c, played: played[c.id] || null, km: P.lib.km(c) });
-    });
+    var played = playedAt(st), typed = (q || '').trim(), seen = {}, rows = [];
+    // Every word typed has to be in the name, in any order, however it is spelt out ("st michaels").
+    // What the library sent back for exactly these words has been matched there already, on more than the
+    // name (a club's other names, its town), so it is shown as it came.
+    function take(sure) {
+      return function (c) {
+        if (seen[c.id] || (typed && !sure && !L.found(L.searchKey(c.name), typed))) return;
+        seen[c.id] = true;
+        rows.push({ c: c, played: played[c.id] || null, km: P.lib.km(c) });
+      };
+    }
+    Object.keys(st.courses).map(function (id) { return st.courses[id]; }).forEach(take(false));
+    P.lib.list().forEach(take(P.lib.loaded(typed)));
     rows.sort(function (a, b) {
       if (!!a.played !== !!b.played) return a.played ? -1 : 1;
       if (a.played) return a.played.last < b.played.last ? 1 : -1;
