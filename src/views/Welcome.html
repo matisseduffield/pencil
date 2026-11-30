@@ -37,7 +37,6 @@
       <h1 id="q-hcp" style="margin: 0; font-size: 30px; font-weight: 500; line-height: 1.2">Do you have<br>a handicap?</h1>
       <input class="field" type="text" inputmode="decimal" aria-labelledby="q-hcp" data-k="hcp" placeholder="12.4" enterkeyhint="done" maxlength="5" onKeydown="{{onKey}}" value="{{hcp}}" onChange="{{setHcp}}" style="width: 100%; height: 72px; border: 0; padding: 0; background: none; color: #EAEAEA; text-align: center; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 60px">
       <span aria-hidden="true" style="width: 200px; height: 2px; margin-top: -18px; border-radius: 1px; background: #FF8C4A"></span>
-      <button onClick="{{skip}}" style="height: 44px; border: 0; padding: 0 12px; background: none; font: inherit; font-size: 16px; color: #A0A0A3; cursor: pointer">I don't have one yet</button>
     </section>
   </sc-if>
 
@@ -46,7 +45,6 @@
       <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#FF8C4A" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"></path><path d="M14 11a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"></path></svg>
       <h1 id="q-place" style="margin: 0; font-size: 30px; font-weight: 500; line-height: 1.2">Find courses<br>near you?</h1>
       <p style="margin: -8px 0 0; font-size: 16px; color: #A0A0A3">Only to list the nearest first.</p>
-      <button onClick="{{notNow}}" style="height: 44px; border: 0; padding: 0 12px; background: none; font: inherit; font-size: 16px; color: #A0A0A3; cursor: pointer">Not now</button>
     </section>
   </sc-if>
 
@@ -63,10 +61,16 @@
   <sc-if value="{{isDone}}">
     <button onClick="{{finish}}" style="height: 56px; border: 0; border-radius: 16px; background: #FF8C4A; color: #171719; font: inherit; font-size: 18px; font-weight: 600; cursor: pointer">Start scoring</button>
   </sc-if>
-  <sc-if value="{{isIntro}}">
-    <p style="margin: 0 0 -28px; height: 44px; display: flex; justify-content: center; align-items: center; gap: 4px; font-size: 13px; color: #6E6E72">By starting you agree to the
-      <a href="https://icant.golf/terms/" target="_blank" rel="noopener" style="height: 44px; display: flex; align-items: center; color: #A0A0A3; text-decoration: none">Terms</a>and
-      <a href="https://icant.golf/privacy/" target="_blank" rel="noopener" style="height: 44px; display: flex; align-items: center; color: #A0A0A3; text-decoration: none">Privacy Policy</a>
-    </p>
-  </sc-if>
+  <!-- Under the button: the terms on the first step, the way past a question on the ones that have one.
+       Every step keeps the slot, so the button never moves. -->
+  <div style="flex: none; margin: 0 0 -28px; height: 44px; display: flex; justify-content: center; align-items: center">
+    <sc-if value="{{isIntro}}">
+      <p style="margin: 0; height: 44px; display: flex; justify-content: center; align-items: center; gap: 4px; font-size: 13px; color: #6E6E72">By starting you agree to the
+        <a href="https://icant.golf/terms/" target="_blank" rel="noopener" style="height: 44px; display: flex; align-items: center; color: #A0A0A3; text-decoration: none">Terms</a>and
+        <a href="https://icant.golf/privacy/" target="_blank" rel="noopener" style="height: 44px; display: flex; align-items: center; color: #A0A0A3; text-decoration: none">Privacy Policy</a>
+      </p>
+    </sc-if>
+    <sc-if value="{{isHcp}}"><button onClick="{{skip}}" style="height: 44px; border: 0; padding: 0 16px; background: none; font: inherit; font-size: 16px; color: #A0A0A3; cursor: pointer">I don't have one yet</button></sc-if>
+    <sc-if value="{{isPlace}}"><button onClick="{{notNow}}" style="height: 44px; border: 0; padding: 0 16px; background: none; font: inherit; font-size: 16px; color: #A0A0A3; cursor: pointer">Not now</button></sc-if>
+  </div>
 </div>
