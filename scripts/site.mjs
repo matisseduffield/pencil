@@ -82,7 +82,12 @@ export function page(md, file, here) {
 </header>
 <main class="wrap doc" id="top">
 <h1>${esc(title)}</h1>
-<p class="date">${esc(date)}</p>
+<div class="intro">
+${dates(date)}
+<div class="leads">
+${lead}</div>
+</div>
+${STRIP}
 <details class="toc" id="contents">
 <summary>Contents</summary>
 ${contents}
@@ -92,7 +97,7 @@ ${contents}
 ${contents}
 </nav>
 <div class="text">
-${lead}${body}</div>
+${body}</div>
 </div>
 <a class="jump" href="#contents">Contents</a>
 ${FOOTER}
@@ -101,6 +106,20 @@ ${FOOTER}
 </html>
 `;
 }
+
+// "Effective 29 November 2026. Last updated 30 November 2026." set as two dated lines beside the introduction.
+function dates(line) {
+  const parts = line.split('. ').map(s => /^(Effective|Last updated) (\d.+?)\.?$/.exec(s.trim()));
+  if (parts.some(m => !m)) return `<p class="date">${esc(line)}</p>`;
+  return `<dl class="dates">\n${parts.map(m => `<div><dt>${m[1]}</dt><dd>${esc(m[2])}</dd></div>`).join('\n')}\n</dl>`;
+}
+
+// The strip of eighteen holes from the home page, between the top of a page and its sections.
+const STRIP = `<ol class="strip" aria-hidden="true">
+  <li class="p"></li><li class="g"></li><li class="p"></li><li class="p"></li><li class="b"></li><li class="g"></li>
+  <li class="p"></li><li class="p"></li><li class="d"></li><li class="g"></li><li class="p"></li><li class="p"></li>
+  <li class="g"></li><li class="p"></li><li class="b"></li><li class="p"></li><li class="g"></li><li class="p"></li>
+</ol>`;
 
 const head = title => `<!doctype html>
 <html lang="en-AU">

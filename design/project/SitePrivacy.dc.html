@@ -86,9 +86,17 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 .top nav a { height: 44px; padding: 0 10px; display: flex; align-items: center; font-size: 16px; color: #A0A0A3; text-decoration: none; }
 .top nav a:hover { color: #EAEAEA; }
 .top nav a[aria-current] { color: #EAEAEA; box-shadow: inset 0 -2px 0 #EAEAEA; }
-.doc h1 { margin: 64px 0 0; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 64px; line-height: 1; letter-spacing: -0.015em; }
-.doc .date { margin: 16px 0 0; font-size: 15px; color: #8D8F96; }
-.doc .cols { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: start; gap: 72px; margin-top: 56px; padding-top: 28px; border-top: 1px solid #BDBDC0; }
+.doc h1 { margin: 76px 0 0; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 88px; line-height: .98; letter-spacing: -0.02em; }
+.doc .intro { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: start; gap: 72px; margin-top: 52px; }
+.doc .dates { margin: 0; padding-top: 5px; display: flex; flex-direction: column; gap: 20px; }
+.doc .dates dt { padding: 0; font-size: 14px; color: #8D8F96; }
+.doc .dates dd { margin: 3px 0 0; font-family: "Source Serif 4", Georgia, serif; font-size: 22px; line-height: 1.2; font-variant-numeric: lining-nums; color: #EAEAEA; }
+.doc .date { margin: 0; padding-top: 5px; font-size: 15px; color: #8D8F96; }
+.doc .leads { max-width: 688px; }
+.doc .leads > :first-child { margin-top: 0; }
+.doc .strip { margin-top: 60px; }
+.doc .strip li { margin: 0; }
+.doc .cols { display: grid; grid-template-columns: 232px minmax(0, 1fr); align-items: start; gap: 72px; margin-top: 52px; }
 .doc .toc, .doc .jump { display: none; }
 .doc .side { position: sticky; top: 20px; max-height: calc(5900px - 40px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3A3A3D transparent; }
 .doc .side ol, .doc .toc ol { margin: 0; padding: 0; list-style: none; counter-reset: line; font-size: 14.5px; line-height: 1.3; }
@@ -99,8 +107,8 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 .doc .text { max-width: 688px; font-size: 17px; line-height: 1.6; }
 .doc .text > :first-child { margin-top: 0; }
 .doc p { margin: 14px 0 0; color: #D4D4D6; }
-.doc .lead { font-size: 21px; line-height: 1.5; color: #EAEAEA; }
-.doc .lead + .lead { margin-top: 16px; font-size: 18px; color: #D4D4D6; }
+.doc .lead { font-size: 23px; line-height: 1.45; color: #EAEAEA; }
+.doc .lead + .lead { margin-top: 18px; font-size: 18px; line-height: 1.55; color: #A0A0A3; }
 .doc ul { margin: 12px 0 0; padding-left: 20px; color: #D4D4D6; }
 .doc li { margin-top: 7px; }
 .doc li::marker { color: #6E6E72; }
@@ -111,6 +119,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 .doc h2 { margin: 0; padding-top: 14px; border-top: 1px solid #3A3A3D; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 32px; line-height: 1.15; letter-spacing: -0.01em; }
 .doc h2::before { content: counter(part); display: block; margin-bottom: 10px; font-size: 17px; line-height: 1; letter-spacing: 0; font-variant-numeric: lining-nums; color: #8D8F96; }
 .doc h2 + p, .doc h2 + ul, .doc h2 + .item { margin-top: 20px; }
+.doc .text > section:first-child h2 { padding-top: 0; border-top: 0; }
 .doc section:target h2 { border-top-color: #FF8C4A; }
 .doc section:target h2::before { color: #FF8C4A; }
 .doc #the-short-version ul { padding: 0; list-style: none; border-bottom: 1px solid #2A2A2D; }
@@ -142,7 +151,20 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 </header>
 <main class="wrap doc" id="top">
 <h1>Pencil privacy policy</h1>
-<p class="date">Effective 29 November 2026. Last updated 30 November 2026.</p>
+<div class="intro">
+<dl class="dates">
+<div><dt>Effective</dt><dd>29 November 2026</dd></div>
+<div><dt>Last updated</dt><dd>30 November 2026</dd></div>
+</dl>
+<div class="leads">
+<p class="lead">Pencil is a golf scoring app for iPhone and Android, made by Telo One. This policy explains what Pencil keeps, what leaves your phone, where it goes, who can see it, how long it's kept and how to get it deleted. It's written in plain English. If anything is unclear, email support@teloone.au.</p>
+</div>
+</div>
+<ol class="strip" aria-hidden="true">
+  <li class="p"></li><li class="g"></li><li class="p"></li><li class="p"></li><li class="b"></li><li class="g"></li>
+  <li class="p"></li><li class="p"></li><li class="d"></li><li class="g"></li><li class="p"></li><li class="p"></li>
+  <li class="g"></li><li class="p"></li><li class="b"></li><li class="p"></li><li class="g"></li><li class="p"></li>
+</ol>
 <details class="toc" id="contents">
 <summary>Contents</summary>
 <ol>
@@ -204,7 +226,6 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 </ol>
 </nav>
 <div class="text">
-<p class="lead">Pencil is a golf scoring app for iPhone and Android, made by Telo One. This policy explains what Pencil keeps, what leaves your phone, where it goes, who can see it, how long it's kept and how to get it deleted. It's written in plain English. If anything is unclear, email support@teloone.au.</p>
 <section id="the-short-version">
 <h2>The short version</h2>
 <ul>
