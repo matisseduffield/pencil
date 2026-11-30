@@ -108,7 +108,7 @@
       try { msg = JSON.parse(e.data); } catch (x) { return; }
       if (msg.type !== 'info') return;
       P.app.info = msg;                                // { version, location, camera }: the last two say what the phone already allows
-      if (msg.location && (quietLocate || !P.lib.here())) { quietLocate = false; P.lib.locate(true); }
+      if (quietLocate && msg.location) { quietLocate = false; P.lib.locate(true); }
       P.render();
     };
     P.app.send({ type: 'hello' });
@@ -188,7 +188,8 @@
     locate: function (quiet) {
       if (!navigator.geolocation) return;
       // A phone that has only just been allowed to say where it is often has no position ready: the first
-      // answer can be "not available" or come too late. So a failed try is followed by two slower ones.
+      // answer can be "not available" or come too late. So a failed try is followed by two more, each given
+      // the same ten seconds, and only while a screen that lists courses is still showing.
       var ask = function (tries) {
         if (locating && !tries) return;
         locating = true;
@@ -198,9 +199,10 @@
           lib.stale = true; P.lib.fetch(lib.next != null ? lib.next : lib.q);
         }, function (err) {
           tries = tries || 0;
-          if (err && err.code !== 1 && tries < 2) return setTimeout(function () { ask(tries + 1); }, 1500 + tries * 2500);
+          var listing = /^(#\/(play|courses|welcome)?)?$/.test(location.hash);
+          if (err && err.code !== 1 && tries < 2 && listing) return setTimeout(function () { ask(tries + 1); }, 1500 + tries * 2500);
           locating = false;
-        }, { maximumAge: 600000, timeout: 10000 + (tries || 0) * 10000 });
+        }, { maximumAge: 600000, timeout: 10000 });
       };
       if (!quiet) return ask(0);
       // In the phone app, the app says whether location has already been allowed.

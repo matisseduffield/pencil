@@ -147,10 +147,10 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
   10001). To release again: an annotated tag whose message has a "- " line for each thing that is new (they show
   in the app's update prompt), then `git push origin vX.Y.Z`. Before each release the policy and terms are checked
   against the code (`play-store/pencil/policy-check.md`).
-- The owner's phone has the self-updating kind at 1.0.0 (`Pencil-1.0.0.apk` here, built on this computer), so it
-  should offer 1.0.1 when opened. Whether that prompt, the download and the install work on a real phone was not
-  yet confirmed on 30 November. The emulator does not run on this computer.
-- The website still says "Coming soon" for both phones: no download link until the owner says so.
+- The owner's phone took the in-app update to 1.0.2 on 30 November 2026 ("it updated"), so the update prompt,
+  download and install are confirmed on a real phone. The emulator does not run on this computer.
+- The website has a "Download for Android" button since 30 November 2026 (asked for by the owner), linking to
+  `Pencil.apk` in `pencil-releases`; iPhone still says "Coming soon".
 
 ## The iPhone app
 
