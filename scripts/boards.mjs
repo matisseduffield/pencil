@@ -77,7 +77,7 @@ const ROWS = [
     ['Share', 'Share: my card'], ['ShareGroup', 'Share: everyone']]],
   [2600, 'adding', 'Adding a course', [['AddCourse', 'Add a course: scan the card (Courses, Add)'], ['ScanReview', 'Check the scanned card'], ['EnterPars', 'Add a course: type it in'], ['AddCard', 'Type the card for a course that has none'], ['EditCard', 'Correct a card (Course, Edit the card)']]],
   [5500, 'extras', 'First launch', [['Welcome', 'Welcome'], ['WelcomeName', 'Welcome: your name'], ['WelcomeHandicap', 'Welcome: your handicap'], ['WelcomePlace', 'Welcome: courses near you'], ['WelcomeDone', 'Welcome: done'],
-    ['HomeEmpty', 'Home, before any rounds'], ['HandicapEmpty', 'Handicap, before 3 rounds']]],
+    ['HomeEmpty', 'Home, before any rounds'], ['RoundsEmpty', 'Rounds, before any rounds'], ['HandicapEmpty', 'Handicap, before 3 rounds']]],
 ];
 
 const css = styles();

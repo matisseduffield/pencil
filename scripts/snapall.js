@@ -13,7 +13,7 @@
     ['WelcomeDone', 'none', '#/welcome', (w, d) => { click(d, 'Get started'); type(d, 'name', 'Sam'); click(d, 'Next'); type(d, 'hcp', '12.4'); click(d, 'Next'); click(d, 'Not now'); }],
     ['WelcomePlace', 'none', '#/welcome', (w, d) => { click(d, 'Get started'); type(d, 'name', 'Sam'); click(d, 'Next'); type(d, 'hcp', '12.4'); click(d, 'Next'); }],
     ['HomeEmpty', 'new', '#/'], ['Home', 'playing', '#/'], ['HomeIdle', 'all', '#/'],
-    ['Rounds', 'all', '#/rounds'], ['Handicap', 'all', '#/handicap'], ['HandicapEmpty', 'one', '#/handicap'],
+    ['Rounds', 'all', '#/rounds'], ['RoundsEmpty', 'new', '#/rounds'], ['Handicap', 'all', '#/handicap'], ['HandicapEmpty', 'one', '#/handicap'],
     ['Courses', 'all', '#/courses'], ['CourseDetail', 'all', '#/course/riverside'],
     ['Settings', 'all', '#/settings'], ['About', 'all', '#/about'], ['WhatsNew', 'all', '#/whatsnew'],
     ['ChooseCourse', 'all', '#/play'], ['NewRound', 'all', '#/new/riverside'], ['NewRoundStableford', 'all', '#/new/riverside', (w, d) => click(d, 'Stableford')], ['Main', 'playing', '#/round'],

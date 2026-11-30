@@ -51,6 +51,20 @@
     };
   }
 
+  // Home before the first round is measured once it is drawn: while it is taller than the phone, the third
+  // course, the card's second nine, the card and then the second course are taken away, in that order.
+  function fitHome() {
+    var frame = window.requestAnimationFrame || function (f) { return setTimeout(f, 0); };
+    frame(function () {
+      var el = document.querySelector('.v-HomeEmpty'), root = document.documentElement;
+      if (!el) return;
+      var steps = ['fit1', 'fit2', 'fit3', 'fit4'];
+      steps.forEach(function (c) { el.classList.remove(c); });
+      for (var i = 0; i < steps.length && root.scrollHeight > window.innerHeight + 1; i++) el.classList.add(steps[i]);
+    });
+  }
+  window.addEventListener('resize', function () { if (document.querySelector('.v-HomeEmpty')) fitHome(); });
+
   P.views.home = {
     tab: 'home',
     tpl: function (ctx) {
@@ -94,7 +108,8 @@
         v.hello = 'Hi ' + st.me.name;
         // The card itself, with nothing on it yet.
         v.blank = [[1, 2, 3, 4, 5, 6, 7, 8, 9], [10, 11, 12, 13, 14, 15, 16, 17, 18]];
-        v.who = st.me.name.length > 5 ? st.me.name.slice(0, 4) + '…' : st.me.name;
+        v.who = st.me.name;
+        fitHome();
         return Object.assign(v, firstCourses(st, ctx));
       }
 

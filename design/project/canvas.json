@@ -274,8 +274,16 @@
       "title": "Home, before any rounds",
       "is_interactive": true
     },
-    "HandicapEmpty.dc.html": {
+    "RoundsEmpty.dc.html": {
       "x": 2820,
+      "y": 5500,
+      "w": 390,
+      "h": 844,
+      "title": "Rounds, before any rounds",
+      "is_interactive": true
+    },
+    "HandicapEmpty.dc.html": {
+      "x": 3290,
       "y": 5500,
       "w": 390,
       "h": 844,
@@ -324,6 +332,7 @@
     "WelcomePlace.dc.html",
     "WelcomeDone.dc.html",
     "HomeEmpty.dc.html",
+    "RoundsEmpty.dc.html",
     "HandicapEmpty.dc.html",
     "Brand.dc.html"
   ],
@@ -377,7 +386,7 @@
       "y": 5200,
       "text": "First launch",
       "kind": "title1",
-      "maxW": 3210
+      "maxW": 3680
     }
   },
   "designSystems": []
