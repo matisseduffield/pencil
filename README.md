@@ -151,7 +151,12 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
   workflow" (its private half lives only in the `RELEASES_DEPLOY_KEY` secret; it was replaced on 30 November 2026
   because the first was saved with Windows line endings, which ssh cannot read. Set a key secret from bytes, never
   from text, on this computer).
-- **Released: 1.0.10 on 1 December 2026** (tag `v1.0.10`, version code 10010: nine-hole courses laid out for one
+- **Released: 1.0.11 on 1 December 2026** (tag `v1.0.11`, version code 10011: nine-hole rounds count towards the
+  handicap as the World Handicap System counts them; see the handicap note near the top. The terms, privacy page
+  and home page on icant.golf were changed and deployed with it, by hand in `site/`, because `play-store/pencil/`
+  also held another session's unpublished policy edits that were not this release's to publish. The published file
+  was downloaded and checked: checksum and release certificate.) Before it, 1.0.10 the same day
+  (tag `v1.0.10`, version code 10010: nine-hole courses laid out for one
   nine. The course page adds each hole's index, the summary and the shared "My card" keep a running score against
   par, New round numbers every hole, the shared "Everyone" card fills the page, and Home's last round says
   "9 holes". The published file was downloaded and checked: checksum and release certificate.) Before it, 1.0.9
