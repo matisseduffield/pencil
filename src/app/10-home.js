@@ -18,10 +18,11 @@
   function lastRound(done) {
     var r = done[done.length - 1];
     if (!r) return null;
-    var t = L.totals(r, L.meIndex(r));
+    var t = L.totals(r, L.meIndex(r)), full = L.isComplete(r) && L.holesIn(r).length === 18;
     return {
       href: '#/summary/' + r.id, course: r.course.name, score: t.strokes,
-      date: L.fmtDate(r.date, 'wshort'), vs: t.over == null ? '' : L.vsPar(t.over), strip: S.strip(r)
+      // A nine, or a round stopped part way, says so, as it does in Rounds.
+      date: L.fmtDate(r.date, 'wshort') + (full ? '' : ' · ' + t.thru + ' holes'), vs: t.over == null ? '' : L.vsPar(t.over), strip: S.strip(r)
     };
   }
 

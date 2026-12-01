@@ -203,7 +203,7 @@
         shapeNote: n === 9 ? (par ? 'Par ' + par : '') : ui.play === 'all' ? (par ? 'Out ' + sum(c.par.slice(0, 9)) + ' · In ' + sum(c.par.slice(9)) : '') : ui.play === 'front' ? 'Holes 1 to 9' : 'Holes 10 to 18',
         shape: c.par.map(function (p, i) {
           var on = i >= from && i < to;
-          return { h: { 3: 10, 4: 18, 5: 26, 6: 26 }[p] || 18, c: on ? (S.GREEN[p] || S.GREEN[4]) : '#2A2A2D', label: [0, 8, 9, 17].indexOf(i) >= 0 ? i + 1 : '' };
+          return { h: { 3: 10, 4: 18, 5: 26, 6: 26 }[p] || 18, c: on ? (S.GREEN[p] || S.GREEN[4]) : '#2A2A2D', label: n === 9 || [0, 8, 9, 17].indexOf(i) >= 0 ? i + 1 : '' };     // nine holes have room for every number
         }),
         hasLast: !!lastHere,
         last: lastHere && (function (r) {
@@ -508,10 +508,14 @@
       var me = L.meIndex(r), mine = r.players[me].s, par = r.course.par, holes = L.holesIn(r);
       var front = holes.filter(function (i) { return i < 9; }), back = holes.filter(function (i) { return i >= 9; });
       var two = front.length > 0 && back.length > 0, a = two ? front : holes, t = L.totals(r, me), c = L.counts(r, me), totalPar = L.parOf(r);
+      // A single nine has the width to itself, so it also keeps a running count against par, hole by hole.
+      var run = 0, running = !two && holes.every(function (h) { return par[h]; });
       function half(idx) {
         return idx.map(function (h) {
           var v = mine[h];
-          return { n: h + 1, par: par[h] || '', s: v == null ? '·' : v, color: v == null ? '#5A5A5D' : S.paint(st, v, par[h]), cls: v == null ? '' : S.mark(st, v, par[h]) };
+          if (v != null && par[h]) run += v - par[h];
+          return { n: h + 1, par: par[h] || '', s: v == null ? '·' : v, color: v == null ? '#5A5A5D' : S.paint(st, v, par[h]), cls: v == null ? '' : S.mark(st, v, par[h]),
+            run: v == null ? '' : L.vsPar(run) };
         });
       }
       function strokes(idx) { var got = idx.filter(function (h) { return mine[h] != null; }); return got.length ? sum(got.map(function (h) { return mine[h]; })) : ''; }
@@ -524,6 +528,7 @@
         line1: r.players[me].name + ' · ' + (r.fmt === 'stableford' ? pts(L.stableford(r, me).points) + ' · ' : '') + t.strokes + (t.over == null ? '' : ' (' + L.vsPar(t.over) + ')'),
         line2: L.fmtDate(r.date, 'long') + (totalPar ? ' · Par ' + totalPar : ''),
         two: two, halfCols: two ? 'minmax(0, 1fr) 1px minmax(0, 1fr)' : 'minmax(0, 1fr)',
+        running: running, rowCols: running ? '0.8fr 0.8fr 1fr 1.1fr' : '1fr 1fr 1.15fr', runTotal: t.over == null ? '' : L.vsPar(t.over),
         front: half(a), back: two ? half(back) : [],
         outLabel: two || a[0] === 0 && par.length === 18 ? 'Out' : (a[0] >= 9 ? 'In' : 'Total'),
         out: strokes(a), in: strokes(back), outPar: parSum(a), inPar: parSum(back),

@@ -53,17 +53,22 @@
     p.text(r.players[who].name + ' · ' + (r.fmt === 'stableford' ? S.pts(L.stableford(r, who).points) + ' · ' : '') + t.strokes + (t.over == null ? '' : ' (' + L.vsPar(t.over) + ')'), PAD, 252, '400 52px ' + SANS);
     p.text(L.fmtDate(r.date, 'long') + (totalPar ? ' · Par ' + totalPar : ''), PAD, 322, '400 44px ' + SANS, '#A0A0A3');
     var halves = halvesOf(r), top = 400, colW = (W - PAD * 2) / halves.length, rowH = 74, f = '400 48px ' + SERIF;
+    // A single nine has the width to itself, so it also keeps a running count against par, as the summary does.
+    var running = halves.length === 1 && halves[0].every(function (h) { return par[h]; }), run = 0;
     halves.forEach(function (idx, k) {
-      var x = PAD + k * colW, cHole = x + colW * 0.16, cPar = x + colW * 0.62, cScore = x + colW - 24, strokes = 0, parSum = 0;
+      var x = PAD + k * colW, strokes = 0, parSum = 0;
+      var cHole = x + colW * (running ? 0.1 : 0.16), cPar = x + colW * (running ? 0.38 : 0.62), cScore = x + colW * (running ? 0.66 : 1) - 24, cRun = x + colW - 24;
       p.text('Hole', cHole, top + 58, f, '#EAEAEA', 'center');
       p.text('Par', cPar, top + 58, f, '#EAEAEA', 'right');
       p.text('Score', cScore, top + 58, f, '#EAEAEA', 'right');
+      if (running) p.text('To par', cRun, top + 58, f, '#EAEAEA', 'right');
       p.rule(x, top + 88, x + colW, top + 88);
       idx.forEach(function (h, i) {
         var y = top + 88 + rowH * (i + 1) - 20, v = s[h];
         p.text(h + 1, cHole, y, f, '#EAEAEA', 'center');
         if (par[h]) p.text(par[h], cPar, y, f, '#EAEAEA', 'right');
         p.text(v == null ? '·' : v, cScore, y, f, v == null ? '#5A5A5D' : L.colorFor(v, par[h]), 'right');
+        if (running && v != null) { run += v - par[h]; p.text(L.vsPar(run), cRun, y, f, '#A0A0A3', 'right'); }
         strokes += v || 0; parSum += par[h] || 0;
       });
       var bottom = top + 88 + rowH * 9 + 8;
@@ -71,6 +76,7 @@
       p.text(halves.length === 1 ? 'Total' : (idx[0] === 0 ? 'Out' : 'In'), cHole, bottom + 64, f, '#EAEAEA', 'center');
       if (parSum) p.text(parSum, cPar, bottom + 64, f, '#EAEAEA', 'right');
       p.text(strokes, cScore, bottom + 64, '600 48px ' + SERIF, '#EAEAEA', 'right');
+      if (running && t.over != null) p.text(L.vsPar(t.over), cRun, bottom + 64, f, '#EAEAEA', 'right');
       if (k > 0) p.rule(x, top, x, bottom + 92);
     });
     var y = top + 88 + rowH * 9 + 8 + 92 + 96, x = PAD;
@@ -91,9 +97,13 @@
     p.fit(r.course.name, PAD, 160, '500', 84, SANS, W - PAD * 2);
     p.text(L.fmtDate(r.date, 'long') + (totalPar ? ' · Par ' + totalPar : ''), PAD, 226, '400 42px ' + SANS, '#A0A0A3');
     var rows = holes.length + halves.length + (halves.length > 1 ? 1 : 0) + (totalPar ? 1 : 0) + (r.fmt === 'stableford' ? 1 : 0);
-    var top = 280, rowH = Math.min(58, Math.floor((H - 210 - top - 70) / rows)), size = Math.round(rowH * 0.72), f = '400 ' + size + 'px ' + SERIF, bold = '600 ' + size + 'px ' + SERIF;
-    var right = W - PAD, colW = Math.min(170, (W - PAD * 2 - 330) / n), y = top + 56;
+    var right = W - PAD, colW = Math.min(170, (W - PAD * 2 - 330) / n);
     function col(i) { return right - (n - 1 - i) * colW; }
+    // Rows share the page: eighteen holes fill it at 58 a row or less, and a nine is set larger so it fills it
+    // too, as long as the longest line on the left still clears the first player's column.
+    var top = 280, rowH = Math.min(84, Math.floor((H - 210 - top - 70) / rows)), widest = 'Total · Par ' + (totalPar || '');
+    for (; rowH > 40; rowH -= 2) { o.g.font = '600 ' + Math.round(rowH * 0.72) + 'px ' + SERIF; if (o.g.measureText(widest).width <= col(0) - colW - PAD) break; }
+    var size = Math.round(rowH * 0.72), f = '400 ' + size + 'px ' + SERIF, bold = '600 ' + size + 'px ' + SERIF, y = top + 56;
     function sum(idx, s) { var got = idx.filter(function (h) { return s[h] != null; }); return got.length ? got.reduce(function (t, h) { return t + s[h]; }, 0) : ''; }
     function label(word, idx) { var q = idx.reduce(function (t, h) { return t + (par[h] || 0); }, 0); return word + (q ? ' · Par ' + q : ''); }
     function line(word, idx, font) {
@@ -102,9 +112,10 @@
       r.players.forEach(function (pl, i) { p.text(sum(idx, pl.s), col(i), y, font, '#EAEAEA', 'right'); });
     }
     p.text('Hole', PAD, y, f);
-    // One size for every name: the largest at which the longest fits, down to seven tenths; past that they are cut.
+    // One size for every name: the largest at which the longest fits, down to seven tenths of an eighteen-hole
+    // card's size (a nine's larger rows don't make its names any roomier); past that they are cut.
     var px = size, room = colW - 16;
-    for (; px > size * 0.7; px -= 2) {
+    for (; px > Math.min(size, 34) * 0.7; px -= 2) {
       o.g.font = '400 ' + px + 'px ' + SERIF;
       if (r.players.every(function (pl) { return o.g.measureText(pl.name).width <= room; })) break;
     }

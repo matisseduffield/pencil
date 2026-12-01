@@ -48,16 +48,16 @@
         <div style="background: #BDBDC0"></div>
       </sc-if>
       <div style="display: flex; flex-direction: column">
-        <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 36px; align-items: center; border-bottom: 1px solid #BDBDC0">
-          <span style="text-align: center">Hole</span><span style="text-align: right">Par</span><span style="text-align: right; padding-right: 10px">{{unit}}</span>
+        <div style="display: grid; grid-template-columns: {{rowCols}}; height: 36px; align-items: center; border-bottom: 1px solid #BDBDC0">
+          <span style="text-align: center">Hole</span><span style="text-align: right">Par</span><sc-if value="{{half.hasSi}}"><span style="text-align: right">Index</span></sc-if><span style="text-align: right; padding-right: 10px">{{unit}}</span>
         </div>
         <sc-for list="{{half.rows}}" as="r">
-          <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 29px; align-items: center">
-            <span style="text-align: center">{{r.n}}</span><span style="text-align: right">{{r.par}}</span><span style="text-align: right; padding-right: 10px; color: #A0A0A3">{{r.len}}</span>
+          <div style="display: grid; grid-template-columns: {{rowCols}}; height: 29px; align-items: center">
+            <span style="text-align: center">{{r.n}}</span><span style="text-align: right">{{r.par}}</span><sc-if value="{{r.hasSi}}"><span style="text-align: right; color: #A0A0A3">{{r.si}}</span></sc-if><span style="text-align: right; padding-right: 10px; color: #A0A0A3">{{r.len}}</span>
           </div>
         </sc-for>
-        <div style="display: grid; grid-template-columns: 0.9fr 0.8fr 1.3fr; height: 38px; align-items: center; border-top: 1px solid #BDBDC0">
-          <span style="text-align: center">{{half.label}}</span><span style="text-align: right; font-weight: 600">{{half.par}}</span><span style="text-align: right; padding-right: 10px">{{half.len}}</span>
+        <div style="display: grid; grid-template-columns: {{rowCols}}; height: 38px; align-items: center; border-top: 1px solid #BDBDC0">
+          <span style="text-align: center">{{half.label}}</span><span style="text-align: right; font-weight: 600">{{half.par}}</span><sc-if value="{{half.hasSi}}"><span></span></sc-if><span style="text-align: right; padding-right: 10px">{{half.len}}</span>
         </div>
       </div>
     </sc-for>

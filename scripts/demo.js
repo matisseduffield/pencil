@@ -13,7 +13,9 @@
     { id: 'riverside', name: 'Riverside', par: [4,4,3,5,4,4,3,4,5,4,3,5,4,4,3,4,4,5], si: [7,11,15,3,1,9,17,5,13,8,16,2,6,12,18,4,10,14], tees: tees(RIV), lat: -34.905, lng: 138.585 },
     { id: 'lakeside', name: 'Lakeside', par: [5,4,4,3,4,5,4,3,4,4,4,3,5,4,4,3,5,4], si: [3,9,1,15,7,11,5,17,13,8,2,16,4,10,6,18,12,14], tees: tees(RIV.map(function (v, i) { return RIV[(i + 5) % 18] + 6; })), lat: -34.87, lng: 138.52 },
     { id: 'highfield', name: 'Highfield', par: [4,3,4,5,4,4,3,4,4,4,4,3,5,4,4,3,4,5], si: null, tees: [{ name: '', dot: '#EAEAEA', m: null, rating: null, slope: null }], lat: -34.96, lng: 138.61 },
-    { id: 'oldquarry', name: 'Old Quarry', par: [4,3,4,4,5,3,4,4,4], si: null, tees: [{ name: '', dot: '#EAEAEA', m: null, rating: null, slope: null }], lat: -34.99, lng: 138.65 },
+    { id: 'oldquarry', name: 'Old Quarry', par: [4,3,4,4,5,3,4,4,4], si: [3,15,7,1,11,17,5,9,13], tees: [['Men', '#EAEAEA', 1, 33.8, 117], ['Women', '#E5604D', 0.86, 35.2, 121]].map(function (t) {
+      return { name: t[0], dot: t[1], m: [352, 148, 331, 389, 457, 131, 318, 344, 366].map(function (v) { return Math.round(v * t[2]); }), rating: t[3], slope: t[4] };
+    }), lat: -34.99, lng: 138.65 },
     { id: 'echunga', name: 'Echunga Golf Club', par: [], si: null, tees: [{ name: '', dot: '#EAEAEA', m: null, rating: null, slope: null }], lat: -35.09, lng: 138.79 },
     { id: 'bayview', name: 'Bayview', par: [4,5,3,4,4,4,3,5,4,4,4,3,5,4,4,3,4,5], si: null, tees: tees(RIV).slice(0, 2), lat: -35.02, lng: 138.51 }
   ];
@@ -57,6 +59,20 @@
     state.current = 'now';
     // The same round scored in Stableford points, each player off their handicap for the day.
     if (mode === 'stb') { var now = state.rounds[state.rounds.length - 1]; now.fmt = 'stableford'; [8, 18, 4].forEach(function (h, i) { now.players[i].hcp = h; }); }
+  }
+  // ?demo=nine: three rounds at the nine-hole Old Quarry, the latest on top. ?demo=nineplaying: one under way there.
+  if (mode === 'nine' || mode === 'nineplaying') {
+    var q = COURSES[3], qc = { name: q.name, par: q.par, si: q.si, tee: q.tees[0] };
+    [['2026-11-20', [5, 3, 5, 4, 6, 4, 5, 4, 5], [6, 4, 4, 5, 5, 3, 5, 5, 4]], ['2026-11-22', [4, 4, 5, 5, 5, 3, 4, 5, 4], [5, 3, 5, 4, 7, 4, 4, 4, 5]],
+     ['2026-11-28', [4, 3, 4, 5, 6, 3, 5, 4, 4], [5, 4, 5, 6, 5, 3, 4, 5, 5]]].forEach(function (d, i) {
+      state.rounds.push({ id: 'nine' + i, date: d[0], courseId: q.id, play: 'all', hole: 8, done: true, course: qc,
+        players: [{ name: 'Sam', me: true, s: d[1] }, { name: 'Jo', s: d[2] }] });
+    });
+    if (mode === 'nineplaying') {
+      state.rounds.push({ id: 'now', date: L.isoDate(new Date()), courseId: q.id, play: 'all', hole: 4, done: false, course: qc,
+        players: [{ name: 'Sam', me: true, s: [5, 3, 4, 5, null, null, null, null, null] }, { name: 'Jo', s: [4, 4, 5, 4, null, null, null, null, null] }] });
+      state.current = 'now';
+    }
   }
   // &long: the longest names a person can type, and four players, to see what a crowded screen does.
   var text = JSON.stringify(state);

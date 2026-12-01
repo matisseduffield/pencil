@@ -172,19 +172,22 @@
       bits.push(c.tees.length > 1 ? n + ' holes' : tee.name ? tee.name + ' tees' : n + ' holes');
       var mine = S.roundsAt(st, c.id), scores = mine.map(L.myScore);
       var lastHere = st.rounds.filter(function (r) { return r.done && r.courseId === c.id; }).pop();
-      var halves = [];
+      // Eighteen holes sit in two halves side by side. A nine has the width to itself, so it also shows each
+      // hole's stroke index, where the card has them.
+      var halves = [], withSi = n === 9 && !!c.si && c.si.some(Boolean);
       for (var from = 0; from < n; from += 9) {
         var rows = [], len = 0, hasLen = !!tee.m;
         for (var j = from; j < from + 9; j++) {
-          rows.push({ n: j + 1, par: c.par[j] || '', len: tee.m && tee.m[j] ? S.dist(tee.m[j], units) : '' });
+          rows.push({ n: j + 1, par: c.par[j] || '', si: withSi ? c.si[j] || '' : '', hasSi: withSi, len: tee.m && tee.m[j] ? S.dist(tee.m[j], units) : '' });
           if (tee.m && tee.m[j]) len += S.dist(tee.m[j], units); else hasLen = false;
         }
-        halves.push({ divider: from > 0, rows: rows, label: n === 9 ? 'Total' : (from === 0 ? 'Out' : 'In'), par: sum(c.par.slice(from, from + 9)) || '', len: hasLen ? L.fmtInt(len) : '' });
+        halves.push({ divider: from > 0, rows: rows, hasSi: withSi, label: n === 9 ? 'Total' : (from === 0 ? 'Out' : 'In'), par: sum(c.par.slice(from, from + 9)) || '', len: hasLen ? L.fmtInt(len) : '' });
       }
       return {
         title: c.name, name: c.name, line: bits.join(' · '), playHref: '#/new/' + c.id,
         hasRecord: mine.length > 0, rounds: mine.length, best: scores.length ? Math.min.apply(null, scores) : S.DASH, avg: S.num(L.average(scores)),
         halves: halves, halfCols: n === 18 ? 'minmax(0, 1fr) 1px minmax(0, 1fr)' : 'minmax(0, 1fr)', unit: tee.m ? S.unit(units) : '',
+        rowCols: withSi ? '0.8fr 0.7fr 0.9fr 1.2fr' : n === 9 ? '1fr 0.8fr 1.2fr' : '0.9fr 0.8fr 1.3fr',
         hasLast: !!lastHere,
         last: lastHere && (function (r) {
           var t = L.totals(r, L.meIndex(r));
