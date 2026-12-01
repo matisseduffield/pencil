@@ -147,7 +147,11 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
   workflow" (its private half lives only in the `RELEASES_DEPLOY_KEY` secret; it was replaced on 30 November 2026
   because the first was saved with Windows line endings, which ssh cannot read. Set a key secret from bytes, never
   from text, on this computer).
-- **Released: 1.0.9 on 1 December 2026** (tag `v1.0.9`: Home names the handicap "Unofficial handicap", as the Handicap screen always has, in both its layouts.)
+- **Released: 1.0.10 on 1 December 2026** (tag `v1.0.10`, version code 10010: nine-hole courses laid out for one
+  nine. The course page adds each hole's index, the summary and the shared "My card" keep a running score against
+  par, New round numbers every hole, the shared "Everyone" card fills the page, and Home's last round says
+  "9 holes". The published file was downloaded and checked: checksum and release certificate.) Before it, 1.0.9
+  the same day (tag `v1.0.9`: Home names the handicap "Unofficial handicap", as the Handicap screen always has, in both its layouts.)
 - 1.0.8 on 30 November 2026 (tag `v1.0.8`: the icon redrawn, with a thicker pencil, a larger flag
   and a flatter green; on Android it now sits wholly inside the launcher's safe circle. The drawings in `design/`
   still hold the old logo, so do not run `scripts/import-design.mjs --force` over `src/views/About.html` or
