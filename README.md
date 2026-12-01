@@ -41,7 +41,11 @@ stored again and that list updated. Privacy and Terms are far too long for a boa
 - No accounts. One person keeps score for the group; their card is the one stats and handicap use.
 - Handicap is World Handicap System arithmetic (best 8 of the last 20 differentials, net double bogey cap,
   the short-record table from 3 rounds). It is a guide for a group, not an official handicap. A course with no
-  rating or slope counts as rated at its par with slope 113. Only finished 18-hole rounds count.
+  rating or slope counts as rated at its par with slope 113. Finished rounds count, nines as the World Handicap
+  System counts them (since 1.0.11): with an index, a nine's own differential (half the index, half an 18-hole
+  rating) plus the expected differential for the other nine, `0.52 x index + 1.2`, which matches the system's
+  worked example (its own table is not published); with no index yet, a nine waits and counts together with the
+  next nine as one round. Scores, averages and Home's chart still use 18-hole rounds only.
 - A round keeps its own copy of the course's pars and tee, so editing a course later never changes old cards.
 - Any course's card can be corrected on the phone (its page, Edit the card): every tee is kept, and each tee
   takes a rating and slope. The phone uses its own copy from then on (`mine`), and the change is sent to the

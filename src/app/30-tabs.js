@@ -63,6 +63,16 @@
   // ---- Handicap ----
   function monthOf(iso) { return L.MONTHS[Number(iso.slice(5, 7)) - 1]; }
 
+  // How a round on the handicap reads: a nine says so, and two nines that count together show both.
+  function hcpRound(x) {
+    var a = x.with, r = x.round;
+    if (a) return {
+      name: a.course.name === r.course.name ? r.course.name : a.course.name + ' + ' + r.course.name,
+      date: L.fmtDate(a.date) + ' & ' + L.fmtDate(r.date), score: x.score + ', two nines', strip: S.strip(a).concat(S.strip(r))
+    };
+    return { name: r.course.name, date: L.fmtDate(r.date), score: x.nine ? x.score + ' for 9' : String(x.score), strip: S.strip(r) };
+  }
+
   P.views.handicap = {
     tab: 'handicap',
     tpl: function (ctx) { return S.hcp(ctx.state).fromRounds ? 'Handicap' : 'HandicapEmpty'; },
@@ -72,20 +82,23 @@
       if (!h.fromRounds) {
         // Fewer than three rounds: show the way there.
         var all = [];
-        h.last.forEach(function (x) { var c = L.counts(x.round, L.meIndex(x.round)); all.push(c); });
+        // Every hole so far: both nines of a pair, and a nine still waiting for its partner.
+        h.last.map(function (x) { return x.round; }).concat(h.last.map(function (x) { return x.with; }), [h.held]).forEach(function (r) {
+          if (r) all.push(L.counts(r, L.meIndex(r)));
+        });
         var tot = all.reduce(function (t, c) { return { under: t.under + c.under, par: t.par + c.par, bogey: t.bogey + c.bogey, worse: t.worse + c.worse }; }, { under: 0, par: 0, bogey: 0, worse: 0 });
         var n = h.played, NEXT = ['Play your first round', 'Play your next round', 'One more to go'];
         return {
           title: 'Handicap', toGo: h.toGo, played: n, hasStats: n > 0,
-          sub: h.index != null ? 'Until then you play off ' + L.fmtHcp(h.index) : (st.rounds.some(function (r) { return r.done && !full(r); }) ? 'Full rounds of 18 holes count' : 'Then your handicap shows here'),
+          sub: h.index != null ? 'Until then you play off ' + L.fmtHcp(h.index) : h.held ? 'Your nine counts once you play another' : 'Then your handicap shows here',
           ring0: n > 0 ? '#4DBB7F' : '#2E2E31', ring1: n > 1 ? '#4DBB7F' : '#2E2E31', ring2: '#2E2E31',
           rows: [0, 1, 2].map(function (i) {
             var row = { n: i + 1, isPlayed: i < n, isNext: i === n, isBlank: i > n };
             if (i < n) {
-              var x = h.last[i];
-              row.name = x.round.course.name; row.date = L.fmtDate(x.round.date, 'mid'); row.score = x.score;
+              var x = h.last[i], w = hcpRound(x);
+              row.name = w.name; row.date = x.with ? w.date + ' · two nines' : L.fmtDate(x.round.date, 'mid') + (x.nine ? ' · 9 holes' : ''); row.score = x.score;
               row.href = '#/summary/' + x.round.id;
-              row.strip = S.strip(x.round).map(function (c) { return { c: c }; });
+              row.strip = w.strip.map(function (c) { return { c: c }; });
             }
             if (i === n) row.label = NEXT[i];
             return row;
@@ -120,10 +133,11 @@
         firstMonth: monthOf(h.last[0].round.date), lastMonth: monthOf(h.last[h.last.length - 1].round.date),
         countTitle: h.counting.length === 1 ? 'Your best round' : 'Your best ' + h.counting.length,
         counting: h.counting.map(function (x, k) {
+          var w = hcpRound(x);
           return {
-            rank: k + 1, href: '#/summary/' + x.round.id, course: x.round.course.name, date: L.fmtDate(x.round.date), score: x.score,
+            rank: k + 1, href: '#/summary/' + x.round.id, course: w.name, date: w.date, score: w.score,
             diff: x.diff.toFixed(1), w: Math.max(7, Math.round(Math.abs(x.diff) / maxCount * 100)), bar: k === 0 ? '#4DBB7F' : '#EAEAEA',
-            aria: (k + 1) + ', ' + x.round.course.name + ', ' + L.fmtDate(x.round.date) + ', shot ' + x.score + ', differential ' + x.diff.toFixed(1)
+            aria: (k + 1) + ', ' + w.name + ', ' + w.date + ', shot ' + w.score + ', differential ' + x.diff.toFixed(1)
           };
         })
       };

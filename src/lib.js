@@ -164,11 +164,16 @@
 
   function round1(x) { return Math.round(x * 10) / 10; }
 
-  // A course with no rating or slope is treated as neutral: rated at its par, slope 113.
+  // The rating and slope for the holes a round covers. A course with no rating or slope is treated as neutral:
+  // rated at its par, slope 113. A nine takes half an eighteen-hole rating: the front or back nine of an
+  // eighteen-hole course has only that, and a nine-hole course's card often gives the rating for playing it twice
+  // (anything over 50 is one of those; a nine on its own is rated in the thirties).
   function ratingOf(round) {
-    var tee = round.course.tee || {};
-    return { rating: tee.rating || parOf(round), slope: tee.slope || 113 };
+    var tee = round.course.tee || {}, rating = tee.rating;
+    if (rating && holesIn(round).length === 9 && (round.course.par.length === 18 || rating > 50)) rating = round1(rating / 2);
+    return { rating: rating || parOf(round), slope: tee.slope || 113 };
   }
+  function isNine(round) { return holesIn(round).length === 9; }
 
   // Strokes a player gets on each hole, from a handicap index. Without stroke indexes they are spread evenly.
   // Where each hole comes in the order strokes are given: by stroke index, hardest first. A hole with no index
@@ -183,14 +188,17 @@
     return rank;
   }
 
+  // A nine is played off half the index, and its strokes go to the hardest of the nine holes played.
   function strokesGiven(round, index) {
-    var rs = ratingOf(round), par = round.course.par, n = par.length;
-    var ch = index == null ? null : Math.round(index * rs.slope / 113 + (rs.rating - parOf(round)));
-    var rank = rankOf(round);
+    var rs = ratingOf(round), par = round.course.par, holes = holesIn(round), n = holes.length;
+    var ch = index == null ? null : Math.round((n === 9 ? index / 2 : index) * rs.slope / 113 + (rs.rating - parOf(round)));
+    var rank = rankOf(round), within = [];
+    holes.slice().sort(function (a, b) { return rank[a] - rank[b]; }).forEach(function (h, k) { within[h] = k + 1; });
     return par.map(function (_, i) {
       if (ch == null) return 3;                       // no handicap yet: the cap is par + 5
+      if (!within[i]) return 0;                       // a hole not in this round
       var base = Math.floor(ch / n), extra = ch - base * n;
-      return base + (rank[i] <= extra ? 1 : 0);
+      return base + (within[i] <= extra ? 1 : 0);
     });
   }
 
@@ -203,9 +211,22 @@
     }, 0);
   }
 
+  // For a nine this is the nine's own differential, against its own rating.
   function differential(round, index) {
     var rs = ratingOf(round);
     return round1((113 / rs.slope) * (adjustedGross(round, index) - rs.rating));
+  }
+
+  // What a player of this index would be expected to score, as a differential, on a nine they did not play.
+  // The World Handicap System's own table is not published; this line matches its worked example (an index
+  // of 14.0 expects 8.5) and is how the system's makers describe it.
+  function expectedNine(index) { return round1(index * 0.52 + 1.2); }
+
+  // Two nines played on their own, made into one eighteen-hole differential: their scores and ratings added,
+  // at the slope between them.
+  function pairedDifferential(a, b, index) {
+    var ra = ratingOf(a), rb = ratingOf(b), slope = Math.round((ra.slope + rb.slope) / 2);
+    return round1((113 / slope) * (adjustedGross(a, index) + adjustedGross(b, index) - ra.rating - rb.rating));
   }
 
   // The index from a list of differentials, newest last. Null until there are three.
@@ -220,14 +241,25 @@
 
   // Everything the Handicap screen shows. `start` is the handicap typed on first launch, if any.
   // Each round's differential uses the index as it stood before that round.
+  //
+  // Nines count as the World Handicap System counts them. With an index, a nine's own differential has the
+  // expected differential for the other nine added. Without one yet, a nine waits for the next nine and the two
+  // count together as one round. A nine still waiting is `held`.
   function handicap(rounds, start) {
-    var mine = myRounds(rounds), diffs = [], index = start == null ? null : start;
-    var rows = mine.map(function (r) {
-      var d = differential(r, index);
-      diffs.push(d);
+    var list = rounds.filter(function (r) { var n = holesIn(r).length; return r.done && isComplete(r) && (n === 18 || n === 9); })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    var diffs = [], index = start == null ? null : start, held = null, rows = [];
+    list.forEach(function (r) {
+      var row = { round: r, score: myScore(r), nine: isNine(r), with: null };
+      if (!row.nine) row.diff = differential(r, index);
+      else if (held) { row.diff = pairedDifferential(held, r, index); row.with = held; row.score += myScore(held); held = null; }
+      else if (index == null) { held = r; return; }
+      else row.diff = round1(differential(r, index) + expectedNine(index));
+      diffs.push(row.diff);
       var next = indexFrom(diffs);
       if (next != null) index = next;
-      return { round: r, diff: d, score: myScore(r), indexAfter: index };
+      row.indexAfter = index;
+      rows.push(row);
     });
     var last = rows.slice(-20), rule = countRule(last.length), counting = [];
     if (rule) {
@@ -238,6 +270,7 @@
       fromRounds: rows.length >= 3,
       played: rows.length,
       toGo: Math.max(0, 3 - rows.length),
+      held: held,
       last: last,
       counting: counting
     };
@@ -407,6 +440,7 @@
     holesPlayed: holesPlayed, nextPlayer: nextPlayer, counts: counts,
     myRounds: myRounds, myScore: myScore, average: average, byPar: byPar,
     countRule: countRule, strokesGiven: strokesGiven, adjustedGross: adjustedGross, differential: differential,
+    expectedNine: expectedNine, pairedDifferential: pairedDifferential, isNine: isNine,
     indexFrom: indexFrom, handicap: handicap, indexBefore: indexBefore, ratingOf: ratingOf,
     courseHandicap: courseHandicap, shotsFor: shotsFor, points: points, stableford: stableford,
     totalMetres: totalMetres, toYards: toYards, fromYards: fromYards, parseHcp: parseHcp, fmtHcp: fmtHcp, km: km, kmLabel: kmLabel, cleanCourse: cleanCourse, searchKey: searchKey, found: found,

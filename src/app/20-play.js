@@ -144,7 +144,10 @@
       function leave() { setTimeout(function () { if (ctx.live() && /^#\/new\//.test(location.hash)) commit(); }, 250); }
       var hasTees = c.tees.length > 1, hasHoles = n === 18, stb = ui.fmt === 'stableford';
       // My own handicap for the day follows the tee until I type one.
-      var myHcp = L.courseHandicap(S.hcp(st).index, tee, sum(c.par) * (n === 9 ? 2 : 1));
+      // A nine-hole course is reckoned as played twice (Stableford then halves it), so a rating for the nine on
+      // its own, in the thirties, is doubled to match.
+      var rateTee = n === 9 && tee.rating && tee.rating <= 50 ? { rating: tee.rating * 2, slope: tee.slope } : tee;
+      var myHcp = L.courseHandicap(S.hcp(st).index, rateTee, sum(c.par) * (n === 9 ? 2 : 1));
       var lastHere = st.rounds.filter(function (r) { return r.done && r.courseId === c.id; }).pop();
       var friends = st.friends.filter(function (f) { return !players.some(function (p) { return p.name === f; }); }).slice(0, 6);
 

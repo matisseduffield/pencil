@@ -74,8 +74,9 @@
     },
     vals: function (ctx) {
       var st = ctx.state, mine = L.myRounds(st.rounds), now = S.current(st), h = S.hcp(st);
-      // Scores, the form chart and the handicap come from full 18-hole rounds. The last round and the
-      // averages by par take in shorter rounds too.
+      // Scores and the form chart come from full 18-hole rounds, so a nine's 38 never sits beside an 80. The
+      // handicap counts nines too, as the World Handicap System does. The last round and the averages by par
+      // take in shorter rounds as well.
       var done = S.doneRounds(st), scores = mine.map(L.myScore), ten = mine.slice(-10), lately = done.slice(-10);
       var v = {
         title: 'Home',
@@ -120,7 +121,8 @@
       var monthName = L.MONTHS[(Number(month.slice(5, 7)) + 10) % 12];
       v.hcpColor = h.index == null ? '#3A3A3D' : '#EAEAEA';
       if (h.index == null) {
-        v.trend = (h.toGo === 1 ? 'Ready after 1 more round' : 'Ready after ' + h.toGo + ' more rounds') + (done.length > mine.length ? ' of 18 holes' : '');
+        // Nines count too (two of them make a round until there is a handicap), so no "of 18 holes" here.
+        v.trend = h.toGo === 1 ? 'Ready after 1 more round' : 'Ready after ' + h.toGo + ' more rounds';
         v.trendColor = '#A0A0A3';
       } else if (before != null && h.fromRounds && before !== h.index) {
         var d = L.round1(h.index - before);

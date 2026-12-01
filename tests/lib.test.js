@@ -155,6 +155,71 @@ test('handicap summary', () => {
   assert.equal(L.indexBefore(three, 20, '2026-11-03'), 20);
 });
 
+// A nine-hole course rated for the nine on its own, as in the demo.
+const QPAR = [4, 3, 4, 4, 5, 3, 4, 4, 4], QSI = [3, 15, 7, 1, 11, 17, 5, 9, 13];
+function nine(scores, extra = {}, rating = 33.8) {
+  return {
+    id: 'q', date: '2026-11-20', done: true, play: 'all',
+    course: { name: 'Old Quarry', par: QPAR, si: QSI, tee: { name: 'Men', rating, slope: 117 } },
+    players: [{ name: 'Sam', me: true, s: scores }],
+    ...extra,
+  };
+}
+
+test('a nine is rated as a nine', () => {
+  assert.deepEqual(L.ratingOf(nine(QPAR)), { rating: 33.8, slope: 117 });
+  // A nine-hole card giving the rating for playing it twice, and the front nine of an eighteen: half.
+  assert.deepEqual(L.ratingOf(nine(QPAR, {}, 67.6)), { rating: 33.8, slope: 117 });
+  assert.deepEqual(L.ratingOf(round(level, { play: 'front' })), { rating: 35.6, slope: 128 });
+  assert.deepEqual(L.ratingOf(round(level)), { rating: 71.2, slope: 128 });
+});
+
+test('a nine is played off half the index, on its own holes', () => {
+  // 14.0 / 2 x 117 / 113 + (33.8 - 35) = 6.05, so 6 strokes: the six hardest holes get one each.
+  assert.deepEqual(L.strokesGiven(nine(QPAR), 14), QSI.map(s => (s <= 11 ? 1 : 0)));
+  // The front nine of an eighteen: strokes only on the nine played, hardest of those first.
+  const given = L.strokesGiven(round(level, { play: 'front' }), 14);
+  assert.equal(given.slice(9).reduce((t, v) => t + v, 0), 0);
+  assert.equal(given.slice(0, 9).reduce((t, v) => t + v, 0), Math.round(7 * 128 / 113 + (35.6 - 36)));
+});
+
+test('the expected score for the other nine', () => {
+  // The World Handicap System's worked example: an index of 14.0 expects 8.5.
+  assert.equal(L.expectedNine(14), 8.5);
+  assert.equal(L.expectedNine(0), 1.2);
+});
+
+test('a nine counts once there is an index', () => {
+  const s = QPAR.map((p, i) => p + (i < 4 ? 1 : 0));          // 39, four over
+  const own = L.differential(nine(s), 14);                     // (113 / 117) x (39 - 33.8) = 5.0
+  assert.equal(own, 5);
+  const h = L.handicap([nine(s)], 14);
+  assert.equal(h.played, 1);
+  assert.equal(h.last[0].diff, 13.5);                          // 5.0 + 8.5
+  assert.equal(h.last[0].nine, true);
+  assert.equal(h.held, null);
+});
+
+test('without an index, two nines count together', () => {
+  const a = nine(QPAR.map(p => p + 1), { id: 'a', date: '2026-11-01' });     // 44
+  const b = nine(QPAR.map(p => p + 1), { id: 'b', date: '2026-11-08' });
+  const one = L.handicap([a], null);
+  assert.equal(one.played, 0);
+  assert.equal(one.held.id, 'a');
+  assert.equal(one.toGo, 3);
+  const two = L.handicap([b, a], null);
+  assert.equal(two.played, 1);
+  assert.equal(two.held, null);
+  assert.equal(two.last[0].with.id, 'a');
+  assert.equal(two.last[0].round.id, 'b');
+  assert.equal(two.last[0].score, 88);
+  // 88 against 67.6 at slope 117
+  assert.equal(two.last[0].diff, L.round1(113 / 117 * (88 - 67.6)));
+  // Eighteen-hole rounds in between still count on their own.
+  const mixed = L.handicap([a, round(plus(10), { date: '2026-11-05' }), b], null);
+  assert.equal(mixed.played, 2);
+});
+
 test('cleaning a typed course', () => {
   assert.equal(L.cleanCourse({ name: ' ', par: PAR }).error, 'name');
   assert.equal(L.cleanCourse({ name: 'Pinecrest', par: [4, 4] }).error, 'holes');
