@@ -14,7 +14,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import L from '../src/lib.js';
 import { DOTS, LENGTHS, doubts } from './rules.mjs';
-import { decide, tellingWords, nameKey, namesThis } from './agree.mjs';
+import { decide, tellingWords, nameKey, namesThis, rudeName } from './agree.mjs';
 
 const CORS = { 'access-control-allow-origin': '*' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -171,8 +171,13 @@ async function add(request, env) {
       const sameTees = c.tees.length === (now.tees || []).length;
       const tees = c.tees.map((t, k) => ({ ...t, name: TEE_WORDS.includes(t.name.toLowerCase()) ? t.name : (sameTees && now.tees[k].name) || '' }));
       next = { name: now.name, par: c.par, si: c.si, tees };
-      done = await env.DB.prepare("UPDATE courses SET data = ?, holes = ?, src = src || '+user', card_src = ?, card_url = NULL, card_at = ? WHERE id = ? AND status = 'ok' AND holes = 0 RETURNING id")
-        .bind(JSON.stringify(next), c.par.length, body.src === 'scan' ? 'scan' : 'user', dayString(0), base.id).first();
+      // From AUTO_FROM a first card fills an empty course at once only if nothing on it is out of the question
+      // (doubts() in rules.mjs) and it does not come from a data centre or a VPN service. Otherwise it is kept as
+      // a correction, a vote like any other: two senders who send the same card fill the course.
+      if (!deciding || (who && !doubts(next).length)) {
+        done = await env.DB.prepare("UPDATE courses SET data = ?, holes = ?, src = src || '+user', card_src = ?, card_url = NULL, card_at = ? WHERE id = ? AND status = 'ok' AND holes = 0 RETURNING id")
+          .bind(JSON.stringify(next), c.par.length, body.src === 'scan' ? 'scan' : 'user', dayString(0), base.id).first();
+      }
     } else {
       next = { name: c.name, par: c.par, si: c.si, tees: c.tees };
     }
@@ -197,6 +202,8 @@ async function add(request, env) {
         return json({ id: base.id });
       }
       if (deciding) {
+        // A correction from a data centre or a VPN service (no sender code) is not kept: it could never vote.
+        if (!who) return json({ id: base.id, filled: false });
         // One waiting correction a sender for each course: a newer one replaces their older one.
         const proof = now.par.length === c.par.length && (await proofOK(env, body, c, base.find)) ? 1 : 0;
         await env.DB.prepare('DELETE FROM fixes WHERE course = ? AND who = ?').bind(base.id, who).run();
@@ -217,7 +224,7 @@ async function add(request, env) {
   const id = /^[a-z0-9]{16}$/.test(body.id || '') ? body.id : L.newId();
   const data = JSON.stringify({ name: c.name, par: c.par, si: c.si, tees: c.tees });
   const how = body.src === 'scan' ? 'scan' : 'user';
-  const proof = deciding && (await proofOK(env, body, c, L.searchKey(c.name))) ? 1 : 0;
+  const proof = deciding && who && (await proofOK(env, body, c, L.searchKey(c.name))) ? 1 : 0;
   const put = await env.DB.prepare("INSERT OR IGNORE INTO courses (id, name, name_lc, find, holes, lat, lng, data, status, src, created, card_src, card_at, who, proof) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?) RETURNING id")
     .bind(id, c.name, c.name.toLowerCase(), L.searchKey(c.name), c.par.length, c.lat ?? null, c.lng ?? null, data, how, dayString(0), how, dayString(0), who, proof).first();
   if (put && deciding) await decideNew(env, id);
@@ -239,15 +246,16 @@ async function settleCourse(env, id) {
 }
 // A course a player added, looked at again. It goes live (and its sender's code is forgotten) when:
 // - it came from a clean scan whose printed name is the name it was given (`proof`), or
-// - another sender has added the same course: the same telling words in the name and the same pars. The first
-//   one sent goes live and the others are turned away (their senders keep their own copy on their phones).
-// It stays waiting if its name has no telling words, or if the library already has an approved course with
-// those words in its name: then it is most likely that course, which the player can use.
+// - three different senders have added the same course: the same telling words in the name and the same pars.
+//   The first one sent goes live and the others are turned away (their senders keep their own copy on their phones).
+// It stays waiting if its name has no telling words or a rude word (rudeName() in agree.mjs), if its card has a
+// number that cannot be right (doubts() in rules.mjs), or if the library already has an approved course with those
+// words in its name: then it is most likely that course, which the player can use.
 async function decideNew(env, id) {
   const row = await env.DB.prepare("SELECT id, name, data, who, proof FROM courses WHERE id = ? AND status = 'new'").bind(id).first();
   if (!row) return;
   const words = tellingWords(row.name);
-  if (!words.length) return;
+  if (!words.length || rudeName(row.name) || doubts(JSON.parse(row.data)).length) return;
   const known = await env.DB.prepare("SELECT COUNT(*) AS n FROM courses WHERE status = 'ok'" + ' AND find LIKE ?'.repeat(words.length)).bind(...words.map(w => '%' + w + '%')).first();
   if (known.n) return;
   const live = async keep => {
@@ -257,7 +265,7 @@ async function decideNew(env, id) {
   const pars = JSON.stringify(JSON.parse(row.data).par), k = nameKey(row.name);
   const others = (await env.DB.prepare("SELECT id, name, data, who, created FROM courses WHERE status = 'new' AND who IS NOT NULL ORDER BY created, rowid").all()).results
     .filter(o => nameKey(o.name) === k && JSON.stringify(JSON.parse(o.data).par) === pars);
-  if (new Set(others.map(o => o.who)).size < 2) return;
+  if (new Set(others.map(o => o.who)).size < 3) return;
   await live(others[0].id);
   for (const o of others.slice(1)) await env.DB.prepare("UPDATE courses SET status = 'no', who = NULL WHERE id = ? AND status = 'new'").bind(o.id).run();
 }
@@ -481,8 +489,24 @@ async function fingerprint(env, request, day) {
 // (an IPv6 network counted as one, as below), mixed with the same secret and hashed, with no date in it, so the
 // same connection gives the same code on any day. Kept only on what is still waiting, and gone when that goes
 // live or is deleted. It is never sent out. Two people on one connection count as one sender.
+// The network is taken wide: an IPv4 address's first three numbers (its block of 256), an IPv6 address's first
+// three groups (a /48, a whole home or site). So hopping between nearby addresses does not make a second sender,
+// and the code says less about the person. A connection from a data centre or a VPN service (HOSTING) gives no
+// code at all: what it sends is kept but never votes, because those are how one person passes for many.
+// Returns null in that case.
+const HOSTING = new Set([
+  16509, 14618, 8987,             // Amazon Web Services
+  8075, 8068,                     // Microsoft Azure
+  15169, 396982, 19527,           // Google Cloud
+  14061, 24940, 16276, 63949, 20473, 31898, 51167, 12876, 49981, 202425, 197540, 210644, // DigitalOcean, Hetzner, OVH, Akamai/Linode, Vultr, Oracle, Contabo, Scaleway, WorldStream, IP Volume, netcup, Aeza
+  45102, 132203, 37963,           // Alibaba, Tencent
+  13335, 209242,                  // Cloudflare (WARP), Cloudflare London
+  9009, 60068, 212238, 136787, 207137, 39351, 199524, 62240, 53667, // M247, Datacamp/CDN77, NordVPN, PacketHub, 31173, G-Core, Clouvider, FranTech
+]);
 async function senderOf(env, request) {
-  const ip = network(request.headers.get('cf-connecting-ip') || 'local');
+  if (request.cf && HOSTING.has(Number(request.cf.asn))) return null;
+  const raw = request.headers.get('cf-connecting-ip') || 'local';
+  const ip = raw.includes(':') ? network(raw).split(':').slice(0, 3).join(':') : raw.split('.').slice(0, 3).join('.');
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode((await saltOf(env)) + '|who|' + ip));
   return Array.from(new Uint8Array(hash).slice(0, 8), b => b.toString(16).padStart(2, '0')).join('');
 }
