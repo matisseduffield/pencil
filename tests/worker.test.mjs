@@ -385,6 +385,8 @@ test('a scan carries only its own printed name: extra words typed after it wait'
   const send = name => call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ src: 'scan', ...read.course, name, proof: read.proof }) });
   const { id } = await body(await send('Wirrina Cove John Smith 0412345678 cheats'));
   assert.equal(e.DB.raw.prepare('SELECT status FROM courses WHERE id = ?').get(id).status, 'new');
+  const digits = await body(await send('Wirrina Cove Golf Club 0412 345 678'));
+  assert.equal(e.DB.raw.prepare('SELECT status FROM courses WHERE id = ?').get(digits.id).status, 'new');
   // The printed name with only plain words added or left out is still the printed name.
   const ok = await body(await send('Wirrina Cove'));
   assert.equal(e.DB.raw.prepare('SELECT status FROM courses WHERE id = ?').get(ok.id).status, 'ok');

@@ -109,6 +109,9 @@ export function tellingWords(name) {
   return L.searchKey(name).split(' ').filter(w => w && !PLAIN_WORDS.has(w) && !/^\d+$/.test(w));
 }
 export const nameKey = name => tellingWords(name).sort().join(' ');
+// The same, but numbers count too: a new course's name must match the printed name this closely, so a scan
+// cannot carry a phone number or the like into the library.
+export const strictNameKey = name => L.searchKey(name).split(' ').filter(w => w && !PLAIN_WORDS.has(w)).sort().join(' ');
 // Whether a name read off a card is this course's: every telling word of it is in the course's search text.
 export function namesThis(read, find) {
   const words = tellingWords(read), have = ' ' + (find || '') + ' ';

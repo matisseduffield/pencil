@@ -14,7 +14,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import L from '../src/lib.js';
 import { DOTS, LENGTHS, doubts } from './rules.mjs';
-import { decide, tellingWords, nameKey, namesThis, rudeName } from './agree.mjs';
+import { decide, tellingWords, nameKey, strictNameKey, namesThis, rudeName } from './agree.mjs';
 
 const CORS = { 'access-control-allow-origin': '*' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -303,7 +303,7 @@ async function proofOK(env, body, c, find, given) {
   if (body.src !== 'scan' || !p || typeof p !== 'object' || typeof p.name !== 'string' || typeof p.day !== 'string' || typeof p.sig !== 'string') return false;
   if (p.day !== dayString(0) && p.day !== dayString(-1)) return false;
   if (p.sig !== (await sign(env, proofText(p.day, p.name, c)))) return false;
-  if (given != null && nameKey(given) !== nameKey(p.name)) return false;
+  if (given != null && strictNameKey(given) !== strictNameKey(p.name)) return false;
   return namesThis(p.name, find);
 }
 
