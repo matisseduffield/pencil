@@ -141,6 +141,7 @@ async function exportAll(url, request, env) {
 const FIXES_WAITING = 5;                 // for one course, before AUTO_FROM
 const FIXES_WAITING_AUTO = 30;           // for one course, from AUTO_FROM: one a sender
 const KEEP_DAYS = 90;
+const AUTO_A_DAY = 40;                   // cards and courses the library may change by itself in a day, all together
 // A card with its parts in one order, so two can be compared by what they say.
 const sameCard = (a, b) => {
   const flat = c => JSON.stringify([c.name, c.par, c.si || null, (c.tees || []).map(t => [t.name || '', t.dot || '', t.m || null, t.rating ?? null, t.slope ?? null])]);
@@ -174,7 +175,8 @@ async function add(request, env) {
       // From AUTO_FROM a first card fills an empty course at once only if nothing on it is out of the question
       // (doubts() in rules.mjs) and it does not come from a data centre or a VPN service. Otherwise it is kept as
       // a correction, a vote like any other: two senders who send the same card fill the course.
-      if (!deciding || (who && !doubts(next).length)) {
+      // It also counts towards the day's circuit breaker (AUTO_A_DAY).
+      if (!deciding || (who && !doubts(next).length && (base.holes || (await allowAll(env, 'auto:all', AUTO_A_DAY))))) {
         done = await env.DB.prepare("UPDATE courses SET data = ?, holes = ?, src = src || '+user', card_src = ?, card_url = NULL, card_at = ? WHERE id = ? AND status = 'ok' AND holes = 0 RETURNING id")
           .bind(JSON.stringify(next), c.par.length, body.src === 'scan' ? 'scan' : 'user', dayString(0), base.id).first();
       }
@@ -240,6 +242,10 @@ async function settleCourse(env, id) {
   const fixes = (await env.DB.prepare('SELECT data, who, proof FROM fixes WHERE course = ?').bind(id).all()).results.map(f => ({ ...f, data: JSON.parse(f.data) }));
   const out = decide(now, fixes, row.card_src === 'club');
   if (!out || sameCard(now, out.next)) return false;
+  // A circuit breaker: no more than AUTO_A_DAY cards change by themselves in a day, across the whole library.
+  // A flood of agreeing votes is far more likely mischief than forty clubs changing their cards at once. The
+  // votes stay, and the next correction for the course after midnight UTC counts them again.
+  if (!(await allowAll(env, 'auto:all', AUTO_A_DAY))) return false;
   const put = await env.DB.prepare("UPDATE courses SET data = ?, holes = ?, src = src || '+auto', card_src = ?, card_url = NULL, card_at = ? WHERE id = ? AND status = 'ok' AND data = ? RETURNING id")
     .bind(JSON.stringify(out.next), out.next.par.length, out.byScan ? 'scan' : 'user', dayString(0), id, row.data).first();
   return !!put;
@@ -259,14 +265,16 @@ async function decideNew(env, id) {
   const known = await env.DB.prepare("SELECT COUNT(*) AS n FROM courses WHERE status = 'ok'" + ' AND find LIKE ?'.repeat(words.length)).bind(...words.map(w => '%' + w + '%')).first();
   if (known.n) return;
   const live = async keep => {
+    if (!(await allowAll(env, 'auto:all', AUTO_A_DAY))) return false;      // the same daily circuit breaker
     await env.DB.prepare("UPDATE courses SET status = 'ok', who = NULL WHERE id = ? AND status = 'new'").bind(keep).run();
+    return true;
   };
   if (row.proof) return live(row.id);
   const pars = JSON.stringify(JSON.parse(row.data).par), k = nameKey(row.name);
   const others = (await env.DB.prepare("SELECT id, name, data, who, created FROM courses WHERE status = 'new' AND who IS NOT NULL ORDER BY created, rowid").all()).results
     .filter(o => nameKey(o.name) === k && JSON.stringify(JSON.parse(o.data).par) === pars);
   if (new Set(others.map(o => o.who)).size < 3) return;
-  await live(others[0].id);
+  if (!(await live(others[0].id))) return;
   for (const o of others.slice(1)) await env.DB.prepare("UPDATE courses SET status = 'no', who = NULL WHERE id = ? AND status = 'new'").bind(o.id).run();
 }
 

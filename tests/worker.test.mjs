@@ -368,6 +368,13 @@ test('a first card fills an empty course at once only if it could be right', asy
   assert.deepEqual(await card(), PAR);
 });
 
+test('after 40 changes in a day the library stops changing cards by itself until the next day', async () => {
+  const { e, scanned, library, waitingFixes } = await osmond();
+  e.DB.raw.prepare("INSERT INTO limits (key, day, n) VALUES ('auto:all', ?, 40)").run(new Date().toISOString().slice(0, 10));
+  await scanned();
+  assert.deepEqual([(await library()).si, waitingFixes()], [null, 1]);
+});
+
 test('a rude name never goes live by itself, however many send it', async () => {
   const e = env(ON);
   for (const ip of ['198.51.1.7', '198.51.2.7', '198.51.3.7', '198.51.4.7']) {
