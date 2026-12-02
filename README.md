@@ -180,8 +180,10 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
   against the code (`play-store/pencil/policy-check.md`).
 - The owner's phone took the in-app update to 1.0.2 on 30 November 2026 ("it updated"), so the update prompt,
   download and install are confirmed on a real phone. The emulator does not run on this computer.
-- The website has a "Download for Android" button since 30 November 2026 (asked for by the owner), linking to
-  `Pencil.apk` in `pencil-releases`; iPhone still says "Coming soon".
+- The website's hero shows the two stores' badges and no longer links to the Android file (since 1 December 2026).
+  The App Store badge links to the listing since 2 December 2026; Google Play's is greyed "Coming soon" until
+  Pencil is on Google Play (then link it the same way: `.soon a` in `site/styles.css`, and add the matching line to
+  "The website" in the privacy policy, as was done for Apple).
 
 ## The iPhone app
 
@@ -209,10 +211,13 @@ Bundle id `com.matisseduffield.pencil`, iPhone only, iOS 17 or later, dark only.
   there; the screens now say so, which is also what an App Store reviewer in America will see.
 - **Not checked, and cannot be in a simulator:** the camera itself, the location prompt, the share sheet, the tick,
   and the copy of storage being put back. These need a real iPhone through TestFlight.
-- `ios-release.yml` (signs and uploads to TestFlight, as in the other apps) is written and has never run. It needs
-  the four secrets named at its top, and an app record for `com.matisseduffield.pencil` in App Store Connect.
-  Then: the App Store listing, the preflight checklist, and review notes that say the library covers Australia
-  and New Zealand and name a course to search for.
+- **On the App Store since 2 December 2026** (Australian time): version 1.0.9, "Pencil: Golf Scorecard",
+  https://apps.apple.com/au/app/pencil-golf-scorecard/id6840923291 (App Store Connect id 6840923291). Builds go
+  up with `ios-release.yml`; the listing words and screenshots with `ios-listing.yml` (`store/ios/`).
+- Next iPhone version (1.0.11 or later, with the nine-hole changes): before sending it, change the description's
+  "After three finished 18-hole rounds" and the reviewer notes' "A round of fewer than 18 holes ... does not count
+  toward the handicap" in `store/ios/`, and set `P.storeUrl` (`src/app/60-misc.js`) so About's Rate button opens
+  the listing (then add to the privacy policy that Rate opens the store page).
 
 ## The website
 

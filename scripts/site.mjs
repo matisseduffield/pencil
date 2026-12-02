@@ -14,7 +14,7 @@ const policies = path.join(root, '../play-store/pencil');
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 // The stylesheet's address carries a number so a changed sheet is fetched afresh. site/index.html names it too.
-const SHEET = '/styles.css?v=5';
+const SHEET = '/styles.css?v=6';
 
 function inline(text) {
   return esc(text)
