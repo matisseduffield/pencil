@@ -1,11 +1,15 @@
 -- Pencil's course library. One Cloudflare D1 database, binding DB.
 -- Nothing about a person is kept here: no accounts, no rounds, no scores, no names of players.
--- A database made before 30 November 2026 needs worker/migrate-2.sql run once before this file.
+-- A database made before 30 November 2026 needs worker/migrate-2.sql run once before this file, and one made before
+-- 2 December 2026 worker/migrate-3.sql.
 
 -- A golf course. `data` is JSON: { name, par[], si[]|null, tees[{ name, dot, m[]|null, rating, slope }] }.
--- status: 'ok' is shown to everyone; 'new' was typed in by someone and waits for the owner to approve it
--- (so nobody can publish a rude name); 'no' is hidden (turned down, or a venue whose courses are listed
+-- status: 'ok' is shown to everyone; 'new' was added by a player and waits to be confirmed (worker/agree.mjs:
+-- a clean scan with its name printed, or the same course from two senders; so nobody can publish a rude name
+-- alone); 'no' is hidden (turned down, a second copy of one confirmed, or a venue whose courses are listed
 -- one by one instead).
+-- who, proof: on a 'new' course only, the scrambled code of its sender (senderOf() in worker.mjs) and 1 if it
+-- came from a clean scan whose printed name is its name. Cleared when it goes live.
 -- src: where the course itself came from. 'user' typed in, 'scan' read from a card photo, 'osm' from
 -- OpenStreetMap, 'seed' loaded by the owner.
 -- find: the name as it is searched (searchKey in src/lib.js), with the course's other names and its town.
@@ -31,7 +35,9 @@ CREATE TABLE IF NOT EXISTS courses (
   aka TEXT,
   card_src TEXT,
   card_url TEXT,
-  card_at TEXT
+  card_at TEXT,
+  who TEXT,
+  proof INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS courses_where ON courses (status, lat, lng);
 CREATE INDEX IF NOT EXISTS courses_name ON courses (status, name_lc);
@@ -65,14 +71,17 @@ BEGIN
   VALUES (old.id, datetime('now'), old.name, old.holes, old.data, old.status, old.src, old.card_src, old.card_url, old.card_at);
 END;
 
--- A correction someone sent for a course that already has a card, or a change to a course still waiting to
--- be approved: the same JSON as `courses.data`. It changes nothing until the owner accepts it
--- (scripts/courses.mjs fixes | accept | drop).
+-- A correction someone sent for a course that already has a card: the same JSON as `courses.data`. From
+-- AUTO_FROM it carries its sender's scrambled code (`who`) and whether it came from a clean scan of the course's
+-- own card (`proof`), and the library decides it (worker/agree.mjs); it is deleted once it has nothing left to
+-- change, or after 90 days. The owner can still act by hand (scripts/courses.mjs fixes | accept | drop).
 CREATE TABLE IF NOT EXISTS fixes (
   id TEXT PRIMARY KEY,
   course TEXT NOT NULL,
   data TEXT NOT NULL,
-  created TEXT NOT NULL
+  created TEXT NOT NULL,
+  who TEXT,
+  proof INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS fixes_course ON fixes (course);
 

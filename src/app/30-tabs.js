@@ -334,7 +334,7 @@
           hasSwitch: (!old || lib) && !scan,
           scanHref: '#/scan' + (old ? '/fix/' + old.id : base ? '/for/' + base.id : name ? '/named/' + encodeURIComponent(name) : ''),
           hasSizes: !scan,
-          hasNotice: !scan, notice: old ? 'Saved on your phone. Other players see the change once it\u2019s checked.' : base ? 'Saved on your phone, and sent on for other players.' : 'Saved on your phone. Other players see it once it\u2019s approved.',
+          hasNotice: !scan, notice: old ? 'Saved on your phone. Other players see the change once it\u2019s confirmed.' : base ? 'Saved on your phone, and sent on for other players.' : 'Saved on your phone. Other players see it once it\u2019s confirmed.',
           hasTees: ui.tees.length > 1 && !scan,
           tees: ui.tees.map(function (t, i) {
             var on = i === ui.tk;

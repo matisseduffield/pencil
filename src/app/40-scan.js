@@ -245,7 +245,7 @@
       }
       return {
         title: 'Check the card', retakeHref: scan.back,
-        notice: scan.fixing ? 'Saved on your phone. Other players get it once it\u2019s checked.' : scan.base ? 'Saved on your phone, and sent on for other players.' : 'Saved on your phone. Other players see it once it\u2019s approved.',
+        notice: scan.fixing ? 'Saved on your phone. Other players see the change once it\u2019s confirmed.' : scan.base ? 'Saved on your phone, and sent on for other players.' : 'Saved on your phone. Other players see it once it\u2019s confirmed.',
         hasPhoto: !!scan.photo, photo: scan.photo || '',
         nameLocked: !!scan.base, nameOpen: !scan.base, name: scan.name || '',
         setName: function (e) { scan.name = e.target.value; ctx.set({}); },

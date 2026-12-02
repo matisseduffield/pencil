@@ -161,17 +161,21 @@ test('saving a card with nothing changed sends no correction, and a tee keeps th
   assert.deepEqual([fix.tees[0].name, fix.tees[0].slope, fix.tees[1].name], ['Mens', 124, 'Blue']);
 });
 
+// The library deciding for itself (worker/agree.mjs), switched on by AUTO_FROM.
+const ON = { AUTO_FROM: '2026-01-01' };
 // A clean read of Mount Osmond's card: nothing in doubt, its name printed, and an index the library lacks.
 const OSMOND = { ...CARD, name: 'Mount Osmond Golf Club', unsure: [] };
-async function osmond(vars = { SCAN_FIXES: 'on' }, card = OSMOND) {
+async function osmond(vars = ON, card = OSMOND) {
   const e = env({ ...one(fakeClaude(card)), ...vars });
   seed(e.DB, [{ id: 'osmw9', name: 'Mount Osmond', par: PAR }]);
   const read = await body(await photo(e));
-  const send = (more = {}) => call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ src: 'scan', fix: 'osmw9', ...read.course, name: 'Mount Osmond', proof: read.proof, ...more }) });
+  const post = (more = {}, ip = '203.0.113.7') => call(e, '/api/courses', { method: 'POST', headers: { 'cf-connecting-ip': ip }, body: JSON.stringify({ fix: 'osmw9', name: 'Mount Osmond', par: PAR, ...more }) });
+  const scanned = (more = {}, ip) => post({ src: 'scan', ...read.course, name: 'Mount Osmond', proof: read.proof, ...more }, ip);
   const library = async () => (await body(await call(e, '/api/courses?q=osmond'))).courses[0];
   const waitingFixes = () => e.DB.raw.prepare('SELECT COUNT(*) AS n FROM fixes').get().n;
-  return { e, read, send, library, waitingFixes };
+  return { e, read, post, scanned, library, waitingFixes };
 }
+const parWith = (changes) => PAR.map((p, i) => changes[i + 1] ?? p);
 
 test('a clean scan comes with a proof; a read with a doubt or no name does not', async () => {
   const { read } = await osmond();
@@ -181,62 +185,122 @@ test('a clean scan comes with a proof; a read with a doubt or no name does not',
   assert.equal((await body(await photo(env(one(fakeClaude({ ...OSMOND, name: '' })))))).proof, undefined);
 });
 
-test('a clean scanned correction with the course\'s name on it is shared at once, and can be put back', async () => {
-  const { e, read, send, library, waitingFixes } = await osmond();
-  assert.equal((await library()).si, null);
-  assert.deepEqual(await body(await send()), { status: 200, id: 'osmw9', filled: false, shared: true });
-  const c = await library();
-  assert.deepEqual([c.name, c.si], ['Mount Osmond', read.course.si]);
-  assert.equal(waitingFixes(), 0);
-  assert.deepEqual({ ...e.DB.raw.prepare("SELECT card_src, src FROM courses WHERE id = 'osmw9'").get() }, { card_src: 'scan', src: 'seed+scan' });
-  // The card it replaced is kept.
-  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM history WHERE course = 'osmw9'").get().n, 1);
-  // The daily notice lists it.
-  const notice = await body(await call(e, '/api/waiting'));
-  assert.deepEqual([notice.corrections, notice.new_courses, notice.changed.map(x => [x.id, x.how])], [0, 0, [['osmw9', 'scan']]]);
-  // A second scanned card within the week waits: two cards cannot keep swapping.
-  const other = read.course.si.map(v => 19 - v);
-  await send({ si: other });
+test('a clean scan of the course\'s own card goes live at once, and the card it replaced is kept', async () => {
+  const { e, read, scanned, library, waitingFixes } = await osmond();
+  assert.deepEqual(await body(await scanned()), { status: 200, id: 'osmw9', filled: false, shared: true });
   assert.deepEqual((await library()).si, read.course.si);
+  // The scan's own tees come in with it.
+  assert.deepEqual((await library()).tees.map(t => t.name), ['Blue', 'Red']);
   assert.equal(waitingFixes(), 1);
+  assert.deepEqual({ ...e.DB.raw.prepare("SELECT card_src, src FROM courses WHERE id = 'osmw9'").get() }, { card_src: 'scan', src: 'seed+auto' });
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM history WHERE course = 'osmw9'").get().n, 1);
+  // A second scan saying otherwise is a tie: the card stays as it is.
+  await scanned({ si: read.course.si.map(v => 19 - v) }, '198.51.100.1');
+  assert.deepEqual((await library()).si, read.course.si);
 });
 
-test('anything short of a clean scan of this course waits for the owner', async () => {
-  // Switched off.
-  let t = await osmond({});
-  await t.send();
-  assert.deepEqual([(await t.library()).si, t.waitingFixes()], [null, 1]);
-  // A number changed after the read: that is a typed correction.
-  t = await osmond();
-  await t.send({ si: t.read.course.si.map(v => 19 - v) });
-  assert.deepEqual([(await t.library()).si, t.waitingFixes()], [null, 1]);
-  // No proof, or a made-up one.
-  t = await osmond();
-  await t.send({ proof: undefined });
-  await t.send({ proof: { ...t.read.proof, sig: '00' + t.read.proof.sig.slice(2) } });
-  assert.deepEqual([(await t.library()).si, t.waitingFixes()], [null, 1]);
-  // Another course's card.
-  t = await osmond(undefined, { ...OSMOND, name: 'Pinecrest Golf Club' });
-  await t.send();
-  assert.deepEqual([(await t.library()).si, t.waitingFixes()], [null, 1]);
-  // A nine for an eighteen.
-  t = await osmond(undefined, { ...OSMOND, holes: 9, par: PAR.slice(0, 9), par_totals: [36], stroke_index: [1, 2, 3, 4, 5, 6, 7, 8, 9], tees: [{ ...OSMOND.tees[0], lengths: OSMOND.tees[0].lengths.slice(0, 9), totals: [0] }] });
-  await t.send();
-  assert.deepEqual([(await t.library()).par.length, t.waitingFixes()], [18, 1]);
-  // A card from the club's own website.
-  t = await osmond();
-  t.e.DB.raw.exec("UPDATE courses SET card_src = 'club' WHERE id = 'osmw9'");
-  await t.send();
-  assert.deepEqual([(await t.library()).si, t.waitingFixes()], [null, 1]);
+test('a typed number goes live when a second sender agrees, and only the numbers they agree on', async () => {
+  const { e, post, library, waitingFixes } = await osmond();
+  await post({ par: parWith({ 1: 5, 13: 5 }) }, '198.51.100.1');
+  assert.deepEqual((await library()).par, PAR);
+  // The same sender again is still one sender.
+  await post({ par: parWith({ 13: 5 }) }, '198.51.100.1');
+  assert.deepEqual((await library()).par, PAR);
+  assert.equal(waitingFixes(), 1);
+  // A second sender who says the same about hole 13: that goes live. Hole 1 stays: one says 5, and the first
+  // sender's newer card (and then a third's) leaves it at 4.
+  await post({ par: parWith({ 1: 5, 13: 5 }) }, '198.51.100.2');
+  assert.deepEqual([(await library()).par[0], (await library()).par[12]], [4, 5]);
+  await post({ par: parWith({ 13: 5 }) }, '198.51.100.3');
+  const c = await library();
+  assert.deepEqual([c.par[0], c.par[12]], [4, 5]);
+  assert.equal(e.DB.raw.prepare("SELECT card_src FROM courses WHERE id = 'osmw9'").get().card_src, 'user');
+  // The corrections are kept, so their votes keep counting (the third matched the card by then, so it was not kept).
+  assert.equal(waitingFixes(), 2);
 });
 
-test('the notice counts what waits, and says nothing of who sent it', async () => {
-  const e = env();
-  await call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ name: 'Pinecrest', par: PAR }) });
-  const fixed = PAR.slice(); fixed[0] = 5;
-  await call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ fix: 'riverside0000000', name: 'Riverside', par: fixed }) });
-  const out = await body(await call(e, '/api/waiting'));
-  assert.deepEqual(out, { status: 200, corrections: 1, new_courses: 1, changed: [] });
+test('the answer with the most senders wins, and a tie changes nothing', async () => {
+  const { post, library } = await osmond();
+  await post({ par: parWith({ 13: 5 }) }, '198.51.100.1');
+  await post({ par: parWith({ 13: 3 }) }, '198.51.100.2');
+  assert.equal((await library()).par[12], 4);
+  await post({ par: parWith({ 13: 5 }) }, '198.51.100.3');
+  assert.equal((await library()).par[12], 5);
+  // Two against two: it stays, so two cards cannot keep swapping.
+  await post({ par: parWith({ 13: 3 }) }, '198.51.100.4');
+  assert.equal((await library()).par[12], 5);
+  await post({ par: parWith({ 13: 3 }) }, '198.51.100.5');
+  assert.equal((await library()).par[12], 3);
+});
+
+test('a card from the club\'s website needs two senders, even with a clean scan', async () => {
+  const { e, read, scanned, post, library } = await osmond();
+  e.DB.raw.exec("UPDATE courses SET card_src = 'club' WHERE id = 'osmw9'");
+  await scanned();
+  assert.equal((await library()).si, null);
+  await post({ si: read.course.si }, '198.51.100.9');
+  assert.deepEqual((await library()).si, read.course.si);
+});
+
+test('a scan of another course\'s card, or with a number changed after the read, is one typed vote', async () => {
+  let t = await osmond(ON, { ...OSMOND, name: 'Pinecrest Golf Club' });
+  await t.scanned();
+  assert.equal((await t.library()).si, null);
+  t = await osmond();
+  await t.scanned({ si: t.read.course.si.map(v => 19 - v) });
+  await t.scanned({ proof: { ...t.read.proof, sig: '00' + t.read.proof.sig.slice(2) } }, '198.51.100.1');
+  assert.equal((await t.library()).si, null);
+});
+
+test('changing the number of holes takes two senders who send the same card', async () => {
+  const { post, library } = await osmond();
+  const nine = { par: PAR.slice(0, 9), tees: [{}] };
+  await post(nine, '198.51.100.1');
+  assert.equal((await library()).par.length, 18);
+  await post(nine, '198.51.100.2');
+  assert.equal((await library()).par.length, 9);
+});
+
+test('before AUTO_FROM a correction just waits, and no sender code is kept', async () => {
+  const { e, post, library } = await osmond({});
+  await post({ par: parWith({ 13: 5 }) }, '198.51.100.1');
+  await post({ par: parWith({ 13: 5 }) }, '198.51.100.2');
+  assert.equal((await library()).par[12], 4);
+  assert.deepEqual(e.DB.raw.prepare('SELECT who FROM fixes').all().map(r => r.who), [null]);
+});
+
+test('a new course goes live from a clean scan with its name, or when two senders add it', async () => {
+  // Two senders, the same name and pars: the first goes live, the second is a copy.
+  let e = env(ON);
+  const add = (name, ip, par = PAR, more = {}) => call(e, '/api/courses', { method: 'POST', headers: { 'cf-connecting-ip': ip }, body: JSON.stringify({ name, par, ...more }) });
+  const a = (await body(await add('Wirrina Cove Golf Club', '198.51.100.1'))).id;
+  assert.equal(e.DB.raw.prepare('SELECT status FROM courses WHERE id = ?').get(a).status, 'new');
+  const b = (await body(await add('wirrina cove', '198.51.100.2'))).id;
+  assert.deepEqual(e.DB.raw.prepare('SELECT id, status, who FROM courses WHERE id IN (?, ?) ORDER BY status DESC').all(a, b).map(r => [r.id, r.status, r.who]), [[a, 'ok', null], [b, 'no', null]]);
+  // Other pars, the same sender twice, or no telling words: it waits.
+  e = env(ON);
+  await add('Kuitpo Golf Club', '198.51.100.1'); await add('Kuitpo Golf Club', '198.51.100.1'); await add('Kuitpo Golf Club', '198.51.100.2', parWith({ 1: 5 }));
+  await add('Golf Club', '198.51.100.3'); await add('Golf Club', '198.51.100.4');
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM courses WHERE status = 'new'").get().n, 5);
+  // A name the library already has (Riverside is a demo course): it waits, as it is most likely that course.
+  await add('Riverside Golf Club', '198.51.100.5'); await add('Riverside Golf Club', '198.51.100.6');
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM courses WHERE status = 'new' AND name = 'Riverside Golf Club'").get().n, 2);
+  // A clean scan whose printed name is the course's name: live at once.
+  e = env({ ...one(fakeClaude({ ...OSMOND, name: 'Wirrina Cove Golf Club' })), ...ON });
+  const read = await body(await photo(e));
+  const out = await body(await call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ src: 'scan', ...read.course, proof: read.proof }) }));
+  assert.equal(e.DB.raw.prepare('SELECT status FROM courses WHERE id = ?').get(out.id).status, 'ok');
+});
+
+test('what is still unconfirmed after 90 days is deleted, with no copy left', async () => {
+  const { e, post } = await osmond();
+  await post({ par: parWith({ 13: 5 }) }, '198.51.100.1');
+  await call(e, '/api/courses', { method: 'POST', headers: { 'cf-connecting-ip': '198.51.100.1' }, body: JSON.stringify({ id: 'abcdefgh12345678', name: 'Kuitpo Golf Club', par: PAR }) });
+  e.DB.raw.exec("UPDATE fixes SET created = '2025-01-01'; UPDATE courses SET created = '2025-01-01' WHERE status = 'new'");
+  await worker.scheduled({}, e);
+  assert.equal(e.DB.raw.prepare('SELECT COUNT(*) AS n FROM fixes').get().n, 0);
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM courses WHERE id = 'abcdefgh12345678'").get().n, 0);
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM history WHERE course = 'abcdefgh12345678'").get().n, 0);
 });
 
 test('the library can be read in full as open data, approved courses only', async () => {

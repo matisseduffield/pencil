@@ -23,9 +23,10 @@ routes = [{ pattern = "icant.golf", custom_domain = true }]
 [vars]
 SCAN_FIRST = "careful"
 SCAN_SECOND = "none"
-# Whether a clean scanned correction is shared with everyone at once (sharedAtOnce() in worker.mjs), or waits
-# for the owner like any other. "on" only once the privacy policy and terms say so.
-SCAN_FIXES = "off"
+# The day the library starts deciding corrections and new courses itself (worker/agree.mjs), with nobody checking
+# by hand, and keeping a scrambled sender code on what waits. The privacy policy and terms published on
+# 2 December 2026 say so from this day (14 days' notice, as the terms promise).
+AUTO_FROM = "2026-12-16"
 
 [assets]
 directory = "../site"

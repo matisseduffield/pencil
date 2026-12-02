@@ -49,7 +49,8 @@ stored again and that list updated. Privacy and Terms are far too long for a boa
 - A round keeps its own copy of the course's pars and tee, so editing a course later never changes old cards.
 - Any course's card can be corrected on the phone (its page, Edit the card): every tee is kept, and each tee
   takes a rating and slope. The phone uses its own copy from then on (`mine`), and the change is sent to the
-  server as a correction (`fix`), which nobody else sees until it is accepted (see "Looking after the library").
+  server as a correction (`fix`), which goes to everyone once it is confirmed: from 16 December 2026 by other
+  senders agreeing or a clean scan, with nobody checking by hand (see "Looking after the library").
 - A round is scored in strokes or in Stableford points (`round.fmt`, each player's `hcp` for the day, a whole
   number; `L.shotsFor`, `L.points`, `L.stableford`). Strokes are always what is stored: points are worked out
   from them. "Pick up" records the score that earns nothing, which is also the net double bogey the handicap
@@ -250,22 +251,28 @@ carry `Cache-Control: no-transform` on its pages, which makes Cloudflare serve t
 `pending` also says how many corrections are waiting. A correction is a row in `fixes`: the whole card as the
 player's phone has it, under the course's own name.
 
-**The daily notice** (since 2 December 2026): `.github/workflows/library-notice.yml` asks `GET /api/waiting` each
-morning (counts of corrections and new courses waiting, and the cards that went live in the last day without a
-check) and keeps one issue, "Course library: something to look at", up to date: opened with a mention of the owner,
-a comment only when the list changes, closed when nothing waits.
+**The library decides for itself from 16 December 2026** (`AUTO_FROM` in `wrangler.toml`; asked for on 2 December
+2026: "I have absolutely no interest in manually checking anything"). Nobody checks by hand; the commands above
+still work if a card ever needs putting right. The rules are in `worker/agree.mjs` and `worker/worker.mjs`:
 
-**Scanned corrections** (since 2 December 2026, app side from the next release): Edit the card has Scan card. A
-clean read (nothing in doubt, a name printed) comes back from `/api/scan` with a `proof`, an HMAC of the day, the
-name read and every number read, signed with the salt in `meta`, so nothing is stored to check it. A correction
-sent with a proof is shared at once only if `sharedAtOnce()` in `worker/worker.mjs` passes: `SCAN_FIXES` is "on",
-the proof is from today or yesterday and matches the numbers sent, every telling word of the name read is in the
-course's name, other names or town, the hole count is unchanged, and the card it replaces is not from the club's
-website and was not scanned in within the last week. Anything else waits in `fixes`. Why not "two players agree":
-that needs a record of who sent each correction, and the privacy policy promises there is none.
-`SCAN_FIXES` is "off" until the privacy policy and terms describe this (they say every correction waits to be
-checked); switch it on in `wrangler.toml` with the release that brings the app side, after the policy change.
-
+- **Corrections** are votes. Each sender's latest correction for a course is kept for 90 days (one a sender, up to
+  30 a course). For every number on the card (each hole's par, the indexes, the tees as a whole, then each tee's
+  lengths, rating and slope) the answer with the most votes wins if it has at least two and strictly more than any
+  other. A sender's vote counts once; a clean scan of the course's own card counts twice, except on a card from the
+  club's website. So one clean scan changes a card at once, one typed correction never does, two senders who agree
+  do, and a tie changes nothing (no flip-flopping). A different number of holes needs two senders with the same card.
+- **A clean scan** is a read with nothing in doubt and a name printed: `/api/scan` returns a `proof`, an HMAC of the
+  day, the name read and every number read, signed with the salt in `meta`. It counts only if it is from that day
+  or the day before, the numbers sent are exactly those read, and every telling word of the printed name is in the
+  course's name, other names or town. Nothing is stored to check it.
+- **New courses** go live from a clean scan whose printed name is the name given, or when a second sender adds a
+  course with the same telling words and the same pars (the first goes live, later copies become 'no'). A name with
+  no telling words, or one the library already has, stays waiting. Unconfirmed after 90 days: deleted, history too.
+- **Senders** are told apart by a code from their connection (`senderOf()`: the salt and the IP network, hashed,
+  no date), kept on what waits and cleared when a course goes live. People on one connection are one sender, and
+  someone with two connections can be two: without accounts that is the limit.
+- Edit the card has **Scan card** (app 1.0.12). The daily notice that once listed what was waiting was retired the
+  same day (issue #1 closed).
 ## Reading a scorecard photo (`POST /api/scan`)
 
 Claude reads the photo and plain arithmetic checks what it read. The answer is held to a fixed shape. The key

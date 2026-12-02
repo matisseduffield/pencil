@@ -8,11 +8,13 @@
 //   GET  /api/export?after=                 the whole library, a page at a time: it is open data
 //   POST /api/scan                          a photo of a scorecard -> the course on it
 //
-// No accounts, no cookies, no logs written by this code. The only thing it keeps about a caller is a
-// scrambled form of their IP address, for two days, to count requests (see fingerprint()).
+// No accounts, no cookies, no logs written by this code. What it keeps about a caller: a scrambled form of their
+// IP address, for two days, to count requests (see fingerprint()); and, from AUTO_FROM, another scrambled code of
+// it on a correction or course they sent while that waits, so that two senders can be told apart (senderOf()).
 import Anthropic from '@anthropic-ai/sdk';
 import L from '../src/lib.js';
 import { DOTS, LENGTHS, doubts } from './rules.mjs';
+import { decide, tellingWords, nameKey, namesThis } from './agree.mjs';
 
 const CORS = { 'access-control-allow-origin': '*' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -41,16 +43,25 @@ export default {
       if (url.pathname === '/api/courses' && request.method === 'POST') return await add(request, env);
       if (url.pathname === '/api/scan' && request.method === 'POST') return await scan(request, env);
       if (url.pathname === '/api/export' && request.method === 'GET') return await exportAll(url, request, env);
-      if (url.pathname === '/api/waiting' && request.method === 'GET') return await waiting(request, env);
       return json({ error: 'not_found' }, 404);
     } catch (e) {
       return json({ error: 'server' }, 500);
     }
   },
 
-  // Nightly: forget the request counts from before yesterday.
+  // Nightly: forget the request counts from before yesterday, and anything still unconfirmed after 90 days
+  // (a correction, or a course a player added: their phone keeps its own copy).
   async scheduled(event, env) {
     await env.DB.prepare('DELETE FROM limits WHERE day < ?').bind(dayString(-1)).run();
+    if (!auto(env)) return;
+    await env.DB.prepare('DELETE FROM fixes WHERE created < ?').bind(dayString(-KEEP_DAYS)).run();
+    // A course that never went live leaves no copy behind in `history` either.
+    const old = (await env.DB.prepare("SELECT id FROM courses WHERE status = 'new' AND created < ?").bind(dayString(-KEEP_DAYS)).all()).results;
+    for (const o of old) {
+      await env.DB.prepare("DELETE FROM courses WHERE id = ? AND status = 'new'").bind(o.id).run();
+      await env.DB.prepare('DELETE FROM history WHERE course = ?').bind(o.id).run();
+    }
+    await env.DB.prepare("UPDATE courses SET who = NULL WHERE status != 'new' AND who IS NOT NULL").run();
   },
 };
 
@@ -117,34 +128,27 @@ async function exportAll(url, request, env) {
   return json({ licence: LICENCE, attribution: CREDIT, courses: rows.map(full), next: rows.length === 1000 ? rows[999].id : null });
 }
 
-// What the owner has to look at, for the daily notice (.github/workflows/library-notice.yml): how many
-// corrections and new courses are waiting, and which cards changed in the last day without anyone checking them
-// (a first card for a course that had none, or a scanned correction). Counts and course names only: nothing
-// about who sent anything, and nothing of a correction that is still waiting.
-async function waiting(request, env) {
-  if (!(await allow(env, 'export', request, EXPORTS_A_DAY))) return json({ error: 'slow_down' }, 429);
-  const corrections = (await env.DB.prepare('SELECT COUNT(*) AS n FROM fixes').first()).n;
-  const fresh = (await env.DB.prepare("SELECT COUNT(*) AS n FROM courses WHERE status = 'new'").first()).n;
-  const changed = (await env.DB.prepare("SELECT id, name, card_src AS how, card_at AS day FROM courses WHERE status = 'ok' AND card_src IN ('user', 'scan') AND card_at >= ? ORDER BY name_lc LIMIT 100")
-    .bind(dayString(-1)).all()).results;
-  return json({ corrections, new_courses: fresh, changed });
-}
-
 // A course someone typed in or scanned.
 // - The card for a course already in the library that has none (a name from OpenStreetMap, say): it fills
 //   that course for everyone straight away. Only numbers are taken; the name and place stay as they were,
 //   and only the first card sent is used.
-// - A different card for a course that already has one (a correction): kept aside in `fixes`, and nothing
-//   anyone sees changes until the owner accepts it, unless it is a clean scan that passes every test in
-//   sharedAtOnce() below. The same goes for a change to a course that is still waiting to be approved: what
-//   the owner has read is never swapped for something else underneath them.
-// - A course that is not in the library: stored as 'new' and not shown to anyone else until approved.
-const FIXES_WAITING = 5;                 // for one course; more than that are dropped until these are looked at
+// - A different card for a course that already has one (a correction): kept in `fixes` and, from AUTO_FROM,
+//   decided by the library itself (worker/agree.mjs): a vote of the senders on every number of the card, where
+//   two who agree, or one clean scan of the course's own card, carry it. Before AUTO_FROM it just waits.
+// - A course that is not in the library: stored as 'new' and not shown to anyone else until it is confirmed
+//   (decideNew() below): a clean scan with its name printed on it, or the same course from two senders.
+// What is still unconfirmed after 90 days is deleted (the nightly job).
+const FIXES_WAITING = 5;                 // for one course, before AUTO_FROM
+const FIXES_WAITING_AUTO = 30;           // for one course, from AUTO_FROM: one a sender
+const KEEP_DAYS = 90;
 // A card with its parts in one order, so two can be compared by what they say.
 const sameCard = (a, b) => {
   const flat = c => JSON.stringify([c.name, c.par, c.si || null, (c.tees || []).map(t => [t.name || '', t.dot || '', t.m || null, t.rating ?? null, t.slope ?? null])]);
   return flat(a) === flat(b);
 };
+// Whether the library decides for itself yet (AUTO_FROM in wrangler.toml, a date).
+const auto = env => !!env.AUTO_FROM && dayString(0) >= env.AUTO_FROM;
+
 async function add(request, env) {
   if (!(await allow(env, 'add', request, ADDS_A_DAY))) return json({ error: 'slow_down' }, 429);
   const text = await request.text();
@@ -154,9 +158,10 @@ async function add(request, env) {
   const out = L.cleanCourse(body || {});
   if (out.error) return json({ error: out.error }, 400);
   const c = out.course;
+  const deciding = auto(env), who = deciding ? await senderOf(env, request) : null;
   const fixing = typeof body.fix === 'string' && body.fix.length <= 40;
   const target = fixing ? body.fix : typeof body.for === 'string' && body.for.length <= 40 ? body.for : null;
-  const base = target ? await env.DB.prepare("SELECT id, data, status, holes, find, card_src, card_at FROM courses WHERE id = ? AND status IN ('ok', 'new')").bind(target).first() : null;
+  const base = target ? await env.DB.prepare("SELECT id, data, status, holes, find, who, card_src, card_at FROM courses WHERE id = ? AND status IN ('ok', 'new')").bind(target).first() : null;
   if (base && (base.status === 'ok' || fixing)) {
     const now = JSON.parse(base.data);
     let next, done = null;
@@ -169,20 +174,31 @@ async function add(request, env) {
       done = await env.DB.prepare("UPDATE courses SET data = ?, holes = ?, src = src || '+user', card_src = ?, card_url = NULL, card_at = ? WHERE id = ? AND status = 'ok' AND holes = 0 RETURNING id")
         .bind(JSON.stringify(next), c.par.length, body.src === 'scan' ? 'scan' : 'user', dayString(0), base.id).first();
     } else {
-      // Still waiting to be approved, so it is read in full before anyone sees it: the name as typed.
       next = { name: c.name, par: c.par, si: c.si, tees: c.tees };
-    }
-    if (!done && fixing && base.status === 'ok' && !sameCard(now, next) && (await sharedAtOnce(env, body, c, base, now))) {
-      const data = JSON.stringify(next);
-      const put = await env.DB.prepare("UPDATE courses SET data = ?, holes = ?, src = src || '+scan', card_src = 'scan', card_url = NULL, card_at = ? WHERE id = ? AND status = 'ok' AND data = ? RETURNING id")
-        .bind(data, c.par.length, dayString(0), base.id, base.data).first();
-      if (put) {
-        await env.DB.prepare('DELETE FROM fixes WHERE course = ? AND data = ?').bind(base.id, data).run();
-        return json({ id: base.id, filled: false, shared: true });
-      }
     }
     if (!done && !sameCard(now, next)) {
       const data = JSON.stringify(next);
+      if (deciding && base.status === 'new') {
+        // A course still waiting: its own sender may change it (nobody else sees it yet); anyone else's change
+        // is dropped. Then it is looked at again.
+        if (base.who && base.who === who) {
+          await env.DB.prepare('UPDATE courses SET data = ?, name = ?, name_lc = ?, find = ?, holes = ? WHERE id = ? AND status = ?')
+            .bind(data, c.name, c.name.toLowerCase(), L.searchKey(c.name), c.par.length, base.id, 'new').run();
+          await decideNew(env, base.id);
+        }
+        return json({ id: base.id });
+      }
+      if (deciding) {
+        // One waiting correction a sender for each course: a newer one replaces their older one.
+        const proof = now.par.length === c.par.length && (await proofOK(env, body, c, base.find)) ? 1 : 0;
+        await env.DB.prepare('DELETE FROM fixes WHERE course = ? AND who = ?').bind(base.id, who).run();
+        const n = (await env.DB.prepare('SELECT COUNT(*) AS n FROM fixes WHERE course = ?').bind(base.id).first()).n;
+        if (n < FIXES_WAITING_AUTO) {
+          await env.DB.prepare('INSERT INTO fixes (id, course, data, created, who, proof) VALUES (?, ?, ?, ?, ?, ?)').bind(L.newId(), base.id, data, dayString(0), who, proof).run();
+        }
+        const shared = await settleCourse(env, base.id);
+        return json({ id: base.id, filled: false, ...(shared ? { shared: true } : {}) });
+      }
       const waiting = await env.DB.prepare('SELECT COUNT(*) AS n, SUM(data = ?) AS same FROM fixes WHERE course = ?').bind(data, base.id).first();
       if (waiting.n < FIXES_WAITING && !waiting.same) {
         await env.DB.prepare('INSERT INTO fixes (id, course, data, created) VALUES (?, ?, ?, ?)').bind(L.newId(), base.id, data, dayString(0)).run();
@@ -193,50 +209,68 @@ async function add(request, env) {
   const id = /^[a-z0-9]{16}$/.test(body.id || '') ? body.id : L.newId();
   const data = JSON.stringify({ name: c.name, par: c.par, si: c.si, tees: c.tees });
   const how = body.src === 'scan' ? 'scan' : 'user';
-  await env.DB.prepare("INSERT OR IGNORE INTO courses (id, name, name_lc, find, holes, lat, lng, data, status, src, created, card_src, card_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?)")
-    .bind(id, c.name, c.name.toLowerCase(), L.searchKey(c.name), c.par.length, c.lat ?? null, c.lng ?? null, data, how, dayString(0), how, dayString(0)).run();
+  const proof = deciding && (await proofOK(env, body, c, L.searchKey(c.name))) ? 1 : 0;
+  const put = await env.DB.prepare("INSERT OR IGNORE INTO courses (id, name, name_lc, find, holes, lat, lng, data, status, src, created, card_src, card_at, who, proof) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?) RETURNING id")
+    .bind(id, c.name, c.name.toLowerCase(), L.searchKey(c.name), c.par.length, c.lat ?? null, c.lng ?? null, data, how, dayString(0), how, dayString(0), who, proof).first();
+  if (put && deciding) await decideNew(env, id);
   return json({ id });
 }
 
-// ---- a scanned correction that is shared at once ----
-// A correction goes to everyone without waiting for the owner only when all of these hold. Anything else waits
-// in `fixes`, as a typed correction always does, and every change is kept in `history` (`courses.mjs undo`).
-// - SCAN_FIXES is 'on' (wrangler.toml). It stays off until the privacy policy describes this.
-// - It came from a photo our own reader read today or yesterday with nothing in doubt, and its numbers are the
-//   ones read, unchanged (`proof`: a player who changed a number afterwards has sent a typed correction).
-// - The name printed on the card is this course's: every telling word of it is in the course's name, its
-//   other names or its town ("Sandy Creek Golf Club" fits Sandy Creek; a blank name or "Golf Club" fits nothing).
-// - It has as many holes as the card it replaces.
-// - The card it replaces did not come from the club's own website (those wait for the owner: a club's
-//   website is a better source than one photo), and was not put there by a scan in the last week (so two
-//   cards cannot keep swapping places).
-// There are no accounts, so this cannot stop someone set on mischief who prints a convincing card with the
-// right name on it. It keeps out typing, guesses and photos of other courses' cards, and the daily notice
-// lists every card that changed this way, so a bad one is seen and put back.
-const PLAIN_WORDS = new Set(['golf', 'club', 'course', 'courses', 'country', 'the', 'and', 'of', 'at', 'links', 'resort', 'inc', 'incorporated', 'gc', 'cc', 'g', 'c', 'scorecard', 'card', 'score', 'holes', 'hole', 'par', 'men', 'mens', 'women', 'womens', 'ladies']);
-function namesThis(read, find) {
-  const words = L.searchKey(read).split(' ').filter(w => w && !PLAIN_WORDS.has(w) && !/^\d+$/.test(w));
-  const have = ' ' + (find || '') + ' ';
-  return words.length > 0 && words.every(w => have.includes(' ' + w + ' '));
+// The waiting corrections for one course, put to the vote (decide() in worker/agree.mjs). Whatever wins goes into
+// the library at once. The corrections stay (90 days) so that their votes keep counting. True if the card changed.
+async function settleCourse(env, id) {
+  const row = await env.DB.prepare("SELECT data, card_src FROM courses WHERE id = ? AND status = 'ok'").bind(id).first();
+  if (!row) return false;
+  const now = JSON.parse(row.data);
+  const fixes = (await env.DB.prepare('SELECT data, who, proof FROM fixes WHERE course = ?').bind(id).all()).results.map(f => ({ ...f, data: JSON.parse(f.data) }));
+  const out = decide(now, fixes, row.card_src === 'club');
+  if (!out || sameCard(now, out.next)) return false;
+  const put = await env.DB.prepare("UPDATE courses SET data = ?, holes = ?, src = src || '+auto', card_src = ?, card_url = NULL, card_at = ? WHERE id = ? AND status = 'ok' AND data = ? RETURNING id")
+    .bind(JSON.stringify(out.next), out.next.par.length, out.byScan ? 'scan' : 'user', dayString(0), id, row.data).first();
+  return !!put;
 }
-// What a proof vouches for: the day it was read, the name read, and every number read.
+// A course a player added, looked at again. It goes live (and its sender's code is forgotten) when:
+// - it came from a clean scan whose printed name is the name it was given (`proof`), or
+// - another sender has added the same course: the same telling words in the name and the same pars. The first
+//   one sent goes live and the others are turned away (their senders keep their own copy on their phones).
+// It stays waiting if its name has no telling words, or if the library already has an approved course with
+// those words in its name: then it is most likely that course, which the player can use.
+async function decideNew(env, id) {
+  const row = await env.DB.prepare("SELECT id, name, data, who, proof FROM courses WHERE id = ? AND status = 'new'").bind(id).first();
+  if (!row) return;
+  const words = tellingWords(row.name);
+  if (!words.length) return;
+  const known = await env.DB.prepare("SELECT COUNT(*) AS n FROM courses WHERE status = 'ok'" + ' AND find LIKE ?'.repeat(words.length)).bind(...words.map(w => '%' + w + '%')).first();
+  if (known.n) return;
+  const live = async keep => {
+    await env.DB.prepare("UPDATE courses SET status = 'ok', who = NULL WHERE id = ? AND status = 'new'").bind(keep).run();
+  };
+  if (row.proof) return live(row.id);
+  const pars = JSON.stringify(JSON.parse(row.data).par), k = nameKey(row.name);
+  const others = (await env.DB.prepare("SELECT id, name, data, who, created FROM courses WHERE status = 'new' AND who IS NOT NULL ORDER BY created, rowid").all()).results
+    .filter(o => nameKey(o.name) === k && JSON.stringify(JSON.parse(o.data).par) === pars);
+  if (new Set(others.map(o => o.who)).size < 2) return;
+  await live(others[0].id);
+  for (const o of others.slice(1)) await env.DB.prepare("UPDATE courses SET status = 'no', who = NULL WHERE id = ? AND status = 'new'").bind(o.id).run();
+}
+
+// ---- proofs of a clean scan ----
+// A clean read (nothing in doubt, a name printed) comes back from /api/scan with a proof: a signature over the
+// day, the name read and every number read, made with the server's secret. A card sent back with numbers that
+// are exactly those, and the proof, is known to be what the card in the photo says. Nothing is stored to check it.
 const proofText = (day, name, c) => JSON.stringify(['scan', day, name, c.par, c.si || null, c.tees.map(t => [t.m || null, t.rating ?? null, t.slope ?? null])]);
 async function sign(env, text) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(await saltOf(env)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text));
   return Array.from(new Uint8Array(mac), b => b.toString(16).padStart(2, '0')).join('');
 }
-async function sharedAtOnce(env, body, c, base, now) {
-  if (env.SCAN_FIXES !== 'on' || body.src !== 'scan') return false;
+// A proof from today or yesterday, for exactly these numbers, with a printed name that is this course's.
+async function proofOK(env, body, c, find) {
   const p = body.proof;
-  if (!p || typeof p !== 'object' || typeof p.name !== 'string' || typeof p.day !== 'string' || typeof p.sig !== 'string') return false;
+  if (body.src !== 'scan' || !p || typeof p !== 'object' || typeof p.name !== 'string' || typeof p.day !== 'string' || typeof p.sig !== 'string') return false;
   if (p.day !== dayString(0) && p.day !== dayString(-1)) return false;
   if (p.sig !== (await sign(env, proofText(p.day, p.name, c)))) return false;
-  if (!namesThis(p.name, base.find)) return false;
-  if (!base.holes || (now.par || []).length !== c.par.length) return false;
-  if (base.card_src === 'club') return false;
-  if (base.card_src === 'scan' && base.card_at && base.card_at >= dayString(-7)) return false;
-  return true;
+  return namesThis(p.name, find);
 }
 
 // ---- reading a scorecard photo ----
@@ -408,7 +442,7 @@ async function scan(request, env) {
   }
   if (best.error) return json({ error: best.error }, best.status);
   // A clean read with a name on it comes with a proof, so that a correction made of exactly these numbers can
-  // be shared at once (sharedAtOnce() above). It is a signature, so nothing needs to be stored to check it.
+  // count on its own (proofOK() above). It is a signature, so nothing needs to be stored to check it.
   const day = dayString(0), name = best.course.name;
   const proof = !best.unsure.length && name ? { name, day, sig: await sign(env, proofText(day, name, best.course)) } : null;
   return json({ course: best.course, unsure: best.unsure, tokens, ...(proof ? { proof } : {}) });
@@ -433,6 +467,15 @@ async function saltOf(env) {
 async function fingerprint(env, request, day) {
   const ip = network(request.headers.get('cf-connecting-ip') || 'local');
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode((await saltOf(env)) + '|' + day + '|' + ip));
+  return Array.from(new Uint8Array(hash).slice(0, 8), b => b.toString(16).padStart(2, '0')).join('');
+}
+// Who sent a correction or a course, as far as the library needs to know: the caller's internet connection
+// (an IPv6 network counted as one, as below), mixed with the same secret and hashed, with no date in it, so the
+// same connection gives the same code on any day. Kept only on what is still waiting, and gone when that goes
+// live or is deleted. It is never sent out. Two people on one connection count as one sender.
+async function senderOf(env, request) {
+  const ip = network(request.headers.get('cf-connecting-ip') || 'local');
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode((await saltOf(env)) + '|who|' + ip));
   return Array.from(new Uint8Array(hash).slice(0, 8), b => b.toString(16).padStart(2, '0')).join('');
 }
 // An IPv6 home or phone has a whole /64 network of addresses, so those are counted as one caller:
