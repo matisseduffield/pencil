@@ -152,7 +152,11 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
   workflow" (its private half lives only in the `RELEASES_DEPLOY_KEY` secret; it was replaced on 30 November 2026
   because the first was saved with Windows line endings, which ssh cannot read. Set a key secret from bytes, never
   from text, on this computer).
-- **Released: 1.0.11 on 1 December 2026** (tag `v1.0.11`, version code 10011: nine-hole rounds count towards the
+- **Released: 1.0.12 on 2 December 2026** (tag `v1.0.12`, version code 10012: Scan card on Edit the card for a
+  library course, with the clean-scan proof passed back to the server, and the notices "...once it's confirmed".
+  Published file checked: checksum and release certificate. The same version went to the App Store with the
+  nine-hole changes of 1.0.10 and 1.0.11; Google Play still had 1.0.11 in its first review, so 1.0.12 waits for
+  Play until that review ends.) Before it, 1.0.11 on 1 December 2026 (tag `v1.0.11`, version code 10011: nine-hole rounds count towards the
   handicap as the World Handicap System counts them; see the handicap note near the top. The terms, privacy page
   and home page on icant.golf were changed and deployed with it, by hand in `site/`, because `play-store/pencil/`
   also held another session's unpublished policy edits that were not this release's to publish. The published file
