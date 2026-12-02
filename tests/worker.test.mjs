@@ -373,6 +373,10 @@ test('after 40 changes in a day the library stops changing cards by itself until
   e.DB.raw.prepare("INSERT INTO limits (key, day, n) VALUES ('auto:all', ?, 40)").run(new Date().toISOString().slice(0, 10));
   await scanned();
   assert.deepEqual([(await library()).si, waitingFixes()], [null, 1]);
+  // The next day the nightly job counts again, and the change goes through.
+  e.DB.raw.exec("DELETE FROM limits WHERE key = 'auto:all'");
+  await worker.scheduled({}, e);
+  assert.notEqual((await library()).si, null);
 });
 
 test('a rude name never goes live by itself, however many send it', async () => {

@@ -62,6 +62,12 @@ export default {
       await env.DB.prepare('DELETE FROM history WHERE course = ?').bind(o.id).run();
     }
     await env.DB.prepare("UPDATE courses SET who = NULL WHERE status != 'new' AND who IS NOT NULL").run();
+    // Count again what the day's circuit breaker held back (and anything else waiting), so nothing has to wait for
+    // the next correction to arrive. The breaker still applies.
+    const waitingCourses = (await env.DB.prepare('SELECT DISTINCT course FROM fixes LIMIT 300').all()).results;
+    for (const w of waitingCourses) await settleCourse(env, w.course);
+    const waitingNew = (await env.DB.prepare("SELECT id FROM courses WHERE status = 'new' AND who IS NOT NULL ORDER BY created, rowid LIMIT 300").all()).results;
+    for (const w of waitingNew) await decideNew(env, w.id);
   },
 };
 
