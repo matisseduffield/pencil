@@ -292,6 +292,29 @@ test('a new course goes live from a clean scan with its name, or when two sender
   assert.equal(e.DB.raw.prepare('SELECT status FROM courses WHERE id = ?').get(out.id).status, 'ok');
 });
 
+test('a scan vouches only for the card it read: editing a waiting course afterwards loses it', async () => {
+  // A clean scan of a course whose name the library already has: it waits.
+  const e = env({ ...one(fakeClaude({ ...OSMOND, name: 'Riverside Golf Club' })), ...ON });
+  const read = await body(await photo(e));
+  const { id } = await body(await call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ src: 'scan', ...read.course, proof: read.proof }) }));
+  assert.equal(e.DB.raw.prepare('SELECT status FROM courses WHERE id = ?').get(id).status, 'new');
+  // Its sender renames it and changes its pars, keeping the old proof: it must not go live.
+  await call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ fix: id, src: 'scan', ...read.course, name: 'Zzqx Rude Name', par: PAR.map(() => 3), proof: read.proof }) });
+  const row = e.DB.raw.prepare('SELECT status, proof FROM courses WHERE id = ?').get(id);
+  assert.deepEqual([row.status, row.proof], ['new', 0]);
+});
+
+test('saving the library\'s own card again takes back a sender\'s waiting correction', async () => {
+  const { post, library, waitingFixes } = await osmond();
+  await post({ par: parWith({ 13: 5 }) }, '198.51.100.1');
+  assert.equal(waitingFixes(), 1);
+  await post({}, '198.51.100.1');
+  assert.equal(waitingFixes(), 0);
+  // So a second sender saying 5 is alone again.
+  await post({ par: parWith({ 13: 5 }) }, '198.51.100.2');
+  assert.equal((await library()).par[12], 4);
+});
+
 test('what is still unconfirmed after 90 days is deleted, with no copy left', async () => {
   const { e, post } = await osmond();
   await post({ par: parWith({ 13: 5 }) }, '198.51.100.1');

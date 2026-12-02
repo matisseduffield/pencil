@@ -176,14 +176,22 @@ async function add(request, env) {
     } else {
       next = { name: c.name, par: c.par, si: c.si, tees: c.tees };
     }
+    // From AUTO_FROM, a sender who saves a library card that is the same as the library's again takes back their
+    // waiting correction for that course (their vote goes), and the rest are counted again.
+    if (!done && deciding && base.status === 'ok' && sameCard(now, next)) {
+      const gone = await env.DB.prepare('DELETE FROM fixes WHERE course = ? AND who = ? RETURNING id').bind(base.id, who).first();
+      if (gone) await settleCourse(env, base.id);
+    }
     if (!done && !sameCard(now, next)) {
       const data = JSON.stringify(next);
       if (deciding && base.status === 'new') {
         // A course still waiting: its own sender may change it (nobody else sees it yet); anyone else's change
-        // is dropped. Then it is looked at again.
+        // is dropped. Then it is looked at again. A scan vouches only for the card it read, so the course keeps
+        // its proof only if this change comes with a proof of its own for exactly these numbers and this name.
         if (base.who && base.who === who) {
-          await env.DB.prepare('UPDATE courses SET data = ?, name = ?, name_lc = ?, find = ?, holes = ? WHERE id = ? AND status = ?')
-            .bind(data, c.name, c.name.toLowerCase(), L.searchKey(c.name), c.par.length, base.id, 'new').run();
+          const proof = (await proofOK(env, body, c, L.searchKey(c.name))) ? 1 : 0;
+          await env.DB.prepare('UPDATE courses SET data = ?, name = ?, name_lc = ?, find = ?, holes = ?, proof = ? WHERE id = ? AND status = ?')
+            .bind(data, c.name, c.name.toLowerCase(), L.searchKey(c.name), c.par.length, proof, base.id, 'new').run();
           await decideNew(env, base.id);
         }
         return json({ id: base.id });
