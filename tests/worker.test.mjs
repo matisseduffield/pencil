@@ -379,6 +379,29 @@ test('after 40 changes in a day the library stops changing cards by itself until
   assert.notEqual((await library()).si, null);
 });
 
+test('a scan carries only its own printed name: extra words typed after it wait', async () => {
+  const e = env({ ...one(fakeClaude({ ...OSMOND, name: 'Wirrina Cove Golf Club' })), ...ON });
+  const read = await body(await photo(e));
+  const send = name => call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ src: 'scan', ...read.course, name, proof: read.proof }) });
+  const { id } = await body(await send('Wirrina Cove John Smith 0412345678 cheats'));
+  assert.equal(e.DB.raw.prepare('SELECT status FROM courses WHERE id = ?').get(id).status, 'new');
+  // The printed name with only plain words added or left out is still the printed name.
+  const ok = await body(await send('Wirrina Cove'));
+  assert.equal(e.DB.raw.prepare('SELECT status FROM courses WHERE id = ?').get(ok.id).status, 'ok');
+});
+
+test('when three senders agree, the copy that goes live is one that passes the checks', async () => {
+  const e = env(ON);
+  const add = (ip, si) => call(e, '/api/courses', { method: 'POST', headers: { 'cf-connecting-ip': ip }, body: JSON.stringify({ name: 'Kuitpo Golf Club', par: PAR, si }) });
+  const bad = (await body(await add('198.51.1.7', PAR.map(() => 1)))).id;      // every index 1: cannot be right
+  const good = (await body(await add('198.51.2.7', null))).id;
+  await add('198.51.3.7', null);
+  assert.equal(e.DB.raw.prepare('SELECT status FROM courses WHERE id = ?').get(bad).status, 'new');
+  assert.equal(e.DB.raw.prepare('SELECT status FROM courses WHERE id = ?').get(good).status, 'new');
+  await add('198.51.4.7', null);
+  assert.deepEqual([e.DB.raw.prepare('SELECT status FROM courses WHERE id = ?').get(good).status, e.DB.raw.prepare('SELECT status FROM courses WHERE id = ?').get(bad).status], ['ok', 'new']);
+});
+
 test('a rude name never goes live by itself, however many send it', async () => {
   const e = env(ON);
   for (const ip of ['198.51.1.7', '198.51.2.7', '198.51.3.7', '198.51.4.7']) {

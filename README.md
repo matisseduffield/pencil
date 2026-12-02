@@ -49,7 +49,7 @@ stored again and that list updated. Privacy and Terms are far too long for a boa
 - A round keeps its own copy of the course's pars and tee, so editing a course later never changes old cards.
 - Any course's card can be corrected on the phone (its page, Edit the card): every tee is kept, and each tee
   takes a rating and slope. The phone uses its own copy from then on (`mine`), and the change is sent to the
-  server as a correction (`fix`), which goes to everyone once it is confirmed: from 16 December 2026 by other
+  server as a correction (`fix`), which goes to everyone once it is confirmed: from 17 December 2026 by other
   senders agreeing or a clean scan, with nobody checking by hand (see "Looking after the library").
 - A round is scored in strokes or in Stableford points (`round.fmt`, each player's `hcp` for the day, a whole
   number; `L.shotsFor`, `L.points`, `L.stableford`). Strokes are always what is stored: points are worked out
@@ -251,7 +251,7 @@ carry `Cache-Control: no-transform` on its pages, which makes Cloudflare serve t
 `pending` also says how many corrections are waiting. A correction is a row in `fixes`: the whole card as the
 player's phone has it, under the course's own name.
 
-**The library decides for itself from 16 December 2026** (`AUTO_FROM` in `wrangler.toml`; asked for on 2 December
+**The library decides for itself from 17 December 2026** (`AUTO_FROM` in `wrangler.toml`; asked for on 2 December
 2026: "I have absolutely no interest in manually checking anything"). Nobody checks by hand; the commands above
 still work if a card ever needs putting right. The rules are in `worker/agree.mjs` and `worker/worker.mjs`:
 

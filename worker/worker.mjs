@@ -202,7 +202,7 @@ async function add(request, env) {
         // is dropped. Then it is looked at again. A scan vouches only for the card it read, so the course keeps
         // its proof only if this change comes with a proof of its own for exactly these numbers and this name.
         if (base.who && base.who === who) {
-          const proof = (await proofOK(env, body, c, L.searchKey(c.name))) ? 1 : 0;
+          const proof = (await proofOK(env, body, c, L.searchKey(c.name), c.name)) ? 1 : 0;
           await env.DB.prepare('UPDATE courses SET data = ?, name = ?, name_lc = ?, find = ?, holes = ?, proof = ? WHERE id = ? AND status = ?')
             .bind(data, c.name, c.name.toLowerCase(), L.searchKey(c.name), c.par.length, proof, base.id, 'new').run();
           await decideNew(env, base.id);
@@ -232,7 +232,7 @@ async function add(request, env) {
   const id = /^[a-z0-9]{16}$/.test(body.id || '') ? body.id : L.newId();
   const data = JSON.stringify({ name: c.name, par: c.par, si: c.si, tees: c.tees });
   const how = body.src === 'scan' ? 'scan' : 'user';
-  const proof = deciding && who && (await proofOK(env, body, c, L.searchKey(c.name))) ? 1 : 0;
+  const proof = deciding && who && (await proofOK(env, body, c, L.searchKey(c.name), c.name)) ? 1 : 0;
   const put = await env.DB.prepare("INSERT OR IGNORE INTO courses (id, name, name_lc, find, holes, lat, lng, data, status, src, created, card_src, card_at, who, proof) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?) RETURNING id")
     .bind(id, c.name, c.name.toLowerCase(), L.searchKey(c.name), c.par.length, c.lat ?? null, c.lng ?? null, data, how, dayString(0), how, dayString(0), who, proof).first();
   if (put && deciding) await decideNew(env, id);
@@ -277,8 +277,9 @@ async function decideNew(env, id) {
   };
   if (row.proof) return live(row.id);
   const pars = JSON.stringify(JSON.parse(row.data).par), k = nameKey(row.name);
+  // Only copies that pass the same checks count, and the first of those is the one that goes live.
   const others = (await env.DB.prepare("SELECT id, name, data, who, created FROM courses WHERE status = 'new' AND who IS NOT NULL ORDER BY created, rowid").all()).results
-    .filter(o => nameKey(o.name) === k && JSON.stringify(JSON.parse(o.data).par) === pars);
+    .filter(o => nameKey(o.name) === k && JSON.stringify(JSON.parse(o.data).par) === pars && !rudeName(o.name) && !doubts(JSON.parse(o.data)).length);
   if (new Set(others.map(o => o.who)).size < 3) return;
   if (!(await live(others[0].id))) return;
   for (const o of others.slice(1)) await env.DB.prepare("UPDATE courses SET status = 'no', who = NULL WHERE id = ? AND status = 'new'").bind(o.id).run();
@@ -294,12 +295,15 @@ async function sign(env, text) {
   const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text));
   return Array.from(new Uint8Array(mac), b => b.toString(16).padStart(2, '0')).join('');
 }
-// A proof from today or yesterday, for exactly these numbers, with a printed name that is this course's.
-async function proofOK(env, body, c, find) {
+// A proof from today or yesterday, for exactly these numbers, with a printed name that is this course's. For a
+// new course (`given` is the name it was sent with) the name given must have exactly the printed name's telling
+// words, no more: otherwise one scan could carry any words someone typed after it into the library.
+async function proofOK(env, body, c, find, given) {
   const p = body.proof;
   if (body.src !== 'scan' || !p || typeof p !== 'object' || typeof p.name !== 'string' || typeof p.day !== 'string' || typeof p.sig !== 'string') return false;
   if (p.day !== dayString(0) && p.day !== dayString(-1)) return false;
   if (p.sig !== (await sign(env, proofText(p.day, p.name, c)))) return false;
+  if (given != null && nameKey(given) !== nameKey(p.name)) return false;
   return namesThis(p.name, find);
 }
 

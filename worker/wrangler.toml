@@ -26,7 +26,7 @@ SCAN_SECOND = "none"
 # The day the library starts deciding corrections and new courses itself (worker/agree.mjs), with nobody checking
 # by hand, and keeping a scrambled sender code on what waits. The privacy policy and terms published on
 # 2 December 2026 say so from this day (14 days' notice, as the terms promise).
-AUTO_FROM = "2026-12-16"
+AUTO_FROM = "2026-12-17"
 
 [assets]
 directory = "../site"
