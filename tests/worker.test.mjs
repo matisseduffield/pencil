@@ -161,6 +161,84 @@ test('saving a card with nothing changed sends no correction, and a tee keeps th
   assert.deepEqual([fix.tees[0].name, fix.tees[0].slope, fix.tees[1].name], ['Mens', 124, 'Blue']);
 });
 
+// A clean read of Mount Osmond's card: nothing in doubt, its name printed, and an index the library lacks.
+const OSMOND = { ...CARD, name: 'Mount Osmond Golf Club', unsure: [] };
+async function osmond(vars = { SCAN_FIXES: 'on' }, card = OSMOND) {
+  const e = env({ ...one(fakeClaude(card)), ...vars });
+  seed(e.DB, [{ id: 'osmw9', name: 'Mount Osmond', par: PAR }]);
+  const read = await body(await photo(e));
+  const send = (more = {}) => call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ src: 'scan', fix: 'osmw9', ...read.course, name: 'Mount Osmond', proof: read.proof, ...more }) });
+  const library = async () => (await body(await call(e, '/api/courses?q=osmond'))).courses[0];
+  const waitingFixes = () => e.DB.raw.prepare('SELECT COUNT(*) AS n FROM fixes').get().n;
+  return { e, read, send, library, waitingFixes };
+}
+
+test('a clean scan comes with a proof; a read with a doubt or no name does not', async () => {
+  const { read } = await osmond();
+  assert.deepEqual(Object.keys(read.proof).sort(), ['day', 'name', 'sig']);
+  assert.equal(read.proof.name, 'Mount Osmond Golf Club');
+  assert.equal((await body(await photo(env(one(fakeClaude(CARD)))))).proof, undefined);
+  assert.equal((await body(await photo(env(one(fakeClaude({ ...OSMOND, name: '' })))))).proof, undefined);
+});
+
+test('a clean scanned correction with the course\'s name on it is shared at once, and can be put back', async () => {
+  const { e, read, send, library, waitingFixes } = await osmond();
+  assert.equal((await library()).si, null);
+  assert.deepEqual(await body(await send()), { status: 200, id: 'osmw9', filled: false, shared: true });
+  const c = await library();
+  assert.deepEqual([c.name, c.si], ['Mount Osmond', read.course.si]);
+  assert.equal(waitingFixes(), 0);
+  assert.deepEqual({ ...e.DB.raw.prepare("SELECT card_src, src FROM courses WHERE id = 'osmw9'").get() }, { card_src: 'scan', src: 'seed+scan' });
+  // The card it replaced is kept.
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM history WHERE course = 'osmw9'").get().n, 1);
+  // The daily notice lists it.
+  const notice = await body(await call(e, '/api/waiting'));
+  assert.deepEqual([notice.corrections, notice.new_courses, notice.changed.map(x => [x.id, x.how])], [0, 0, [['osmw9', 'scan']]]);
+  // A second scanned card within the week waits: two cards cannot keep swapping.
+  const other = read.course.si.map(v => 19 - v);
+  await send({ si: other });
+  assert.deepEqual((await library()).si, read.course.si);
+  assert.equal(waitingFixes(), 1);
+});
+
+test('anything short of a clean scan of this course waits for the owner', async () => {
+  // Switched off.
+  let t = await osmond({});
+  await t.send();
+  assert.deepEqual([(await t.library()).si, t.waitingFixes()], [null, 1]);
+  // A number changed after the read: that is a typed correction.
+  t = await osmond();
+  await t.send({ si: t.read.course.si.map(v => 19 - v) });
+  assert.deepEqual([(await t.library()).si, t.waitingFixes()], [null, 1]);
+  // No proof, or a made-up one.
+  t = await osmond();
+  await t.send({ proof: undefined });
+  await t.send({ proof: { ...t.read.proof, sig: '00' + t.read.proof.sig.slice(2) } });
+  assert.deepEqual([(await t.library()).si, t.waitingFixes()], [null, 1]);
+  // Another course's card.
+  t = await osmond(undefined, { ...OSMOND, name: 'Pinecrest Golf Club' });
+  await t.send();
+  assert.deepEqual([(await t.library()).si, t.waitingFixes()], [null, 1]);
+  // A nine for an eighteen.
+  t = await osmond(undefined, { ...OSMOND, holes: 9, par: PAR.slice(0, 9), par_totals: [36], stroke_index: [1, 2, 3, 4, 5, 6, 7, 8, 9], tees: [{ ...OSMOND.tees[0], lengths: OSMOND.tees[0].lengths.slice(0, 9), totals: [0] }] });
+  await t.send();
+  assert.deepEqual([(await t.library()).par.length, t.waitingFixes()], [18, 1]);
+  // A card from the club's own website.
+  t = await osmond();
+  t.e.DB.raw.exec("UPDATE courses SET card_src = 'club' WHERE id = 'osmw9'");
+  await t.send();
+  assert.deepEqual([(await t.library()).si, t.waitingFixes()], [null, 1]);
+});
+
+test('the notice counts what waits, and says nothing of who sent it', async () => {
+  const e = env();
+  await call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ name: 'Pinecrest', par: PAR }) });
+  const fixed = PAR.slice(); fixed[0] = 5;
+  await call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ fix: 'riverside0000000', name: 'Riverside', par: fixed }) });
+  const out = await body(await call(e, '/api/waiting'));
+  assert.deepEqual(out, { status: 200, corrections: 1, new_courses: 1, changed: [] });
+});
+
 test('the library can be read in full as open data, approved courses only', async () => {
   const e = env();
   seed(e.DB, [{ id: 'zzhidden', name: 'Hidden', par: PAR, status: 'new' }]);

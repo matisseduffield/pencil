@@ -248,7 +248,23 @@ carry `Cache-Control: no-transform` on its pages, which makes Cloudflare serve t
     node scripts/courses.mjs undo <id>          # put back what a course was before its last change
 
 `pending` also says how many corrections are waiting. A correction is a row in `fixes`: the whole card as the
-player's phone has it, under the course's own name. Nothing tells you when one arrives, so look now and then.
+player's phone has it, under the course's own name.
+
+**The daily notice** (since 2 December 2026): `.github/workflows/library-notice.yml` asks `GET /api/waiting` each
+morning (counts of corrections and new courses waiting, and the cards that went live in the last day without a
+check) and keeps one issue, "Course library: something to look at", up to date: opened with a mention of the owner,
+a comment only when the list changes, closed when nothing waits.
+
+**Scanned corrections** (since 2 December 2026, app side from the next release): Edit the card has Scan card. A
+clean read (nothing in doubt, a name printed) comes back from `/api/scan` with a `proof`, an HMAC of the day, the
+name read and every number read, signed with the salt in `meta`, so nothing is stored to check it. A correction
+sent with a proof is shared at once only if `sharedAtOnce()` in `worker/worker.mjs` passes: `SCAN_FIXES` is "on",
+the proof is from today or yesterday and matches the numbers sent, every telling word of the name read is in the
+course's name, other names or town, the hole count is unchanged, and the card it replaces is not from the club's
+website and was not scanned in within the last week. Anything else waits in `fixes`. Why not "two players agree":
+that needs a record of who sent each correction, and the privacy policy promises there is none.
+`SCAN_FIXES` is "off" until the privacy policy and terms describe this (they say every correction waits to be
+checked); switch it on in `wrangler.toml` with the release that brings the app side, after the policy change.
 
 ## Reading a scorecard photo (`POST /api/scan`)
 

@@ -23,6 +23,9 @@ routes = [{ pattern = "icant.golf", custom_domain = true }]
 [vars]
 SCAN_FIRST = "careful"
 SCAN_SECOND = "none"
+# Whether a clean scanned correction is shared with everyone at once (sharedAtOnce() in worker.mjs), or waits
+# for the owner like any other. "on" only once the privacy policy and terms say so.
+SCAN_FIXES = "off"
 
 [assets]
 directory = "../site"

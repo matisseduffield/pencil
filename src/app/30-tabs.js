@@ -330,8 +330,9 @@
         return {
           title: 'Add a course', heading: scan ? 'Fix the card' : old ? (lib ? 'Edit the card' : 'Edit course') : base ? 'Add the card' : 'Add a course',
           nameLocked: !!base || !!scan || lib, saveLabel: scan ? 'Done' : 'Save',
-          // A new course, or a card for one, can be scanned in place of typing.
-          hasSwitch: !old && !scan, scanHref: '#/scan' + (base ? '/for/' + base.id : name ? '/named/' + encodeURIComponent(name) : ''),
+          // A new course, a card for one, or a library course's card can be scanned in place of typing.
+          hasSwitch: (!old || lib) && !scan,
+          scanHref: '#/scan' + (old ? '/fix/' + old.id : base ? '/for/' + base.id : name ? '/named/' + encodeURIComponent(name) : ''),
           hasSizes: !scan,
           hasNotice: !scan, notice: old ? 'Saved on your phone. Other players see the change once it\u2019s checked.' : base ? 'Saved on your phone, and sent on for other players.' : 'Saved on your phone. Other players see it once it\u2019s approved.',
           hasTees: ui.tees.length > 1 && !scan,

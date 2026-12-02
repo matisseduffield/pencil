@@ -101,6 +101,8 @@
   function where(ctx) {
     var a = ctx.args, st = ctx.state;
     if (a[0] === 'for') return { base: st.courses[a[1]] || null, tail: '/for/' + a[1], missing: !st.courses[a[1]] };
+    // A new card for a library course that has one: a correction, which goes back to the course's page.
+    if (a[0] === 'fix') return { base: st.courses[a[1]] || null, tail: '/fix/' + a[1], missing: !st.courses[a[1]], fixing: true };
     if (a[0] === 'named' && a[1]) return { base: null, tail: '/named/' + encodeURIComponent(a[1]), typed: a[1] };
     return { base: null, tail: '' };
   }
@@ -112,7 +114,7 @@
       if (ctx.args[0] === 'check') return P.views.scancheck.vals(ctx);
       var ui = ctx.ui, w = where(ctx);
       if (w.missing) return { redirect: '#/play' };
-      if (w.base && S.hasCard(w.base)) return { redirect: '#/new/' + w.base.id };
+      if (w.base && S.hasCard(w.base) && !w.fixing) return { redirect: '#/new/' + w.base.id };
       if (!ui.opened) { ui.opened = true; autoCam(); }
       setTimeout(showCam, 0);
       function pick(e) {
@@ -148,7 +150,8 @@
             // If the person has moved on to another screen while the card was being read, leave them there.
             if (!ctx.live() || !/^#\/scan/.test(location.hash)) { ui.busy = false; return; }
             drop();
-            S.scan = { course: out.course, unsure: out.unsure || [], photo: URL.createObjectURL(blob), back: '#/scan' + w.tail, base: w.base, typed: w.typed || '' };
+            // `proof` comes only with a clean read, and vouches for its numbers exactly as read.
+            S.scan = { course: out.course, unsure: out.unsure || [], photo: URL.createObjectURL(blob), back: '#/scan' + w.tail, base: w.base, typed: w.typed || '', fixing: !!w.fixing, proof: out.proof || null };
             ui.busy = false;
             if (ui.still) { URL.revokeObjectURL(ui.still); ui.still = null; }
             ctx.go('#/scan/check', true);
@@ -167,7 +170,7 @@
         heading: w.base ? w.base.name : 'Add a course',
         busy: !!ui.busy, controls: ui.busy ? 0.35 : 1, frame: ui.busy ? ctx.accent : '#EAEAEA',
         pick: pick,
-        typeHref: '#/add' + (w.base ? '/for/' + w.base.id : w.typed ? '/' + encodeURIComponent(w.typed) : '')
+        typeHref: w.fixing ? '#/edit/' + w.base.id : '#/add' + (w.base ? '/for/' + w.base.id : w.typed ? '/' + encodeURIComponent(w.typed) : '')
       };
     }
   };
@@ -215,9 +218,11 @@
         course.mine = true;
         if (base) { course.name = base.name; course.lib = true; if (base.lat != null) { course.lat = base.lat; course.lng = base.lng; } }
         ctx.update(function (s) { s.courses[course.id] = course; });
-        P.lib.add(Object.assign({ src: 'scan' }, base ? { for: base.id } : {}, course));
+        // The proof goes too: if the numbers are still the ones read, the server can share the card at once.
+        var to = base ? (scan.fixing ? { fix: base.id } : { for: base.id }) : {};
+        P.lib.add(Object.assign({ src: 'scan' }, to, scan.proof ? { proof: scan.proof } : {}, course));
         drop();
-        ctx.go('#/new/' + course.id, true);
+        if (scan.fixing) ctx.back('#/course/' + course.id); else ctx.go('#/new/' + course.id, true);
       }
       var halves = [];
       for (var from = 0; from < n; from += 9) {
@@ -240,7 +245,7 @@
       }
       return {
         title: 'Check the card', retakeHref: scan.back,
-        notice: scan.base ? 'Saved on your phone, and sent on for other players.' : 'Saved on your phone. Other players see it once it\u2019s approved.',
+        notice: scan.fixing ? 'Saved on your phone. Other players get it once it\u2019s checked.' : scan.base ? 'Saved on your phone, and sent on for other players.' : 'Saved on your phone. Other players see it once it\u2019s approved.',
         hasPhoto: !!scan.photo, photo: scan.photo || '',
         nameLocked: !!scan.base, nameOpen: !scan.base, name: scan.name || '',
         setName: function (e) { scan.name = e.target.value; ctx.set({}); },

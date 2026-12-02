@@ -41,6 +41,7 @@ export default {
       if (url.pathname === '/api/courses' && request.method === 'POST') return await add(request, env);
       if (url.pathname === '/api/scan' && request.method === 'POST') return await scan(request, env);
       if (url.pathname === '/api/export' && request.method === 'GET') return await exportAll(url, request, env);
+      if (url.pathname === '/api/waiting' && request.method === 'GET') return await waiting(request, env);
       return json({ error: 'not_found' }, 404);
     } catch (e) {
       return json({ error: 'server' }, 500);
@@ -116,13 +117,27 @@ async function exportAll(url, request, env) {
   return json({ licence: LICENCE, attribution: CREDIT, courses: rows.map(full), next: rows.length === 1000 ? rows[999].id : null });
 }
 
+// What the owner has to look at, for the daily notice (.github/workflows/library-notice.yml): how many
+// corrections and new courses are waiting, and which cards changed in the last day without anyone checking them
+// (a first card for a course that had none, or a scanned correction). Counts and course names only: nothing
+// about who sent anything, and nothing of a correction that is still waiting.
+async function waiting(request, env) {
+  if (!(await allow(env, 'export', request, EXPORTS_A_DAY))) return json({ error: 'slow_down' }, 429);
+  const corrections = (await env.DB.prepare('SELECT COUNT(*) AS n FROM fixes').first()).n;
+  const fresh = (await env.DB.prepare("SELECT COUNT(*) AS n FROM courses WHERE status = 'new'").first()).n;
+  const changed = (await env.DB.prepare("SELECT id, name, card_src AS how, card_at AS day FROM courses WHERE status = 'ok' AND card_src IN ('user', 'scan') AND card_at >= ? ORDER BY name_lc LIMIT 100")
+    .bind(dayString(-1)).all()).results;
+  return json({ corrections, new_courses: fresh, changed });
+}
+
 // A course someone typed in or scanned.
 // - The card for a course already in the library that has none (a name from OpenStreetMap, say): it fills
 //   that course for everyone straight away. Only numbers are taken; the name and place stay as they were,
 //   and only the first card sent is used.
 // - A different card for a course that already has one (a correction): kept aside in `fixes`, and nothing
-//   anyone sees changes until the owner accepts it. The same goes for a change to a course that is still
-//   waiting to be approved: what the owner has read is never swapped for something else underneath them.
+//   anyone sees changes until the owner accepts it, unless it is a clean scan that passes every test in
+//   sharedAtOnce() below. The same goes for a change to a course that is still waiting to be approved: what
+//   the owner has read is never swapped for something else underneath them.
 // - A course that is not in the library: stored as 'new' and not shown to anyone else until approved.
 const FIXES_WAITING = 5;                 // for one course; more than that are dropped until these are looked at
 // A card with its parts in one order, so two can be compared by what they say.
@@ -141,7 +156,7 @@ async function add(request, env) {
   const c = out.course;
   const fixing = typeof body.fix === 'string' && body.fix.length <= 40;
   const target = fixing ? body.fix : typeof body.for === 'string' && body.for.length <= 40 ? body.for : null;
-  const base = target ? await env.DB.prepare("SELECT id, data, status FROM courses WHERE id = ? AND status IN ('ok', 'new')").bind(target).first() : null;
+  const base = target ? await env.DB.prepare("SELECT id, data, status, holes, find, card_src, card_at FROM courses WHERE id = ? AND status IN ('ok', 'new')").bind(target).first() : null;
   if (base && (base.status === 'ok' || fixing)) {
     const now = JSON.parse(base.data);
     let next, done = null;
@@ -156,6 +171,15 @@ async function add(request, env) {
     } else {
       // Still waiting to be approved, so it is read in full before anyone sees it: the name as typed.
       next = { name: c.name, par: c.par, si: c.si, tees: c.tees };
+    }
+    if (!done && fixing && base.status === 'ok' && !sameCard(now, next) && (await sharedAtOnce(env, body, c, base, now))) {
+      const data = JSON.stringify(next);
+      const put = await env.DB.prepare("UPDATE courses SET data = ?, holes = ?, src = src || '+scan', card_src = 'scan', card_url = NULL, card_at = ? WHERE id = ? AND status = 'ok' AND data = ? RETURNING id")
+        .bind(data, c.par.length, dayString(0), base.id, base.data).first();
+      if (put) {
+        await env.DB.prepare('DELETE FROM fixes WHERE course = ? AND data = ?').bind(base.id, data).run();
+        return json({ id: base.id, filled: false, shared: true });
+      }
     }
     if (!done && !sameCard(now, next)) {
       const data = JSON.stringify(next);
@@ -172,6 +196,47 @@ async function add(request, env) {
   await env.DB.prepare("INSERT OR IGNORE INTO courses (id, name, name_lc, find, holes, lat, lng, data, status, src, created, card_src, card_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?)")
     .bind(id, c.name, c.name.toLowerCase(), L.searchKey(c.name), c.par.length, c.lat ?? null, c.lng ?? null, data, how, dayString(0), how, dayString(0)).run();
   return json({ id });
+}
+
+// ---- a scanned correction that is shared at once ----
+// A correction goes to everyone without waiting for the owner only when all of these hold. Anything else waits
+// in `fixes`, as a typed correction always does, and every change is kept in `history` (`courses.mjs undo`).
+// - SCAN_FIXES is 'on' (wrangler.toml). It stays off until the privacy policy describes this.
+// - It came from a photo our own reader read today or yesterday with nothing in doubt, and its numbers are the
+//   ones read, unchanged (`proof`: a player who changed a number afterwards has sent a typed correction).
+// - The name printed on the card is this course's: every telling word of it is in the course's name, its
+//   other names or its town ("Sandy Creek Golf Club" fits Sandy Creek; a blank name or "Golf Club" fits nothing).
+// - It has as many holes as the card it replaces.
+// - The card it replaces did not come from the club's own website (those wait for the owner: a club's
+//   website is a better source than one photo), and was not put there by a scan in the last week (so two
+//   cards cannot keep swapping places).
+// There are no accounts, so this cannot stop someone set on mischief who prints a convincing card with the
+// right name on it. It keeps out typing, guesses and photos of other courses' cards, and the daily notice
+// lists every card that changed this way, so a bad one is seen and put back.
+const PLAIN_WORDS = new Set(['golf', 'club', 'course', 'courses', 'country', 'the', 'and', 'of', 'at', 'links', 'resort', 'inc', 'incorporated', 'gc', 'cc', 'g', 'c', 'scorecard', 'card', 'score', 'holes', 'hole', 'par', 'men', 'mens', 'women', 'womens', 'ladies']);
+function namesThis(read, find) {
+  const words = L.searchKey(read).split(' ').filter(w => w && !PLAIN_WORDS.has(w) && !/^\d+$/.test(w));
+  const have = ' ' + (find || '') + ' ';
+  return words.length > 0 && words.every(w => have.includes(' ' + w + ' '));
+}
+// What a proof vouches for: the day it was read, the name read, and every number read.
+const proofText = (day, name, c) => JSON.stringify(['scan', day, name, c.par, c.si || null, c.tees.map(t => [t.m || null, t.rating ?? null, t.slope ?? null])]);
+async function sign(env, text) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(await saltOf(env)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(mac), b => b.toString(16).padStart(2, '0')).join('');
+}
+async function sharedAtOnce(env, body, c, base, now) {
+  if (env.SCAN_FIXES !== 'on' || body.src !== 'scan') return false;
+  const p = body.proof;
+  if (!p || typeof p !== 'object' || typeof p.name !== 'string' || typeof p.day !== 'string' || typeof p.sig !== 'string') return false;
+  if (p.day !== dayString(0) && p.day !== dayString(-1)) return false;
+  if (p.sig !== (await sign(env, proofText(p.day, p.name, c)))) return false;
+  if (!namesThis(p.name, base.find)) return false;
+  if (!base.holes || (now.par || []).length !== c.par.length) return false;
+  if (base.card_src === 'club') return false;
+  if (base.card_src === 'scan' && base.card_at && base.card_at >= dayString(-7)) return false;
+  return true;
 }
 
 // ---- reading a scorecard photo ----
@@ -342,7 +407,11 @@ async function scan(request, env) {
     if (!second.error && (best.error || second.unsure.length <= best.unsure.length)) best = second;
   }
   if (best.error) return json({ error: best.error }, best.status);
-  return json({ course: best.course, unsure: best.unsure, tokens });
+  // A clean read with a name on it comes with a proof, so that a correction made of exactly these numbers can
+  // be shared at once (sharedAtOnce() above). It is a signature, so nothing needs to be stored to check it.
+  const day = dayString(0), name = best.course.name;
+  const proof = !best.unsure.length && name ? { name, day, sig: await sign(env, proofText(day, name, best.course)) } : null;
+  return json({ course: best.course, unsure: best.unsure, tokens, ...(proof ? { proof } : {}) });
 }
 
 // ---- counting requests ----
