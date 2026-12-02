@@ -1,0 +1,3 @@
+Nine-hole courses look as finished as eighteen-hole ones: each hole's index on the course page, and a running score against par on the summary and on a shared card.
+Nine-hole rounds now count towards your handicap, the way the World Handicap System counts them.
+You can correct a course's card by scanning the scorecard.
