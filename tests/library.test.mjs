@@ -143,6 +143,28 @@ test('a club\'s entry can name a drawing the map leaves nameless, or place a cou
   assert.match(toSql({ rows, after: [] }, '2026-11-30').join('\n'), /'au-inland', 'Inland Golf Club'/);
 });
 
+test('a course drawn with no name becomes a place a player\'s course can be matched to, not a course', () => {
+  const map = { elements: [...MAP.elements,
+    { type: 'way', id: 7, bounds: box(-35.46, 138.31), tags: { leisure: 'golf_course' } }, ...holes(-35.46, 138.31),
+    { type: 'node', id: 8, lat: -35.461, lon: 138.311, tags: { leisure: 'golf_course' } },          // the same place drawn again
+    { type: 'node', id: 9, lat: -35.7, lon: 138.9, tags: { leisure: 'golf_course' } }] };
+  const built = build(map, 'AU', [], '2026-12-03');
+  assert.equal(built.rows.some(r => /osm[wn][789]$/.test(r.id)), false);
+  assert.deepEqual(built.spots.map(o => [o.id, o.par && o.par.length]), [['osmw7', 18], ['osmn9', null]]);
+  assert.deepEqual(built.spots[0].par, PAR);
+  // A nameless outline inside a named course's outline is part of that course.
+  assert.equal(build({ elements: [...MAP.elements, { type: 'node', id: 10, lat: MAP.elements[0].bounds.minlat, lon: MAP.elements[0].bounds.minlon, tags: { leisure: 'golf_course' } }] }, 'AU', [], '2026-12-03').spots.length, 0);
+  // Loading replaces the country's places, and a drawing a player's course has taken never becomes a course itself.
+  const DB = memoryDb();
+  DB.raw.exec("INSERT INTO spots (id, cc, lat, lng) VALUES ('osmw99', 'AU', -30, 140), ('nz1', 'NZ', -41, 174)");
+  DB.raw.exec("INSERT INTO courses (id, name, name_lc, find, holes, data, status, src, created, osm) VALUES ('mine000000000000', 'Seaside Par 3', 'seaside par 3', 'seaside par 3', 18, '{}', 'ok', 'user', '2026-12-03', 'osmw7')");
+  const named = build(map, 'AU', [{ id: 'osmw7', name: 'Seaside Links' }], '2026-12-04');
+  load(DB, named, '2026-12-04');
+  assert.equal(one(DB, 'osmw7'), undefined);
+  assert.deepEqual(DB.raw.prepare('SELECT id FROM spots ORDER BY id').all().map(r => r.id), ['nz1', 'osmn9']);
+  assert.equal(JSON.parse(DB.raw.prepare("SELECT par FROM spots WHERE id = 'osmn9'").get().par), null);
+});
+
 // Loading into a database: the old library first, then what the new files say.
 function load(DB, built, today) {
   DB.raw.exec(toSql(built, today).join('\n'));

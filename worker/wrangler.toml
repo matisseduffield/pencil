@@ -27,6 +27,9 @@ SCAN_SECOND = "none"
 # by hand, and keeping a scrambled sender code on what waits. The privacy policy and terms published on
 # 2 December 2026 say so from this day (14 days' notice, as the terms promise).
 AUTO_FROM = "2026-12-17"
+# From this day a course a player adds is matched to an unnamed course on the map for its position
+# (worker/place.mjs). The website said so the day before.
+PLACE_FROM = "2026-12-04"
 
 [assets]
 directory = "../site"

@@ -104,7 +104,7 @@ export function cardOf(holes, courseTags = {}) {
 //   data: the answer to QUERY (scripts/osm-import.mjs); code: the country; cards: worker/cards/<code>.json;
 //   today: 'YYYY-MM-DD'. Gives { rows, report }.
 export function build(data, code, cards = [], today) {
-  const places = [], holes = [];
+  const places = [], holes = [], unnamed = [];
   // A course drawn on the map with no name is left out, unless a club's entry names that drawing.
   const named = new Map(cards.filter(c => c.id && c.name && !c.at).map(c => [c.id, c.name]));
   for (const e of data.elements) {
@@ -114,8 +114,10 @@ export function build(data, code, cards = [], today) {
     if (!at) continue;
     if (e.tags.golf === 'hole') { holes.push({ at, tags: e.tags }); continue; }
     const name = tidy(e.tags.name || (e.tags.leisure === 'golf_course' && named.get('osm' + e.type[0] + e.id)) || '', 60);
-    if (name.length < 3 || NOT_A_COURSE.test(name)) continue;
     const b = e.bounds || { minlat: at.lat, maxlat: at.lat, minlon: at.lng, maxlon: at.lng };
+    // A course drawn with no name is kept apart, as a place a player's course can be matched to (worker/place.mjs).
+    if (!e.tags.name && !name && e.tags.leisure === 'golf_course') { unnamed.push({ id: 'osm' + e.type[0] + e.id, at, b, area: (b.maxlat - b.minlat) * (b.maxlon - b.minlon) }); continue; }
+    if (name.length < 3 || NOT_A_COURSE.test(name)) continue;
     places.push({
       id: 'osm' + e.type[0] + e.id, name, at, b, area: (b.maxlat - b.minlat) * (b.maxlon - b.minlon), tags: e.tags, holes: [],
       website: website(e.tags), aka: otherNames(e.tags, name),
@@ -140,7 +142,18 @@ export function build(data, code, cards = [], today) {
     if (inside.length) inside.sort((a, b) => a.area - b.area)[0].holes.push(h);
   }
 
-  const report = { code, courses: 0, withCard: 0, withIndex: 0, withLengths: 0, rated: 0, withWebsite: 0, withOtherNames: 0, split: 0, fromClubs: 0, indexFromMap: 0, parTagDisagrees: [], turnedAway: [] };
+  // The unnamed drawings: one per place (an outline and a point of the same course: the bigger), none inside a
+  // named course's outline (that is part of a course the library has), each with its pars if the map has every hole.
+  const inBox = (p, v) => p.lat >= v.b.minlat && p.lat <= v.b.maxlat && p.lng >= v.b.minlon && p.lng <= v.b.maxlon;
+  const spots = [];
+  unnamed.sort((a, b) => b.area - a.area || a.id.localeCompare(b.id));
+  for (const u of unnamed) {
+    if (venues.some(v => v.area > 0 && inBox(u.at, v)) || spots.some(o => km(o.at, u.at) < 0.3)) continue;
+    const card = u.area > 0 ? cardOf(holes.filter(h => inBox(h.at, u))) : null;
+    spots.push({ id: u.id, at: u.at, par: card ? card.par : null });
+  }
+
+  const report = { code, courses: 0, spots: spots.length, spotsWithPars: spots.filter(o => o.par).length, withCard: 0, withIndex: 0, withLengths: 0, rated: 0, withWebsite: 0, withOtherNames: 0, split: 0, fromClubs: 0, indexFromMap: 0, parTagDisagrees: [], turnedAway: [] };
   const rows = new Map(), cleared = [];
   const row = (v, extra) => ({
     id: v.id, name: v.name, lat: v.at.lat, lng: v.at.lng, cc: code, place: v.place, website: v.website, aka: v.aka.join(' | ') || null,
@@ -228,7 +241,7 @@ export function build(data, code, cards = [], today) {
   const after = [];
   for (const id of cleared) if (!rows.get(id).card) after.push({ clear: id, name: rows.get(id).name });
   for (const id of twins) if (!rows.has(id)) after.push({ hide: id });
-  return { rows: [...rows.values()], after, report };
+  return { rows: [...rows.values()], after, spots, code, report };
 }
 
 const sql = v => (v == null ? 'NULL' : typeof v === 'number' ? String(v) : "'" + String(v).replace(/'/g, "''") + "'");
@@ -252,12 +265,19 @@ export function toSql(built, today) {
     const find = L.searchKey([r.name, r.aka, r.place].filter(Boolean).join(' '));
     lines.push(`INSERT INTO incoming VALUES (${[r.id, r.name, r.name.toLowerCase(), find, r.card ? r.card.par.length : 0].map(sql).join(', ')}, ${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}, ${[data, r.status, r.src, r.cc, r.place, r.website, r.aka, r.card_src, r.card_url, r.card_at].map(sql).join(', ')});`);
   }
+  lines.push("DELETE FROM incoming WHERE id IN (SELECT osm FROM courses WHERE osm IS NOT NULL AND status = 'ok');");
   lines.push(`INSERT INTO courses (${COLUMNS}, created) SELECT ${COLUMNS}, ${sql(today)} FROM incoming WHERE true `
     + `ON CONFLICT (id) DO UPDATE SET name = excluded.name, name_lc = excluded.name_lc, find = excluded.find, lat = excluded.lat, lng = excluded.lng, status = excluded.status, cc = excluded.cc, place = excluded.place, website = excluded.website, aka = excluded.aka, `
     + `data = CASE WHEN ${take} THEN excluded.data WHEN courses.name IS NOT excluded.name THEN json_set(courses.data, '$.name', excluded.name) ELSE courses.data END, `
     + `card_src = CASE WHEN ${take} THEN excluded.card_src ELSE courses.card_src END, card_url = CASE WHEN ${take} THEN excluded.card_url ELSE courses.card_url END, card_at = CASE WHEN ${take} THEN excluded.card_at ELSE courses.card_at END, `
     + `holes = CASE WHEN ${take} THEN excluded.holes ELSE courses.holes END;`);
   lines.push('DROP TABLE incoming;');
+  // The unnamed drawings for this country, all replaced. A drawing a player's course was matched to (`osm` on that
+  // course) is never added as a course of its own, even once the map names it: the player's course is that place.
+  if (built.spots) {
+    lines.push(`DELETE FROM spots WHERE cc = ${sql(built.code)};`);
+    for (const o of built.spots) lines.push(`INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES (${sql(o.id)}, ${sql(built.code)}, ${o.at.lat.toFixed(5)}, ${o.at.lng.toFixed(5)}, ${sql(o.par ? JSON.stringify(o.par) : null)});`);
+  }
   for (const r of built.after) {
     if (r.clear) lines.push(`UPDATE courses SET holes = 0, data = ${sql(JSON.stringify({ name: r.name, par: [], si: null, tees: [{ ...EMPTY_TEE }] }))}, card_src = NULL, card_url = NULL, card_at = NULL WHERE id = ${sql(r.clear)} AND holes > 0 AND card_src = 'osm';`);
     else lines.push(`UPDATE courses SET status = 'no' WHERE id = ${sql(r.hide)} AND status = 'ok' AND src = 'osm' AND (card_src IS NULL OR card_src = 'osm');`);

@@ -1,7 +1,7 @@
 -- Pencil's course library. One Cloudflare D1 database, binding DB.
 -- Nothing about a person is kept here: no accounts, no rounds, no scores, no names of players.
--- A database made before 30 November 2026 needs worker/migrate-2.sql run once before this file, and one made before
--- 2 December 2026 worker/migrate-3.sql.
+-- A database made before 30 November 2026 needs worker/migrate-2.sql run once before this file, one made before
+-- 2 December 2026 worker/migrate-3.sql, and one made before 3 December 2026 worker/migrate-4.sql.
 
 -- A golf course. `data` is JSON: { name, par[], si[]|null, tees[{ name, dot, m[]|null, rating, slope }] }.
 -- status: 'ok' is shown to everyone; 'new' was added by a player and waits to be confirmed (worker/agree.mjs:
@@ -17,6 +17,8 @@
 -- card_src: where the pars, indexes and tees came from, which is not always where the course did.
 --   'osm' the map, 'club' the club's own website (card_url is the page, card_at the day it was read),
 --   'user' typed by a player, 'scan' a player's photo of the card. card_at is the day the card was put in.
+-- osm: on a player's course, the unnamed drawing on the map it was matched to (a `spots` id), whose position
+-- it took (worker/place.mjs). A later import leaves that drawing alone even if the map names it.
 CREATE TABLE IF NOT EXISTS courses (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -37,7 +39,8 @@ CREATE TABLE IF NOT EXISTS courses (
   card_url TEXT,
   card_at TEXT,
   who TEXT,
-  proof INTEGER NOT NULL DEFAULT 0
+  proof INTEGER NOT NULL DEFAULT 0,
+  osm TEXT
 );
 CREATE INDEX IF NOT EXISTS courses_where ON courses (status, lat, lng);
 CREATE INDEX IF NOT EXISTS courses_name ON courses (status, name_lc);
@@ -100,3 +103,15 @@ CREATE TABLE IF NOT EXISTS meta (
   k TEXT PRIMARY KEY,
   v TEXT NOT NULL
 );
+
+-- Golf courses drawn on OpenStreetMap with no name: only where they are, and their pars if the map has every
+-- hole. Not shown to anyone. A course a player adds is matched to one to get its position (worker/place.mjs).
+-- Filled for each country by scripts/osm-import.mjs; map data © OpenStreetMap contributors, ODbL.
+CREATE TABLE IF NOT EXISTS spots (
+  id TEXT PRIMARY KEY,
+  cc TEXT NOT NULL,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  par TEXT
+);
+CREATE INDEX IF NOT EXISTS spots_where ON spots (lat, lng);

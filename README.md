@@ -320,6 +320,17 @@ women's rating and slope). The app does not use the women's figures yet; they ar
 **Where a card came from is recorded** (`card_src`, `card_url`, `card_at`): `osm` the map, `club` the club's
 own website with the page and the day it was read, `user` or `scan` a player. `GET /api/export` hands this out.
 
+**A player's course gets its position from the map** (`worker/place.mjs`, from `PLACE_FROM`, 4 December 2026). The map
+has many courses drawn with no name (Lochiel Park's par 3 in Campbelltown is one, with all nine holes). The
+import keeps those in `spots`: only a position, and the pars if every hole is drawn; nobody sees them and they
+are not in the export. A new course is matched to one near where it was sent from: the phone's rounded
+position (`near`, sent with a new course from app 1.0.13) within 3 km, or Cloudflare's guess within 50 km if
+the map's pars are exactly the card's. Different pars on the map rule a drawing out; two that fit equally mean
+no match. The course takes the drawing's position and its id in `osm`, and a later import never adds that
+drawing as a course of its own. Nobody's position is stored, and a position sent in a body is never used.
+Commercial maps (Apple, Google) know more courses, but their terms restrict storing and republishing their
+results, which an open library does, so only OpenStreetMap's drawings are used.
+
 **Every change is kept.** Two triggers copy a course into `history` before its card, name or status changes,
 whoever makes the change. `courses.mjs history` shows it and `undo` puts the last one back.
 

@@ -4,7 +4,9 @@
 //
 //   GET  /api/courses?q=&lat=&lng=&limit=   courses by name, or nearest first
 //   POST /api/courses                       someone typed a course in (kept back until approved), or typed
-//                                           the card for a course that had none (used straight away)
+//                                           the card for a course that had none (used straight away). A new
+//                                           course may carry `near`, the phone's rounded position, used only
+//                                           to find it on the map (worker/place.mjs) and not kept
 //   GET  /api/export?after=                 the whole library, a page at a time: it is open data
 //   POST /api/scan                          a photo of a scorecard -> the course on it
 //
@@ -15,6 +17,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import L from '../src/lib.js';
 import { DOTS, LENGTHS, doubts } from './rules.mjs';
 import { decide, tellingWords, nameKey, strictNameKey, namesThis, rudeName } from './agree.mjs';
+import { pickSpot, fromOf, NEAR_KM, ROUGH_KM } from './place.mjs';
 
 const CORS = { 'access-control-allow-origin': '*' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -233,10 +236,23 @@ async function add(request, env) {
   const data = JSON.stringify({ name: c.name, par: c.par, si: c.si, tees: c.tees });
   const how = body.src === 'scan' ? 'scan' : 'user';
   const proof = deciding && who && (await proofOK(env, body, c, L.searchKey(c.name), c.name)) ? 1 : 0;
-  const put = await env.DB.prepare("INSERT OR IGNORE INTO courses (id, name, name_lc, find, holes, lat, lng, data, status, src, created, card_src, card_at, who, proof) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?) RETURNING id")
-    .bind(id, c.name, c.name.toLowerCase(), L.searchKey(c.name), c.par.length, c.lat ?? null, c.lng ?? null, data, how, dayString(0), how, dayString(0), who, proof).first();
+  // Its position comes from the map, never from what was sent (worker/place.mjs).
+  const spot = await findSpot(env, c, fromOf(body, request));
+  const put = await env.DB.prepare("INSERT OR IGNORE INTO courses (id, name, name_lc, find, holes, lat, lng, osm, data, status, src, created, card_src, card_at, who, proof) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?) RETURNING id")
+    .bind(id, c.name, c.name.toLowerCase(), L.searchKey(c.name), c.par.length, spot ? spot.lat : null, spot ? spot.lng : null, spot ? spot.id : null, data, how, dayString(0), how, dayString(0), who, proof).first();
   if (put && deciding) await decideNew(env, id);
   return json({ id });
+}
+
+// The unnamed golf course on the map that a new course is, if one clearly is (pickSpot() in worker/place.mjs).
+// Drawings already taken by a course in the library are left out.
+async function findSpot(env, c, from) {
+  if (!from || !env.PLACE_FROM || dayString(0) < env.PLACE_FROM) return null;      // from PLACE_FROM (wrangler.toml)
+  const deg = (from.rough ? ROUGH_KM : NEAR_KM) / 111 + 0.01;
+  const wide = deg / Math.max(0.2, Math.cos(from.lat * Math.PI / 180));
+  const rows = (await env.DB.prepare("SELECT id, lat, lng, par FROM spots WHERE lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? AND id NOT IN (SELECT osm FROM courses WHERE osm IS NOT NULL AND status = 'ok') LIMIT 2000")
+    .bind(from.lat - deg, from.lat + deg, from.lng - wide, from.lng + wide).all()).results;
+  return pickSpot(rows.map(r => ({ ...r, par: r.par ? JSON.parse(r.par) : null })), c, from);
 }
 
 // The waiting corrections for one course, put to the vote (decide() in worker/agree.mjs). Whatever wins goes into
@@ -278,10 +294,16 @@ async function decideNew(env, id) {
   if (row.proof) return live(row.id);
   const pars = JSON.stringify(JSON.parse(row.data).par), k = nameKey(row.name);
   // Only copies that pass the same checks count, and the first of those is the one that goes live.
-  const others = (await env.DB.prepare("SELECT id, name, data, who, created FROM courses WHERE status = 'new' AND who IS NOT NULL ORDER BY created, rowid").all()).results
+  const others = (await env.DB.prepare("SELECT id, name, data, who, created, lat, lng, osm FROM courses WHERE status = 'new' AND who IS NOT NULL ORDER BY created, rowid").all()).results
     .filter(o => nameKey(o.name) === k && JSON.stringify(JSON.parse(o.data).par) === pars && !rudeName(o.name) && !doubts(JSON.parse(o.data)).length);
   if (new Set(others.map(o => o.who)).size < 3) return;
   if (!(await live(others[0].id))) return;
+  // If the copy that went live found no place on the map and others did, it takes the place most of them found.
+  if (others[0].osm == null) {
+    const found = others.filter(o => o.osm != null), count = id => found.filter(o => o.osm === id).length;
+    const best = found.sort((a, b) => count(b.osm) - count(a.osm))[0];
+    if (best) await env.DB.prepare('UPDATE courses SET lat = ?, lng = ?, osm = ? WHERE id = ?').bind(best.lat, best.lng, best.osm, others[0].id).run();
+  }
   for (const o of others.slice(1)) await env.DB.prepare("UPDATE courses SET status = 'no', who = NULL WHERE id = ? AND status = 'new'").bind(o.id).run();
 }
 

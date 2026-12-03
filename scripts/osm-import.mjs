@@ -1,6 +1,7 @@
 // Builds the course library for a country: every named golf course on OpenStreetMap, with its place, its
 // website and other names, and its card where mappers have added the holes; then the cards copied from
-// clubs' own websites (worker/cards/<country>.json) laid over the top.
+// clubs' own websites (worker/cards/<country>.json) laid over the top. Courses drawn with no name go into the
+// `spots` table instead, only as places a course a player adds can be matched to (worker/place.mjs).
 //   node scripts/osm-import.mjs AU NZ            -> worker/seed/osm-AU.sql, osm-NZ.sql (and a summary)
 //   node scripts/osm-import.mjs AU --fresh       ask the map again instead of using the answer saved this week
 // then load a file into the live database from a Terminal tab where wrangler is signed in:
@@ -17,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { build, toSql } from './osm.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const WEEK = 7 * 86400000;
 
 // A whole country can take the map ten minutes to answer, longer than fetch() waits, so this asks by hand.
@@ -55,7 +56,7 @@ async function answer(code, fresh) {
   if (!fresh && fs.existsSync(file) && Date.now() - fs.statSync(file).mtimeMs < WEEK) return JSON.parse(fs.readFileSync(file, 'utf8'));
   const data = await overpass(`[out:json][timeout:600];
 area["ISO3166-1"="${code}"][admin_level=2]->.a;
-nwr["leisure"="golf_course"]["name"](area.a);
+nwr["leisure"="golf_course"](area.a);
 out tags bb;
 way["golf"="hole"]["ref"](area.a);
 out tags center;`);

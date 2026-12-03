@@ -162,7 +162,7 @@ test('saving a card with nothing changed sends no correction, and a tee keeps th
 });
 
 // The library deciding for itself (worker/agree.mjs), switched on by AUTO_FROM.
-const ON = { AUTO_FROM: '2026-01-01' };
+const ON = { AUTO_FROM: '2026-01-01', PLACE_FROM: '2026-01-01' };
 // A clean read of Mount Osmond's card: nothing in doubt, its name printed, and an index the library lacks.
 const OSMOND = { ...CARD, name: 'Mount Osmond Golf Club', unsure: [] };
 async function osmond(vars = ON, card = OSMOND) {
@@ -295,6 +295,47 @@ test('a new course goes live from a clean scan with its name, or when three send
   const read = await body(await photo(e));
   const out = await body(await call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ src: 'scan', ...read.course, proof: read.proof }) }));
   assert.equal(e.DB.raw.prepare('SELECT status FROM courses WHERE id = ?').get(out.id).status, 'ok');
+});
+
+test('a new course takes its place from a nameless course on the map, never from what was sent', async () => {
+  const e = env(ON);
+  const NINE = [3, 3, 3, 3, 3, 3, 3, 3, 3];
+  e.DB.raw.exec(`INSERT INTO spots (id, cc, lat, lng, par) VALUES
+    ('osmw50', 'AU', -34.8821, 138.6503, '${JSON.stringify(NINE)}'),
+    ('osmw51', 'AU', -34.9500, 138.7000, NULL),
+    ('osmw52', 'AU', -34.7000, 138.5000, '${JSON.stringify(PAR)}'),
+    ('osmw53', 'AU', -34.8900, 138.6600, '${JSON.stringify(PAR.map(() => 4))}')`);
+  const add = (more, cf) => call(e, '/api/courses', { method: 'POST', headers: { 'cf-connecting-ip': '198.51.9.7' }, body: JSON.stringify({ name: 'Lochiel Park Par 3', par: NINE, ...more }) }, cf);
+  const place = async res => { const id = (await body(res)).id; return { ...e.DB.raw.prepare('SELECT lat, lng, osm FROM courses WHERE id = ?').get(id) }; };
+  // The phone's rounded position, about a kilometre out: the drawing near it, with the map's own position.
+  assert.deepEqual(await place(await add({ near: { lat: -34.88, lng: 138.66 }, lat: 1, lng: 1 })), { lat: -34.8821, lng: 138.6503, osm: 'osmw50' });
+  // Only the network's rough guess: a drawing whose pars are the card's, within 50 km.
+  assert.equal((await place(await add({}, { latitude: '-34.93', longitude: '138.60' }))).osm, 'osmw50');
+  // Pars the map has that differ: never that drawing, even right beside the phone.
+  assert.equal((await place(await add({ par: PAR.map(() => 4).slice(0, 9).map((p, i) => (i ? p : 5)), near: { lat: -34.89, lng: 138.66 } }))).osm, null);
+  // A drawing without holes on the map: only with the phone's position near it.
+  assert.equal((await place(await add({ par: PAR, near: { lat: -34.95, lng: 138.70 } }))).osm, 'osmw51');
+  assert.equal((await place(await add({ par: PAR.map(() => 5) }, { latitude: '-34.95', longitude: '138.70' }))).osm, null);
+  // Nothing sent and no guess, or nothing near: no place, as before.
+  assert.deepEqual(await place(await add({ lat: -34.9, lng: 138.6 })), { lat: null, lng: null, osm: null });
+  assert.equal((await place(await add({ near: { lat: -20, lng: 130 } }))).osm, null);
+  // Before PLACE_FROM, nothing is matched.
+  e.PLACE_FROM = '2999-01-01';
+  assert.equal((await place(await add({ near: { lat: -34.88, lng: 138.66 } }))).osm, null);
+  e.PLACE_FROM = '2026-01-01';
+  // Once a course in the library has a drawing, no other course is matched to it.
+  e.DB.raw.exec("UPDATE courses SET status = 'ok' WHERE osm = 'osmw50'");
+  assert.equal((await place(await add({ near: { lat: -34.88, lng: 138.66 } }))).osm, null);
+});
+
+test('when three senders add a course, the copy that goes live takes the place the others found', async () => {
+  const e = env(ON);
+  e.DB.raw.exec("INSERT INTO spots (id, cc, lat, lng) VALUES ('osmw60', 'AU', -35.5, 138.2)");
+  const add = (ip, more = {}) => call(e, '/api/courses', { method: 'POST', headers: { 'cf-connecting-ip': ip }, body: JSON.stringify({ name: 'Wirrina Cove Golf Club', par: PAR, ...more }) });
+  const a = (await body(await add('198.51.1.7'))).id;
+  await add('198.51.2.7', { near: { lat: -35.5, lng: 138.21 } });
+  await add('198.51.3.7', { near: { lat: -35.51, lng: 138.2 } });
+  assert.deepEqual({ ...e.DB.raw.prepare('SELECT status, lat, lng, osm FROM courses WHERE id = ?').get(a) }, { status: 'ok', lat: -35.5, lng: 138.2, osm: 'osmw60' });
 });
 
 test('a scan vouches only for the card it read: editing a waiting course afterwards loses it', async () => {

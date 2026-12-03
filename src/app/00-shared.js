@@ -192,7 +192,12 @@
       });
     },
     // Send a typed-in course to the library. It stays on this phone whether or not that works.
+    // A new course (not a card or a correction for one the library has) goes with the phone's position, if Pencil
+    // already holds one, rounded like a search's: the server uses it once to find the course on the map.
     add: function (course) {
+      if (here && course.for == null && course.fix == null) {
+        course = Object.assign({ near: { lat: Number(here.lat.toFixed(2)), lng: Number(here.lng.toFixed(2)) } }, course);
+      }
       fetch(API + '/api/courses', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(course) }).catch(function () {});
     },
     // Send a photo of a scorecard (already shrunk) to be read. Gives { course, unsure }, or fails with the
