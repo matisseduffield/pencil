@@ -152,7 +152,10 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
   workflow" (its private half lives only in the `RELEASES_DEPLOY_KEY` secret; it was replaced on 30 November 2026
   because the first was saved with Windows line endings, which ssh cannot read. Set a key secret from bytes, never
   from text, on this computer).
-- **Released: 1.0.12 on 2 December 2026** (tag `v1.0.12`, version code 10012: Scan card on Edit the card for a
+- **Released: 1.0.13 on 3 December 2026** (tag `v1.0.13`, version code 10013: a new course is sent with the
+  rounded position the app already holds, `near`, so the server can match it to an unnamed course on the map;
+  see "A player's course gets its position from the map". The iPhone prompt and reviewer notes say so. Sent to
+  the App Store the same day; Google Play still had 1.0.11 in its first review.) Before it, 1.0.12 on 2 December 2026 (tag `v1.0.12`, version code 10012: Scan card on Edit the card for a
   library course, with the clean-scan proof passed back to the server, and the notices "...once it's confirmed".
   Published file checked: checksum and release certificate. The same version went to the App Store with the
   nine-hole changes of 1.0.10 and 1.0.11; Google Play still had 1.0.11 in its first review, so 1.0.12 waits for
