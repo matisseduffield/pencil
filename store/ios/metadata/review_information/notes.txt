@@ -2,7 +2,7 @@ Pencil is a golf scorecard. No account is needed. To try it: tap Get started, ty
 
 The course library covers Australia and New Zealand, so the list of nearby courses will be empty elsewhere. Search by name instead: tap the round + button, type Royal Adelaide in Search courses, tap Royal Adelaide Golf Course, then Start round. Tap a score for each player on each hole.
 
-Location is optional and only orders the course list by distance. The camera is used only on the scan screen (Courses, Add), to photograph a paper scorecard so its numbers can be read; the photo is sent to our server and read by Anthropic's AI, as the screen says. "Type it in" adds a course without the camera.
+Location is optional. It orders the course list by distance, and a new course you add is sent with your position rounded to about a kilometre so our server can find that course on the map; the position is not stored. The camera is used only on the scan screen (Courses, Add), to photograph a paper scorecard so its numbers can be read; the photo is sent to our server and read by Anthropic's AI, as the screen says. "Type it in" adds a course without the camera.
 
 To see round history and statistics without playing 18 holes: after scoring a few holes, open the menu at the top right of the hole screen (three dots), tap End round, then Save. The round appears under Rounds, where it can be opened, corrected, shared or deleted. A round stopped part way is kept but does not count toward the handicap; a finished nine-hole round does.
 
