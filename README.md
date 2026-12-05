@@ -189,9 +189,8 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
 - The owner's phone took the in-app update to 1.0.2 on 30 November 2026 ("it updated"), so the update prompt,
   download and install are confirmed on a real phone. The emulator does not run on this computer.
 - The website's hero shows the two stores' badges and no longer links to the Android file (since 1 December 2026).
-  The App Store badge links to the listing since 2 December 2026; Google Play's is greyed "Coming soon" until
-  Pencil is on Google Play (then link it the same way: `.soon a` in `site/styles.css`, and add the matching line to
-  "The website" in the privacy policy, as was done for Apple).
+  The App Store badge links to the listing since 2 December 2026, and the Google Play badge links to Pencil's Play
+  listing since 5 December 2026 (both through `.soon a` in `site/styles.css`).
 
 ## The iPhone app
 
