@@ -80,6 +80,9 @@
   </sc-if>
   <div style="flex: 1; min-height: 20px"></div>
   <div style="display: flex; justify-content: center; font-size: 15px">
+    <sc-if value="{{canScan}}">
+      <a href="{{scanHref}}" style="height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 7px; color: #8D8F96; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"></path><circle cx="12" cy="13.5" r="3.2"></circle></svg>Scan new card</a>
+    </sc-if>
     <a href="{{editHref}}" style="height: 44px; padding: 0 14px; display: flex; align-items: center; color: #8D8F96; text-decoration: none">{{editLabel}}</a>
   </div>
 </div>

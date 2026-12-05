@@ -47,7 +47,8 @@ stored again and that list updated. Privacy and Terms are far too long for a boa
   worked example (its own table is not published); with no index yet, a nine waits and counts together with the
   next nine as one round. Scores, averages and Home's chart still use 18-hole rounds only.
 - A round keeps its own copy of the course's pars and tee, so editing a course later never changes old cards.
-- Any course's card can be corrected on the phone (its page, Edit the card): every tee is kept, and each tee
+- Any course's card can be corrected on the phone (its page, Edit the card, or for a library course Scan new card,
+  which reads a photo of the newer card into the same check screen as adding one): every tee is kept, and each tee
   takes a rating and slope. The phone uses its own copy from then on (`mine`), and the change is sent to the
   server as a correction (`fix`), which goes to everyone once it is confirmed: from 17 December 2026 by other
   senders agreeing or a clean scan, with nobody checking by hand (see "Looking after the library").
