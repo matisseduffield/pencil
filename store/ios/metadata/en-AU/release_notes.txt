@@ -1,1 +1,3 @@
+A course's page now has Scan new card, so a newer scorecard can be photographed to correct the course without typing each hole.
 A course you add is placed on the map when the map has it, so once it's confirmed, players nearby see it in their list with its distance.
+Nine-hole courses look as finished as eighteen-hole ones, and nine-hole rounds count towards your handicap.

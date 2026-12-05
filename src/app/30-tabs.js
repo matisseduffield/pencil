@@ -213,7 +213,9 @@
           return { label: t.name || 'Tee ' + (i + 1), dot: t.dot, on: on ? 'true' : 'false', fg: on ? '#EAEAEA' : '#8D8F96', line: on ? '#EAEAEA' : 'transparent', pick: function () { ctx.set({ tee: i }); } };
         }),
         rated: S.rated(tee),
-        editLabel: c.mine && !c.lib ? 'Edit course' : 'Edit the card', editHref: '#/edit/' + c.id
+        editLabel: c.mine && !c.lib ? 'Edit course' : 'Edit the card', editHref: '#/edit/' + c.id,
+        // A library course's card can be corrected from a photo of a newer card, without typing each hole.
+        canScan: !!(c.lib || !c.mine), scanHref: '#/scan/fix/' + c.id
       };
     }
   };
