@@ -324,7 +324,8 @@
   // where each player stands, the player using the phone first. Kept small: the iPhone takes at most 4 KB.
   function liveCard(round) {
     var holes = holesIn(round), first = holes[0], last = holes[holes.length - 1];
-    var h = round.hole == null ? first : Math.max(first, Math.min(last, round.hole));
+    // Before any hole is chosen it is the first one played: the 10th, for a round started there.
+    var h = round.hole == null ? (holes.indexOf(round.start) >= 0 ? round.start : first) : Math.max(first, Math.min(last, round.hole));
     var stb = round.fmt === 'stableford', me = meIndex(round);
     function cut(text, n) { text = String(text || '').trim(); return text.length > n ? text.slice(0, n - 1).trim() + '\u2026' : text; }
     function one(i) {

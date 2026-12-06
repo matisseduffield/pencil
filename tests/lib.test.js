@@ -340,3 +340,9 @@ test('the lock screen card on a back nine with nothing scored', () => {
   assert.equal(c.me.score, '–');
   assert.deepEqual(c.others, []);
 });
+
+test('the lock screen card starts on the 10th for a round started there', () => {
+  const c = L.liveCard(round(Array(18).fill(null), { done: false, start: 9 }));
+  assert.equal(c.hole, 10);
+  assert.equal(c.holes, 18);
+});
