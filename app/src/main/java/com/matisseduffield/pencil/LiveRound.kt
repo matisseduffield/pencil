@@ -94,7 +94,8 @@ class LiveRound(private val activity: ComponentActivity) {
         }
         val title = if (players.size > 1) players.joinToString("  ·  ") { it.optString("name") + " " + it.optString("score") }
             else "$score  ·  $progress"
-        val text = "Hole $hole" + (if (par > 0) " · Par $par" else "") + (if (players.size > 1) " · $progress" else "")
+        // The hole number is in the badge, so the line under says the par and how far through.
+        val text = (if (par > 0) "Par $par" else "Hole $hole") + (if (players.size > 1) " · $progress" else "")
 
         val open = PendingIntent.getActivity(
             activity, 0,
@@ -120,8 +121,9 @@ class LiveRound(private val activity: ComponentActivity) {
         else builder.setStyle(Notification.BigTextStyle().bigText(text))
         builder.extras.putBoolean(PROMOTED, true)
         // The few characters in the status bar chip, where the phone has one: your score.
+        // (Android 16 QPR1's Builder.setShortCriticalText(String), newer than the SDK the app is built with.)
         if (Build.VERSION.SDK_INT >= 36 && thru > 0) runCatching {
-            Notification.Builder::class.java.getMethod("setShortCriticalText", CharSequence::class.java).invoke(builder, score)
+            Notification.Builder::class.java.getMethod("setShortCriticalText", String::class.java).invoke(builder, score)
         }
         runCatching { manager.notify(ID, builder.build()) }
     }
