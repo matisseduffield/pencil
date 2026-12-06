@@ -22,6 +22,13 @@ adb shell cmd statusbar expand-notifications
 sleep 4
 adb exec-out screencap -p > shots/android-4-notification-dark.png
 adb shell cmd statusbar collapse
+sleep 2
+adb exec-out screencap -p > shots/android-5-status-bar-dark.png
+adb shell input keyevent KEYCODE_SLEEP
+sleep 3
+adb shell input keyevent KEYCODE_WAKEUP
+sleep 4
+adb exec-out screencap -p > shots/android-6-lock-screen-dark.png
 adb shell dumpsys notification --noredact > shots/android-notifications.txt
 adb shell getprop ro.build.version.release_or_codename >> shots/android-notifications.txt
 adb logcat -d > shots/logcat-all.txt
