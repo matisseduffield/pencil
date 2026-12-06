@@ -8,9 +8,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
 import android.os.Build
-import android.view.View
-import android.widget.RemoteViews
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -18,8 +17,9 @@ import org.json.JSONObject
 
 /**
  * The round being played, in a notification that stays while the round does: your score against par,
- * the hole you are on, your partners' scores and a strip of the holes played, drawn in the look of
- * the iPhone's lock screen card. The screens send what to show after each change, or null when no round is on.
+ * the hole you are on, and your partners' scores. On Android 16 and later it asks to be shown as a
+ * Live Update, with your score in a chip in the status bar; before that it is an ordinary pinned
+ * notification. The screens send what to show after each change, or null when no round is on.
  *
  * The phone's permission to post notifications is asked for once, the first time a round is on.
  * Saying no is respected: the app never asks again, and Settings can turn it on later.
@@ -29,12 +29,9 @@ class LiveRound(private val activity: ComponentActivity) {
         const val CHANNEL = "round"
         const val ID = 1
         const val ASKED = "askedNotifications"
+        // Notification.EXTRA_REQUEST_PROMOTED_ONGOING, by its value: the constant is newer than the SDK the app is built with.
+        const val PROMOTED = "android.requestPromotedOngoing"
         const val ACCENT = 0xFFFF8C4A.toInt()
-        const val TEXT = 0xFFEAEAEA.toInt()
-        val HOLES = listOf(
-            R.id.h0, R.id.h1, R.id.h2, R.id.h3, R.id.h4, R.id.h5, R.id.h6, R.id.h7, R.id.h8,
-            R.id.h9, R.id.h10, R.id.h11, R.id.h12, R.id.h13, R.id.h14, R.id.h15, R.id.h16, R.id.h17,
-        )
     }
 
     // Looked up when first used: this is made with the activity, before it can hand out system services.
@@ -69,7 +66,7 @@ class LiveRound(private val activity: ComponentActivity) {
 
     private fun post(card: JSONObject) {
         if (manager.getNotificationChannel(CHANNEL) == null) {
-            // Low: it appears and changes without a sound or a banner.
+            // Low: it appears and changes without a sound or a banner. (A Live Update only needs more than Minimum.)
             val channel = NotificationChannel(CHANNEL, activity.getString(R.string.round_channel), NotificationManager.IMPORTANCE_LOW)
             channel.description = activity.getString(R.string.round_channel_about)
             channel.setShowBadge(false)
@@ -81,43 +78,11 @@ class LiveRound(private val activity: ComponentActivity) {
         val hole = card.optInt("hole")
         val par = card.optInt("par")
 
-        val holes = card.optInt("holes")
-        val progress = when {
-            thru == 0 -> "not started"
-            thru >= holes -> "all $holes"
-            else -> "thru $thru"
-        }
+        // As the app's home card has it: the hole, then everyone's score, you first ("Sam +2 · Jo E · Alex +3").
+        val title = "Hole $hole" + (if (par > 0) " · Par $par" else "")
         val others = card.optJSONArray("others")
-        val partners = (0 until minOf(3, others?.length() ?: 0)).mapNotNull { others?.optJSONObject(it) }
-
-        // Drawn by the app, in the look of the iPhone's lock screen card. (Android draws a Live Update from its
-        // own template only, so this is an ordinary pinned notification: no score chip in the status bar.)
-        fun fill(v: RemoteViews) {
-            v.setTextViewText(R.id.score, score)
-            v.setTextViewText(R.id.thru, progress)
-            v.setTextViewText(R.id.hole, "Hole $hole")
-            v.setTextViewText(R.id.par, if (par > 0) "Par $par" else "")
-        }
-        val small = RemoteViews(activity.packageName, R.layout.live_round_small).also(::fill)
-        val big = RemoteViews(activity.packageName, R.layout.live_round_big).also(::fill)
-        big.setTextViewText(R.id.course, card.optString("course"))
-        listOf(R.id.p0 to (R.id.p0_score to R.id.p0_name), R.id.p1 to (R.id.p1_score to R.id.p1_name), R.id.p2 to (R.id.p2_score to R.id.p2_name))
-            .forEachIndexed { i, (box, texts) ->
-                val p = partners.getOrNull(i)
-                big.setViewVisibility(box, if (p == null) View.GONE else View.VISIBLE)
-                if (p != null) {
-                    big.setTextViewText(texts.first, p.optString("score"))
-                    big.setTextViewText(texts.second, p.optString("name"))
-                }
-            }
-        val strip = card.optString("strip")
-        val at = card.optInt("at")
-        HOLES.forEachIndexed { i, id ->
-            val c = strip.getOrNull(i)
-            big.setViewVisibility(id, if (c == null) View.GONE else View.VISIBLE)
-            if (c != null) big.setInt(id, "setColorFilter", if (i == at && c == '-') TEXT else colourOf(c))
-        }
-        val everyone = (listOf(me) + partners).joinToString(" · ") { it.optString("name") + " " + it.optString("score") }
+        val players = listOf(me) + (0 until (others?.length() ?: 0)).mapNotNull { others?.optJSONObject(it) }
+        val scores = players.joinToString(" · ") { it.optString("name") + " " + it.optString("score") }
 
         val open = PendingIntent.getActivity(
             activity, 0,
@@ -127,30 +92,74 @@ class LiveRound(private val activity: ComponentActivity) {
         val builder = Notification.Builder(activity, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_round)
             .setColor(ACCENT)
-            // Read out by screen readers, and shown where the phone can't draw the card.
-            .setContentTitle("Hole $hole" + (if (par > 0) " · Par $par" else ""))
-            .setContentText(everyone)
+            .setContentTitle(title)
+            .setContentText(scores)
             .setSubText(card.optString("course"))
-            .setCustomContentView(small)
-            .setCustomBigContentView(big)
-            .setStyle(Notification.DecoratedCustomViewStyle())
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setCategory(Notification.CATEGORY_STATUS)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
+        // Android 16: your card as a bar of coloured holes in the order played, the flag on the hole you're on.
+        val holes = card.optString("strip")
+        if (Build.VERSION.SDK_INT >= 36 && holes.isNotEmpty()) builder.setStyle(strip(holes, card.optInt("at")))
+        else builder.setStyle(Notification.BigTextStyle().bigText(scores))
+        builder.extras.putBoolean(PROMOTED, true)
+        // The few characters in the status bar chip, where the phone has one: your score.
+        if (Build.VERSION.SDK_INT >= 36 && thru > 0) runCatching {
+            Notification.Builder::class.java.getMethod("setShortCriticalText", CharSequence::class.java).invoke(builder, score)
+        }
         runCatching { manager.notify(ID, builder.build()) }
     }
 
-    /** A hole's colour (src/lib.js): u under par, p par, b bogey, d double, w worse, n no par, - not yet. */
-    private fun colourOf(c: Char): Int = when (c) {
-        'u' -> 0xFF6AA8F0.toInt()
-        'p' -> 0xFF4DBB7F.toInt()
-        'b' -> 0xFFE9B949.toInt()
-        'd' -> 0xFFEF8A4C.toInt()
-        'w' -> 0xFFEC6A6E.toInt()
-        'n' -> 0xFF6E6E72.toInt()
-        else -> 0xFF333336.toInt()
+    /**
+     * Your card as the bar's segments, in the app's colours (src/lib.js): u under par, p par, b bogey,
+     * d double, w worse, n no par, - not yet. Android draws at most 10 segments (more and it paints one
+     * plain bar), so holes in a row with the same result share a segment, and if that is still too many,
+     * the shortest run joins its neighbour.
+     */
+    @androidx.annotation.RequiresApi(36)
+    private fun strip(strip: String, at: Int): Notification.ProgressStyle {
+        val runs = mutableListOf<Pair<Char, Int>>()
+        for (c in strip) {
+            if (runs.isNotEmpty() && runs.last().first == c) runs[runs.size - 1] = c to runs.last().second + 1
+            else runs.add(c to 1)
+        }
+        while (runs.size > 10) {
+            val i = runs.indices.minBy { runs[it].second }
+            val j = when {
+                i == 0 -> 1
+                i == runs.size - 1 -> i - 1
+                runs[i - 1].second <= runs[i + 1].second -> i - 1
+                else -> i + 1
+            }
+            runs[j] = runs[j].first to runs[j].second + runs[i].second
+            runs.removeAt(i)
+            // Two neighbours that now match become one.
+            var k = 1
+            while (k < runs.size) {
+                if (runs[k].first == runs[k - 1].first) { runs[k - 1] = runs[k].first to runs[k - 1].second + runs[k].second; runs.removeAt(k) } else k++
+            }
+        }
+        // Two units a hole, so the flag can stand in the middle of the hole you're on.
+        val segments = runs.map { (c, n) ->
+            Notification.ProgressStyle.Segment(n * 2).setColor(
+                when (c) {
+                    'u' -> 0xFF6AA8F0.toInt()
+                    'p' -> 0xFF4DBB7F.toInt()
+                    'b' -> 0xFFE9B949.toInt()
+                    'd' -> 0xFFEF8A4C.toInt()
+                    'w' -> 0xFFEC6A6E.toInt()
+                    'n' -> 0xFF6E6E72.toInt()
+                    else -> 0xFF8E8E93.toInt()
+                }
+            )
+        }
+        return Notification.ProgressStyle()
+            .setStyledByProgress(false)
+            .setProgressSegments(segments)
+            .setProgress(at.coerceIn(0, strip.length - 1) * 2 + 1)
+            .setProgressTrackerIcon(Icon.createWithResource(activity, R.drawable.ic_live_flag))
     }
 }
