@@ -342,9 +342,19 @@
     }
     var others = [];
     round.players.forEach(function (_, i) { if (i !== me && others.length < 3) others.push(one(i)); });
+    // Your card as a strip, one letter a hole in the order played: u under par, p par, b bogey, d double,
+    // w worse, n scored on a hole with no par, - not yet. `at` is where the hole on screen is in it.
+    var order = playOrder(round), mine = round.players[me].s, par = round.course.par;
+    var strip = order.map(function (i) {
+      if (mine[i] == null) return '-';
+      if (!par[i]) return 'n';
+      var d = mine[i] - par[i];
+      return d < 0 ? 'u' : d === 0 ? 'p' : d === 1 ? 'b' : d === 2 ? 'd' : 'w';
+    }).join('');
     return {
       id: round.id, course: cut(round.course.name, 40), hole: h + 1, par: round.course.par[h] || 0,
-      holes: holes.length, played: holesPlayed(round), stableford: stb, me: one(me), others: others
+      holes: holes.length, played: holesPlayed(round), stableford: stb, me: one(me), others: others,
+      strip: strip, at: Math.max(0, order.indexOf(h))
     };
   }
 
