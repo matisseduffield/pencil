@@ -1,64 +1,63 @@
-12-06 04:36:16.478   452   452 D nativeloader: InitDefaultPublicLibraries for_preload=0: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libclang_rt.hwasan-aarch64-android.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
-12-06 04:36:16.618   452   452 D nativeloader: Load libwebviewchromium_loader.so using system ns (caller=/system/framework/framework.jar!classes4.dex): ok
-12-06 04:36:34.332   606   606 I SystemServiceManager: Starting com.android.server.SensorNotificationService
-12-06 04:36:34.494   606   606 D SystemServerTiming: OnBootPhase_480_com.android.server.SensorNotificationService
-12-06 04:36:34.494   606   606 V SystemServerTiming: OnBootPhase_480_com.android.server.SensorNotificationService took to complete: 0ms
-12-06 04:36:34.652   606   606 D SystemServerTiming: OnBootPhase_500_com.android.server.SensorNotificationService
-12-06 04:36:34.652   606   606 V SystemServerTiming: OnBootPhase_500_com.android.server.SensorNotificationService took to complete: 0ms
-12-06 04:36:34.870   606   606 D SystemServerTiming: OnBootPhase_520_com.android.server.SensorNotificationService
-12-06 04:36:34.870   606   606 V SystemServerTiming: OnBootPhase_520_com.android.server.SensorNotificationService took to complete: 0ms
-12-06 04:36:35.094   606   606 D SystemServerTiming: OnBootPhase_550_com.android.server.SensorNotificationService
-12-06 04:36:35.094   606   606 V SystemServerTiming: OnBootPhase_550_com.android.server.SensorNotificationService took to complete: 0ms
-12-06 04:36:35.244   606   606 D NotificationService: Reset NAS setting and migrate to new default
-12-06 04:36:35.319   606   606 D SystemServerTiming: OnBootPhase_600_com.android.server.SensorNotificationService
-12-06 04:36:35.319   606   606 V SystemServerTiming: OnBootPhase_600_com.android.server.SensorNotificationService took to complete: 0ms
-12-06 04:36:35.660   606   606 D SystemServerTimingAsync: ssm.onStartUser-0_com.android.server.SensorNotificationService
-12-06 04:36:35.660   606   606 V SystemServerTimingAsync: ssm.onStartUser-0_com.android.server.SensorNotificationService took to complete: 0ms
-12-06 04:36:41.117  1024  1024 V SystemUIBootTiming: StartServices com.android.systemui.biometrics.BiometricNotificationService took to complete: 2ms
-12-06 04:36:42.391   606   685 D ActivityManagerTiming: OnBootPhase_1000_com.android.server.SensorNotificationService
-12-06 04:36:42.488   606   685 V ActivityManagerTiming: OnBootPhase_1000_com.android.server.SensorNotificationService took to complete: 23ms
-12-06 04:36:46.014   606   691 D SystemServerTimingAsync: ssm.onUnlockingUser-0_com.android.server.SensorNotificationService
-12-06 04:36:46.014   606   691 V SystemServerTimingAsync: ssm.onUnlockingUser-0_com.android.server.SensorNotificationService took to complete: 0ms
-12-06 04:37:12.472   606   691 D SystemServerTimingAsync: ssm.onUnlockedUser-0_com.android.server.SensorNotificationService
-12-06 04:37:12.473   606   691 V SystemServerTimingAsync: ssm.onUnlockedUser-0_com.android.server.SensorNotificationService took to complete: 0ms
-12-06 04:37:18.005  1761  3078 W chromium: [1206/043718.004220:WARNING:url_request_context_config.cc(715)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
-12-06 04:37:18.005  1761  3078 W chromium: 
-12-06 04:37:19.065   606  3104 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.SensorNotificationService
-12-06 04:37:19.065   606  3104 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.SensorNotificationService took to complete: 0ms
-12-06 04:37:19.579  1761  3125 W chromium: [1206/043719.579633:WARNING:components/cronet/url_request_context_config.cc:769] Unrecognized Cronet experimental option "enable_telemetry" with params "false
-12-06 04:37:19.579  1761  3125 W chromium: 
-12-06 04:37:46.692  4025  4025 D nativeloader: Load /system/lib64/libwebviewchromium_plat_support.so using class loader ns clns-11 (caller=/data/app/~~pYKCTf14Sz867xBx4w2Jpw==/com.google.android.webview-VZFY49z7t2DFNpZ3PjSd5Q==/WebViewGoogle.apk): ok
-12-06 04:37:46.704  4025  4048 I chromium: [1206/043746.697290:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
-12-06 04:37:46.708  4025  4048 I chromium: [INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
-12-06 04:37:46.724   606   692 I ActivityManager: Start proc 4049:com.google.android.webview:webview_service/u0a165 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
-12-06 04:37:46.822   606   756 I ActivityManager: Start proc 4057:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {com.matisseduffield.pencil/org.chromium.content.app.SandboxedProcessService0:0}
-12-06 04:37:46.869  4025  4069 W chromium: [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
-12-06 04:37:46.931  4057  4057 I cr_WebViewApkApp: version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
-12-06 04:37:47.510   606   692 I ActivityManager: Start proc 4130:com.google.android.webview:webview_apk/u0a165 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
-12-06 04:37:47.531  4025  4117 W chromium: [WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
-12-06 04:37:47.539  4057  4094 W chromium: [WARNING:runtime_features.cc(560)] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
-12-06 04:37:47.539  4057  4094 W chromium: [WARNING:runtime_features.cc(585)] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
-12-06 04:37:47.539  4057  4094 W chromium: [WARNING:runtime_features.cc(606)] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
-12-06 04:37:48.514  4025  4067 E WebViewAssetLoader: 	at WV.M6.a(chromium-TrichromeWebViewGoogle6432.aab-stable-694313738:86)
-12-06 04:37:48.514  4025  4067 E WebViewAssetLoader: 	at org.chromium.android_webview.AwContentsBackgroundThreadClient.shouldInterceptRequestFromNative(chromium-TrichromeWebViewGoogle6432.aab-stable-694313738:14)
-12-06 04:37:48.620  4130  4175 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.aab-stable-694313738:58)
-12-06 04:37:49.023  4130  4130 E chromium: [1206/043749.023578:ERROR:aw_component_update_service.cc(285)] No directory found for component llkgjffcdpffmhiakmfcdcblohccpfmo
-12-06 04:37:50.200  3584  4207 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@350664d
-12-06 04:37:50.774   606   606 I NotificationService: Cannot find enqueued record for key: 0|com.google.android.apps.wellbeing|174344743|null|10141
-12-06 04:37:50.819  3584  4207 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@8c4e007
-12-06 04:38:01.421  1646  4129 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@bfd5cbd
-12-06 04:38:13.924  4453  4496 D nativeloader: Load /system/lib64/libwebviewchromium_plat_support.so using class loader ns clns-12 (caller=/data/app/~~pYKCTf14Sz867xBx4w2Jpw==/com.google.android.webview-VZFY49z7t2DFNpZ3PjSd5Q==/WebViewGoogle.apk): ok
-12-06 04:38:13.948  4453  4504 I chromium: [1206/043813.940311:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
-12-06 04:38:13.948  4453  4504 I chromium: [1206/043813.948532:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
-12-06 04:38:14.065   606   692 I ActivityManager: Start proc 4513:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {com.google.android.googlequicksearchbox/org.chromium.content.app.SandboxedProcessService0:0}
-12-06 04:38:14.131  4513  4513 I cr_WebViewApkApp: version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
-12-06 04:38:14.333  4453  4522 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.google.android.googlequicksearchbox/cache/webview_assistant/Profile 1/HTTP Cache/Code Cache/js: No such file or directory (2)
-12-06 04:38:14.333  4453  4522 E chromium: [ERROR:simple_index_file.cc(613)] Could not reconstruct index from disk
-12-06 04:38:14.333  4453  4522 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.google.android.googlequicksearchbox/cache/webview_assistant/Profile 1/HTTP Cache/Code Cache/wasm: No such file or directory (2)
-12-06 04:38:14.333  4453  4522 E chromium: [ERROR:simple_index_file.cc(613)] Could not reconstruct index from disk
-12-06 04:38:14.441  4513  4538 W chromium: [WARNING:runtime_features.cc(560)] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
-12-06 04:38:14.441  4513  4538 W chromium: [WARNING:runtime_features.cc(585)] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
-12-06 04:38:14.441  4513  4538 W chromium: [WARNING:runtime_features.cc(606)] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
-12-06 04:38:14.492  4453  4548 W chromium: [WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
-12-06 04:38:15.975  4453  4586 W chromium: [1206/043815.975113:WARNING:components/cronet/url_request_context_config.cc:769] Unrecognized Cronet experimental option "enable_telemetry" with params "true
-12-06 04:38:15.975  4453  4586 W chromium: 
+12-06 05:14:05.849   654   654 I SystemServiceManager: Starting com.android.server.SensorNotificationService
+12-06 05:14:06.048   654   654 D SystemServerTiming: OnBootPhase_480_com.android.server.SensorNotificationService
+12-06 05:14:06.048   654   654 V SystemServerTiming: OnBootPhase_480_com.android.server.SensorNotificationService took to complete: 0ms
+12-06 05:14:06.343   654   654 D SystemServerTiming: OnBootPhase_500_com.android.server.SensorNotificationService
+12-06 05:14:06.343   654   654 V SystemServerTiming: OnBootPhase_500_com.android.server.SensorNotificationService took to complete: 0ms
+12-06 05:14:06.632   654   654 D SystemServerTiming: OnBootPhase_520_com.android.server.SensorNotificationService
+12-06 05:14:06.632   654   654 V SystemServerTiming: OnBootPhase_520_com.android.server.SensorNotificationService took to complete: 0ms
+12-06 05:14:06.895   654   654 D SystemServerTiming: OnBootPhase_550_com.android.server.SensorNotificationService
+12-06 05:14:06.895   654   654 V SystemServerTiming: OnBootPhase_550_com.android.server.SensorNotificationService took to complete: 0ms
+12-06 05:14:07.194   654   654 D NotificationService: Reset NAS setting and migrate to new default
+12-06 05:14:07.477   654   654 D SystemServerTiming: OnBootPhase_600_com.android.server.SensorNotificationService
+12-06 05:14:07.477   654   654 V SystemServerTiming: OnBootPhase_600_com.android.server.SensorNotificationService took to complete: 0ms
+12-06 05:14:07.913   654   654 D SystemServerTimingAsync: ssm.onStartUser-0_com.android.server.SensorNotificationService
+12-06 05:14:07.913   654   654 V SystemServerTimingAsync: ssm.onStartUser-0_com.android.server.SensorNotificationService took to complete: 0ms
+12-06 05:14:13.352  1036  1036 V SystemUIBootTiming: StartServices com.android.systemui.biometrics.BiometricNotificationService took to complete: 1ms
+12-06 05:14:15.688   654   698 D ActivityManagerTiming: OnBootPhase_1000_com.android.server.SensorNotificationService
+12-06 05:14:15.689   654   698 V ActivityManagerTiming: OnBootPhase_1000_com.android.server.SensorNotificationService took to complete: 1ms
+12-06 05:14:17.890   654   704 D SystemServerTimingAsync: ssm.onUnlockingUser-0_com.android.server.SensorNotificationService
+12-06 05:14:17.890   654   704 V SystemServerTimingAsync: ssm.onUnlockingUser-0_com.android.server.SensorNotificationService took to complete: 0ms
+12-06 05:14:30.331  1636  1955 W putmethod.latin: Verification of void org.chromium.base.AndroidInfo.<init>() took 124.520ms (32.12 bytecodes/s) (0B arena alloc)
+12-06 05:14:42.335   654   704 D SystemServerTimingAsync: ssm.onUnlockedUser-0_com.android.server.SensorNotificationService
+12-06 05:14:42.335   654   704 V SystemServerTimingAsync: ssm.onUnlockedUser-0_com.android.server.SensorNotificationService took to complete: 0ms
+12-06 05:14:44.792  1811  2950 W chromium: [1206/051444.779281:WARNING:url_request_context_config.cc(715)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-06 05:14:44.792  1811  2950 W chromium: 
+12-06 05:14:45.163   654   654 I NotificationService: Cannot find enqueued record for key: 0|com.google.android.apps.wellbeing|174344743|null|10141
+12-06 05:14:50.234  1811  3080 W chromium: [1206/051450.233992:WARNING:components/cronet/url_request_context_config.cc:769] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-06 05:14:50.234  1811  3080 W chromium: 
+12-06 05:14:50.569  1811  2304 W earchbox:search: Verification of void org.chromium.net.impl.CronetUrlRequest.c() took 226.443ms (1991.67 bytecodes/s) (0B arena alloc)
+12-06 05:15:21.973  4028  4028 D nativeloader: Load /system/lib64/libwebviewchromium_plat_support.so using class loader ns clns-11 (caller=/data/app/~~octJuPFrD4LDJxgREVgMCw==/com.google.android.webview-AMdMtpjhNC8lB_4bQSHQwg==/WebViewGoogle.apk): ok
+12-06 05:15:21.991  4028  4060 I chromium: [1206/051521.982229:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
+12-06 05:15:21.993  4028  4060 I chromium: [1206/051521.993907:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
+12-06 05:15:22.071   654   705 I ActivityManager: Start proc 4061:com.google.android.webview:webview_service/u0a168 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-06 05:15:22.239   654   705 I ActivityManager: Start proc 4065:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {com.matisseduffield.pencil/org.chromium.content.app.SandboxedProcessService0:0}
+12-06 05:15:22.307  4028  4080 W chromium: [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-06 05:15:22.597  4065  4065 I cr_WebViewApkApp: version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-06 05:15:22.927   654   705 I ActivityManager: Start proc 4125:com.google.android.webview:webview_apk/u0a168 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+12-06 05:15:23.394  4028  4141 W chromium: [WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
+12-06 05:15:23.708  4065  4107 W chromium: [WARNING:runtime_features.cc(560)] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
+12-06 05:15:23.708  4065  4107 W chromium: [WARNING:runtime_features.cc(585)] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
+12-06 05:15:23.708  4065  4107 W chromium: [WARNING:runtime_features.cc(606)] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
+12-06 05:15:24.643  4028  4072 E WebViewAssetLoader: 	at WV.M6.a(chromium-TrichromeWebViewGoogle6432.aab-stable-694313738:86)
+12-06 05:15:24.643  4028  4072 E WebViewAssetLoader: 	at org.chromium.android_webview.AwContentsBackgroundThreadClient.shouldInterceptRequestFromNative(chromium-TrichromeWebViewGoogle6432.aab-stable-694313738:14)
+12-06 05:15:24.734   654   654 I NotificationService: Cannot find enqueued record for key: 0|com.google.android.apps.wellbeing|174344743|null|10141
+12-06 05:15:24.789  3585  4178 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@656657f
+12-06 05:15:24.844  4125  4194 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.aab-stable-694313738:58)
+12-06 05:15:24.983  4125  4125 E chromium: [1206/051524.983373:ERROR:aw_component_update_service.cc(285)] No directory found for component llkgjffcdpffmhiakmfcdcblohccpfmo
+12-06 05:15:25.453  3585  4178 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@6fc09
+12-06 05:15:26.187  1488  3985 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@aa558bf
+12-06 05:15:35.687  4300  4325 D nativeloader: Load /system/lib64/libwebviewchromium_plat_support.so using class loader ns clns-12 (caller=/data/app/~~octJuPFrD4LDJxgREVgMCw==/com.google.android.webview-AMdMtpjhNC8lB_4bQSHQwg==/WebViewGoogle.apk): ok
+12-06 05:15:35.696  4300  4333 I chromium: [1206/051535.692515:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
+12-06 05:15:35.696  4300  4333 I chromium: [1206/051535.696399:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
+12-06 05:15:35.754   654   705 I ActivityManager: Start proc 4349:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {com.google.android.googlequicksearchbox/org.chromium.content.app.SandboxedProcessService0:0}
+12-06 05:15:35.844  4349  4349 I cr_WebViewApkApp: version=133.0.6943.137 (694313738) minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-06 05:15:35.879  4300  4339 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.google.android.googlequicksearchbox/cache/webview_assistant/Profile 1/HTTP Cache/Code Cache/js: No such file or directory (2)
+12-06 05:15:35.883  4300  4339 E chromium: [ERROR:simple_index_file.cc(613)] Could not reconstruct index from disk
+12-06 05:15:35.888  4300  4348 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.google.android.googlequicksearchbox/cache/webview_assistant/Profile 1/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+12-06 05:15:35.888  4300  4348 E chromium: [ERROR:simple_index_file.cc(613)] Could not reconstruct index from disk
+12-06 05:15:35.964  4349  4374 W chromium: [WARNING:runtime_features.cc(560)] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
+12-06 05:15:35.966  4349  4374 W chromium: [WARNING:runtime_features.cc(585)] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
+12-06 05:15:35.967  4349  4374 W chromium: [WARNING:runtime_features.cc(606)] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
+12-06 05:15:36.042  4300  4372 W chromium: [WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
+12-06 05:15:36.747  4300  4410 W chromium: [1206/051536.747396:WARNING:components/cronet/url_request_context_config.cc:769] Unrecognized Cronet experimental option "enable_telemetry" with params "true
+12-06 05:15:36.747  4300  4410 W chromium: 
