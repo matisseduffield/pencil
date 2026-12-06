@@ -61,6 +61,12 @@
     for (var i = from; i < to; i++) out.push(i);
     return out;
   }
+  // The holes in the order they are played. An 18-hole round can start on the 10th (`round.start` 9):
+  // it goes 10 to 18, then 1 to 9. The card itself, totals and stats keep the holes in card order.
+  function playOrder(round) {
+    var holes = holesIn(round), at = holes.indexOf(round.start);
+    return at > 0 ? holes.slice(at).concat(holes.slice(0, at)) : holes;
+  }
 
   function parOf(round) {
     return holesIn(round).reduce(function (t, i) { return t + (round.course.par[i] || 0); }, 0);
@@ -436,7 +442,7 @@
   return {
     COLORS: COLORS, MONTHS: MONTHS,
     colorFor: colorFor, markFor: markFor, wordFor: wordFor, vsPar: vsPar,
-    holesIn: holesIn, parOf: parOf, totals: totals, isComplete: isComplete, meIndex: meIndex,
+    holesIn: holesIn, playOrder: playOrder, parOf: parOf, totals: totals, isComplete: isComplete, meIndex: meIndex,
     holesPlayed: holesPlayed, nextPlayer: nextPlayer, counts: counts,
     myRounds: myRounds, myScore: myScore, average: average, byPar: byPar,
     countRule: countRule, strokesGiven: strokesGiven, adjustedGross: adjustedGross, differential: differential,
