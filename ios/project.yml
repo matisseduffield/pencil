@@ -18,6 +18,7 @@ targets:
     sources:
       - path: App
       - path: Shell
+      - path: Live
       # The screens as the iPhone app has them: a copy of web/, made and checked by
       # `node scripts/ios-bundle.mjs`, which has to run before XcodeGen (the folder is not in git).
       - path: bundle/web
@@ -44,8 +45,32 @@ targets:
         # Sharing a card hands the share sheet a picture, and its Save Image adds it to Photos.
         # iOS closes an app that does that without this text. Adding only: Pencil never reads the library.
         NSPhotoLibraryAddUsageDescription: Pencil adds a picture of your scorecard to your photos when you choose Save Image.
+        # The round being played, on the lock screen and in the Dynamic Island (ios/Widget).
+        NSSupportsLiveActivities: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.matisseduffield.pencil
         # iPhone only. XcodeGen adds iPad to each target unless told here.
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - target: PencilLive
+  # Draws the round on the lock screen and in the Dynamic Island. Started and updated by the app
+  # (Shell/LiveRound.swift); it shows only what the app sends it.
+  PencilLive:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widget
+      - path: Live
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Pencil
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.matisseduffield.pencil.live
         TARGETED_DEVICE_FAMILY: "1"

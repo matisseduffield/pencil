@@ -318,3 +318,25 @@ test('handicap strokes: a hole with no index comes after those that have one, ne
   assert.equal(given.reduce((t, v) => t + v, 0), 3);
   assert.deepEqual([given[2], given[4], given[0], given[1]], [1, 1, 1, 0]);
 });
+
+test('the lock screen card follows the round', () => {
+  const r = round([5, 4, 3, null, ...Array(14).fill(null)], { done: false, hole: 3,
+    players: [{ name: 'Alexandria Montgomery', s: [4, 4, 3, ...Array(15).fill(null)] }, { name: 'Sam', me: true, s: [5, 4, 3, ...Array(15).fill(null)] }] });
+  const c = L.liveCard(r);
+  assert.equal(c.hole, 4);
+  assert.equal(c.par, 5);
+  assert.equal(c.played, 3);
+  assert.deepEqual(c.me, { name: 'Sam', score: '+1', thru: 3 });
+  assert.equal(c.others[0].score, 'E');
+  assert.equal(c.others[0].name.length, 14);
+  assert.ok(JSON.stringify(c).length < 1000);
+});
+
+test('the lock screen card on a back nine with nothing scored', () => {
+  const r = round(Array(18).fill(null), { done: false, play: 'back' });
+  const c = L.liveCard(r);
+  assert.equal(c.hole, 10);
+  assert.equal(c.holes, 9);
+  assert.equal(c.me.score, '–');
+  assert.deepEqual(c.others, []);
+});

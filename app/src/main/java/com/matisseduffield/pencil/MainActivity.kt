@@ -49,7 +49,7 @@ import java.util.Locale
  *
  * The screens are drawn edge to edge and told how much room the status bar and the home bar take.
  * A message bridge, limited to that origin, lends them what a page can't do alone: the share sheet,
- * keeping the screen on while scoring, and a tick under the thumb. The scan screen shows the camera
+ * keeping the screen on while scoring, a tick under the thumb, and the round in a notification. The scan screen shows the camera
  * live in its own frame; the photo picker and the permission prompts are the phone's own.
  */
 class MainActivity : ComponentActivity() {
@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var web: WebView
     private val updates = AppUpdates(this)
+    private val live = LiveRound(this)
     private var page: JavaScriptReplyProxy? = null
     private var startUrl = "$APP_ORIGIN/"
     private var started = false
@@ -378,6 +379,8 @@ class MainActivity : ComponentActivity() {
             }
             // System tap feedback; Android skips it if touch feedback is switched off.
             "haptic" -> web.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            // The round being played, in a notification that stays while it does (null: none is on).
+            "live" -> runOnUiThread { live.show(msg.optJSONObject("round")) }
         }
     }
 

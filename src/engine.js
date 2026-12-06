@@ -270,6 +270,7 @@
         if (field) field.focus();
       }
       if (P.awake) P.awake(route.name === 'round' && P.state.settings.screen === 'on');
+      if (P.live) P.live();
       document.title = vals.title ? vals.title + ' · Pencil' : 'Pencil';
     } catch (e) {
       if (window.console) console.error(e);
