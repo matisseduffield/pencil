@@ -19,6 +19,7 @@ enum LiveRound {
 
     static func show(_ card: [String: Any]?) {
         var next: (id: String, state: RoundAttributes.ContentState)?
+        NSLog("PencilLive show %@", String(describing: card))
         if let card, let id = card["id"] as? String,
            let data = try? JSONSerialization.data(withJSONObject: card),
            let state = try? JSONDecoder().decode(RoundAttributes.ContentState.self, from: data) {
@@ -32,6 +33,7 @@ enum LiveRound {
     }
 
     private static func apply(_ next: (id: String, state: RoundAttributes.ContentState)?) async {
+        NSLog("PencilLive apply %@ enabled=%d", next?.id ?? "nil", ActivityAuthorizationInfo().areActivitiesEnabled ? 1 : 0)
         var current: Activity<RoundAttributes>?
         for activity in Activity<RoundAttributes>.activities {
             if let next, activity.attributes.round == next.id, activity.activityState == .active, current == nil {
@@ -50,8 +52,13 @@ enum LiveRound {
         }
         guard ActivityAuthorizationInfo().areActivitiesEnabled,
               off != next.id else { return }
-        guard let activity = try? Activity.request(attributes: RoundAttributes(round: next.id), content: content) else { return }
-        watch(activity)
+        do {
+            let activity = try Activity.request(attributes: RoundAttributes(round: next.id), content: content)
+            NSLog("PencilLive started %@", activity.id)
+            watch(activity)
+        } catch {
+            NSLog("PencilLive request failed: %@", String(describing: error))
+        }
     }
 
     /// If the player swipes it away, it stays away for the rest of that round.

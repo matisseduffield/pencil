@@ -43,6 +43,7 @@ class LiveRound(private val activity: ComponentActivity) {
     }
 
     fun show(card: JSONObject?) {
+        android.util.Log.i("PencilLive", "show " + card + " allowed=" + allowed())
         if (card == null) {
             waiting = null
             manager.cancel(ID)
@@ -110,6 +111,6 @@ class LiveRound(private val activity: ComponentActivity) {
         if (Build.VERSION.SDK_INT >= 36 && thru > 0) runCatching {
             Notification.Builder::class.java.getMethod("setShortCriticalText", CharSequence::class.java).invoke(builder, score)
         }
-        runCatching { manager.notify(ID, builder.build()) }
+        try { manager.notify(ID, builder.build()); android.util.Log.i("PencilLive", "posted " + title) } catch (e: Throwable) { android.util.Log.e("PencilLive", "notify failed", e) }
     }
 }

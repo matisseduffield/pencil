@@ -21,4 +21,7 @@ sleep 4
 adb exec-out screencap -p > shots/android-4-lock-screen.png
 adb shell dumpsys notification --noredact > shots/android-notifications.txt
 adb shell getprop ro.build.version.release_or_codename >> shots/android-notifications.txt
+adb logcat -d > shots/logcat-all.txt
+grep -iE 'PencilLive|NotificationService|chromium' shots/logcat-all.txt | tail -200 > shots/logcat.txt
+rm shots/logcat-all.txt
 true

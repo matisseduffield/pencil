@@ -50,7 +50,12 @@ jobs:
           osascript -e 'tell application "Simulator" to activate' -e 'delay 1' -e 'tell application "System Events" to keystroke "l" using command down' || echo "no lock keystroke"
           sleep 6
           xcrun simctl io "$ID" screenshot shots/ios-3-lock-screen.png
-          xcrun simctl spawn "$ID" log show --last 5m --predicate 'process == "Pencil" OR process CONTAINS "PencilLive" OR subsystem == "com.apple.activitykit"' --style compact | tail -150 > shots/ios-log.txt || true
+          xcrun simctl launch "$ID" "$BUNDLE"
+          sleep 5
+          xcrun simctl launch "$ID" com.apple.mobilesafari
+          sleep 6
+          xcrun simctl io "$ID" screenshot shots/ios-4-safari.png
+          xcrun simctl spawn "$ID" log show --last 5m --predicate 'eventMessage CONTAINS "PencilLive" OR process CONTAINS "PencilLive" OR subsystem == "com.apple.activitykit" OR process == "liveactivitiesd" OR process == "chronod"' --style compact | tail -150 > shots/ios-log.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ios, path: ios/shots }
