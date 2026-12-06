@@ -1,0 +1,12 @@
+    NotificationRecord(0x0a5d208a: pkg=com.matisseduffield.pencil user=UserHandle{0} id=1 tag=null importance=2 key=0|com.matisseduffield.pencil|1|null|10226: Notification(channel=round shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE|PROMOTED_ONGOING color=0xffff8c4a category=status vis=PUBLIC))
+      uid=10226 userId=0
+      opPkg=com.matisseduffield.pencil
+      icon=Icon(typ=RESOURCE pkg=com.matisseduffield.pencil id=0x7f040009)
+      flags=ONGOING_EVENT|ONLY_ALERT_ONCE|PROMOTED_ONGOING
+      originalFlags=ONGOING_EVENT|ONLY_ALERT_ONCE|PROMOTED_ONGOING
+      pri=0
+--
+                android.progressTrackerIcon=Icon (Icon(typ=RESOURCE pkg=com.matisseduffield.pencil id=0x7f040008))
+                android.styledByProgress=Boolean (false)
+                android.progressIndeterminate=Boolean (false)
+                android.requestPromotedOngoing=Boolean (true)
