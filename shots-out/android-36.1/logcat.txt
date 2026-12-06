@@ -1,51 +1,53 @@
-12-06 05:53:30.482   945   961 W dex2oat64: Verification of void org.chromium.chrome.browser.ntp.RecentTabsGroupView.a(boolean) took 128.564ms (248.90 bytecodes/s) (0B arena alloc)
-12-06 05:53:32.045   708   708 I SystemServiceManager: Starting com.android.server.SensorNotificationService
-12-06 05:53:32.226   708   708 D SystemServerTiming: OnBootPhase_480_com.android.server.SensorNotificationService
-12-06 05:53:32.226   708   708 V SystemServerTiming: OnBootPhase_480_com.android.server.SensorNotificationService took to complete: 0ms
-12-06 05:53:32.382   708   708 D SystemServerTiming: OnBootPhase_500_com.android.server.SensorNotificationService
-12-06 05:53:32.382   708   708 V SystemServerTiming: OnBootPhase_500_com.android.server.SensorNotificationService took to complete: 0ms
-12-06 05:53:32.670   708   708 D SystemServerTiming: OnBootPhase_520_com.android.server.SensorNotificationService
-12-06 05:53:32.670   708   708 V SystemServerTiming: OnBootPhase_520_com.android.server.SensorNotificationService took to complete: 0ms
-12-06 05:53:32.888   708   708 D SystemServerTiming: OnBootPhase_550_com.android.server.SensorNotificationService
-12-06 05:53:32.888   708   708 V SystemServerTiming: OnBootPhase_550_com.android.server.SensorNotificationService took to complete: 0ms
-12-06 05:53:33.169   708   708 D NotificationService: Reset NAS setting and migrate to new default
-12-06 05:53:33.274   708   708 D SystemServerTiming: OnBootPhase_600_com.android.server.SensorNotificationService
-12-06 05:53:33.275   708   708 V SystemServerTiming: OnBootPhase_600_com.android.server.SensorNotificationService took to complete: 1ms
-12-06 05:53:33.654   708   708 D SystemServerTimingAsync: ssm.onStartUser-0_com.android.server.SensorNotificationService
-12-06 05:53:33.654   708   708 V SystemServerTimingAsync: ssm.onStartUser-0_com.android.server.SensorNotificationService took to complete: 0ms
-12-06 05:53:37.589  1092  1092 V SystemUIBootTiming: StartServices com.android.systemui.biometrics.BiometricNotificationService took to complete: 6ms
-12-06 05:53:41.497   708   734 D ActivityManagerTiming: OnBootPhase_1000_com.android.server.SensorNotificationService
-12-06 05:53:41.513   708   734 V ActivityManagerTiming: OnBootPhase_1000_com.android.server.SensorNotificationService took to complete: 13ms
-12-06 05:53:43.837   708   741 D SystemServerTimingAsync: ssm.onUnlockingUser-0_com.android.server.SensorNotificationService
-12-06 05:53:43.837   708   741 V SystemServerTimingAsync: ssm.onUnlockingUser-0_com.android.server.SensorNotificationService took to complete: 0ms
-12-06 05:53:59.982  1586  2027 W putmethod.latin: Long monitor contention with owner CronetInit (2205) at void m1.ma.run()(:com.google.android.gms.dynamite_cronetdynamite@253434038@25.34.34 (260800-0):21) waiters=0 in org.chromium.net.ExperimentalUrlRequest org.chromium.net.impl.CronetUrlRequestContext.b(java.lang.String, org.chromium.net.UrlRequest$Callback, java.util.concurrent.Executor, int, java.util.Collection, boolean, boolean, boolean, boolean, int, boolean, int, org.chromium.net.RequestFinishedInfo$Listener, int, long, java.lang.String, java.util.ArrayList, org.chromium.net.UploadDataProvider, java.util.concurrent.Executor, byte[], java.nio.ByteBuffer, java.lang.String) for 286ms
-12-06 05:54:21.775   708   708 I NotificationService: Cannot find enqueued record for key: 0|com.google.android.apps.wellbeing|174344743|null|10143
-12-06 05:54:21.930  2647  3218 W chromium: [1206/055421.915263:WARNING:components/cronet/url_request_context_config.cc:772] Unrecognized Cronet experimental option "enable_telemetry" with params "false
-12-06 05:54:21.930  2647  3218 W chromium: 
-12-06 05:54:22.819   708   741 D SystemServerTimingAsync: ssm.onUnlockedUser-0_com.android.server.SensorNotificationService
-12-06 05:54:22.819   708   741 V SystemServerTimingAsync: ssm.onUnlockedUser-0_com.android.server.SensorNotificationService took to complete: 0ms
-12-06 05:54:39.054  2156  3773 W chromium: [1206/055439.052842:WARNING:components/cronet/url_request_context_config.cc:772] Unrecognized Cronet experimental option "enable_telemetry" with params "false
-12-06 05:54:39.054  2156  3773 W chromium: 
-12-06 05:54:48.722  4079  4079 D nativeloader: Load /system/lib64/libwebviewchromium_plat_support.so using class loader ns clns-11 (caller=/data/app/~~8rGVqR_OE6XUY72xpzQGOQ==/com.google.android.webview-nVY3rKONOy79ryLcGeyOwg==/WebViewGoogle.apk): ok
-12-06 05:54:48.776  4079  4144 I chromium: [1206/055448.762663:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
-12-06 05:54:48.780  4079  4144 I chromium: [INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
-12-06 05:54:49.116  4079  4162 W chromium: [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
-12-06 05:54:49.217   708   742 I ActivityManager: Start proc 4149:com.google.android.webview:webview_service/u0a165 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
-12-06 05:54:49.313  4174  4174 I Zygote  : Process 4174 created for com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
-12-06 05:54:49.538   708   742 I ActivityManager: Start proc 4174:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {com.matisseduffield.pencil/org.chromium.content.app.SandboxedProcessService0:0}
-12-06 05:54:49.719  4174  4174 I cr_WebViewApkApp: version=134.0.6998.135 (699813538) minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
-12-06 05:54:50.308  4079  4208 W chromium: [WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
-12-06 05:54:50.364  4174  4199 W chromium: [WARNING:runtime_features.cc(550)] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
-12-06 05:54:50.365  4174  4199 W chromium: [WARNING:runtime_features.cc(575)] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
-12-06 05:54:50.365  4174  4199 W chromium: [WARNING:runtime_features.cc(596)] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
-12-06 05:54:50.854  1706  4147 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@b175e14
-12-06 05:54:51.469  4079  4160 E WebViewAssetLoader: 	at WV.S6.a(chromium-TrichromeWebViewGoogle6432.aab-stable-699813538:92)
-12-06 05:54:51.469  4079  4160 E WebViewAssetLoader: 	at org.chromium.android_webview.AwContentsBackgroundThreadClient.shouldInterceptRequestFromNative(chromium-TrichromeWebViewGoogle6432.aab-stable-699813538:17)
-12-06 05:54:51.721   708   742 I ActivityManager: Start proc 4245:com.google.android.webview:webview_apk/u0a165 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
-12-06 05:54:52.964  4245  4292 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.aab-stable-699813538:58)
-12-06 05:54:53.309  4245  4245 E chromium: [1206/055453.308898:ERROR:aw_component_update_service.cc(285)] No directory found for component llkgjffcdpffmhiakmfcdcblohccpfmo
-12-06 05:54:54.195   708   708 I NotificationService: Cannot find enqueued record for key: 0|com.google.android.apps.messaging|174344743|null|10141
-12-06 05:54:58.383  3779  4398 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@bdd5657
-12-06 05:54:58.693  3779  4398 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@3641ab6
-12-06 05:55:20.669  1706  4147 W chromium: [1206/055520.666686:WARNING:net/spdy/spdy_session.cc:2795] Received RST for invalid stream3
-12-06 05:55:20.672  1706  4147 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@e8cc383
+12-06 06:13:52.163   718   718 I SystemServiceManager: Starting com.android.server.SensorNotificationService
+12-06 06:13:52.330   718   718 D SystemServerTiming: OnBootPhase_480_com.android.server.SensorNotificationService
+12-06 06:13:52.330   718   718 V SystemServerTiming: OnBootPhase_480_com.android.server.SensorNotificationService took to complete: 0ms
+12-06 06:13:52.491   718   718 D SystemServerTiming: OnBootPhase_500_com.android.server.SensorNotificationService
+12-06 06:13:52.491   718   718 V SystemServerTiming: OnBootPhase_500_com.android.server.SensorNotificationService took to complete: 0ms
+12-06 06:13:52.739   718   718 D SystemServerTiming: OnBootPhase_520_com.android.server.SensorNotificationService
+12-06 06:13:52.739   718   718 V SystemServerTiming: OnBootPhase_520_com.android.server.SensorNotificationService took to complete: 0ms
+12-06 06:13:52.909   718   718 D SystemServerTiming: OnBootPhase_550_com.android.server.SensorNotificationService
+12-06 06:13:52.909   718   718 V SystemServerTiming: OnBootPhase_550_com.android.server.SensorNotificationService took to complete: 0ms
+12-06 06:13:53.190   718   718 D NotificationService: Reset NAS setting and migrate to new default
+12-06 06:13:53.268   718   718 D SystemServerTiming: OnBootPhase_600_com.android.server.SensorNotificationService
+12-06 06:13:53.268   718   718 V SystemServerTiming: OnBootPhase_600_com.android.server.SensorNotificationService took to complete: 0ms
+12-06 06:13:53.500   718   718 D SystemServerTimingAsync: ssm.onStartUser-0_com.android.server.SensorNotificationService
+12-06 06:13:53.500   718   718 V SystemServerTimingAsync: ssm.onStartUser-0_com.android.server.SensorNotificationService took to complete: 0ms
+12-06 06:13:57.981  1097  1097 V SystemUIBootTiming: StartServices com.android.systemui.biometrics.BiometricNotificationService took to complete: 9ms
+12-06 06:14:01.529   718   742 D ActivityManagerTiming: OnBootPhase_1000_com.android.server.SensorNotificationService
+12-06 06:14:01.915   718   742 W SystemServiceManager: Service com.android.server.SensorNotificationService took 386 ms in onBootPhase
+12-06 06:14:01.919   718   742 V ActivityManagerTiming: OnBootPhase_1000_com.android.server.SensorNotificationService took to complete: 390ms
+12-06 06:14:05.989   718   749 D SystemServerTimingAsync: ssm.onUnlockingUser-0_com.android.server.SensorNotificationService
+12-06 06:14:05.989   718   749 V SystemServerTimingAsync: ssm.onUnlockingUser-0_com.android.server.SensorNotificationService took to complete: 0ms
+12-06 06:14:18.649  1585  2125 W putmethod.latin: Long monitor contention with owner CronetInit (2244) at void m1.ma.run()(:com.google.android.gms.dynamite_cronetdynamite@253434038@25.34.34 (260800-0):21) waiters=0 in org.chromium.net.ExperimentalUrlRequest org.chromium.net.impl.CronetUrlRequestContext.b(java.lang.String, org.chromium.net.UrlRequest$Callback, java.util.concurrent.Executor, int, java.util.Collection, boolean, boolean, boolean, boolean, int, boolean, int, org.chromium.net.RequestFinishedInfo$Listener, int, long, java.lang.String, java.util.ArrayList, org.chromium.net.UploadDataProvider, java.util.concurrent.Executor, byte[], java.nio.ByteBuffer, java.lang.String) for 305ms
+12-06 06:14:35.701   718   749 D SystemServerTimingAsync: ssm.onUnlockedUser-0_com.android.server.SensorNotificationService
+12-06 06:14:35.701   718   749 V SystemServerTimingAsync: ssm.onUnlockedUser-0_com.android.server.SensorNotificationService took to complete: 0ms
+12-06 06:14:37.954  2799  3187 W chromium: [1206/061437.951223:WARNING:components/cronet/url_request_context_config.cc:772] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-06 06:14:37.954  2799  3187 W chromium: 
+12-06 06:14:38.872   718   718 I NotificationService: Cannot find enqueued record for key: 0|com.google.android.apps.wellbeing|174344743|null|10143
+12-06 06:14:41.336   718  3392 D SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.SensorNotificationService
+12-06 06:14:41.336   718  3392 V SystemServerTimingAsync: ssm.onCompletedEventUser-0_{|Unlocked|}_com.android.server.SensorNotificationService took to complete: 0ms
+12-06 06:14:58.941  2343  4038 W chromium: [1206/061458.939514:WARNING:components/cronet/url_request_context_config.cc:772] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-06 06:14:58.941  2343  4038 W chromium: 
+12-06 06:15:01.263   718   718 I NotificationService: Cannot find enqueued record for key: 0|com.google.android.apps.messaging|174344743|null|10141
+12-06 06:15:05.638  1609  4091 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@5a74c45
+12-06 06:15:06.925   718   718 I NotificationService: Cannot find enqueued record for key: 0|com.google.android.apps.wellbeing|174344743|null|10143
+12-06 06:15:07.180  4246  4246 D nativeloader: Load /system/lib64/libwebviewchromium_plat_support.so using class loader ns clns-11 (caller=/data/app/~~ws7kZg43cm0Mnogqhg2-LA==/com.google.android.webview-b9oEySZ8dZy6m1htIrBiHQ==/WebViewGoogle.apk): ok
+12-06 06:15:07.203  4246  4269 I chromium: [1206/061507.197431:INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
+12-06 06:15:07.210  4246  4269 I chromium: [INFO:variations_seed_loader.cc(67)] Failed to open file for reading.: No such file or directory (2)
+12-06 06:15:07.299   718   750 I ActivityManager: Start proc 4271:com.google.android.webview:webview_service/u0a165 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-06 06:15:07.466  4246  4289 W chromium: [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-06 06:15:07.505  4298  4298 I Zygote  : Process 4298 created for com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-06 06:15:07.593   718   750 I ActivityManager: Start proc 4298:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {com.matisseduffield.pencil/org.chromium.content.app.SandboxedProcessService0:0}
+12-06 06:15:07.810  4298  4298 I cr_WebViewApkApp: version=134.0.6998.135 (699813538) minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-06 06:15:08.132   718   750 I ActivityManager: Start proc 4326:com.google.android.webview:webview_apk/u0a165 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+12-06 06:15:08.267  4246  4340 W chromium: [WARNING:viz_main_impl.cc(85)] VizNullHypothesis is disabled (not a warning)
+12-06 06:15:08.381  4298  4318 W chromium: [WARNING:runtime_features.cc(550)] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
+12-06 06:15:08.381  4298  4318 W chromium: [WARNING:runtime_features.cc(575)] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
+12-06 06:15:08.381  4298  4318 W chromium: [WARNING:runtime_features.cc(596)] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
+12-06 06:15:09.555  4246  4285 E WebViewAssetLoader: 	at WV.S6.a(chromium-TrichromeWebViewGoogle6432.aab-stable-699813538:92)
+12-06 06:15:09.555  4246  4285 E WebViewAssetLoader: 	at org.chromium.android_webview.AwContentsBackgroundThreadClient.shouldInterceptRequestFromNative(chromium-TrichromeWebViewGoogle6432.aab-stable-699813538:17)
+12-06 06:15:10.136  4326  4371 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.aab-stable-699813538:58)
+12-06 06:15:10.364  4326  4326 E chromium: [1206/061510.364804:ERROR:aw_component_update_service.cc(285)] No directory found for component llkgjffcdpffmhiakmfcdcblohccpfmo
+12-06 06:15:10.740  3673  4389 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@38105d7
+12-06 06:15:11.084  3673  4389 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@371dd9f
+12-06 06:15:12.618  1609  4091 I cn_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@fd59074
