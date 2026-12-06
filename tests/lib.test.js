@@ -15,6 +15,14 @@ function round(scores, extra = {}) {
 const level = PAR.slice();
 const plus = n => PAR.map((p, i) => p + (i < n ? 1 : 0));
 
+test('a round started on the 10th plays 10 to 18, then 1 to 9', () => {
+  const order = L.playOrder(round(level, { start: 9 }));
+  assert.deepEqual(order, [9, 10, 11, 12, 13, 14, 15, 16, 17, 0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(L.holesIn(round(level, { start: 9 })), L.holesIn(round(level)));     // the card keeps its order
+  assert.deepEqual(L.playOrder(round(level)), L.holesIn(round(level)));
+  assert.deepEqual(L.playOrder(round(level, { play: 'back', start: 9 })), [9, 10, 11, 12, 13, 14, 15, 16, 17]);
+});
+
 test('score colours follow the result', () => {
   assert.equal(L.colorFor(3, 4), L.COLORS.under);
   assert.equal(L.colorFor(2, 5), L.COLORS.under);
