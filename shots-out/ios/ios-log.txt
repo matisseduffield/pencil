@@ -1,0 +1,150 @@
+				"BSServiceDomains" => <dictionary: 0x105bec5a0> { count = 1, transaction: 0, voucher = 0x0, contents =
+					"XPCService" => <dictionary: 0x105bef780> { count = 1, transaction: 0, voucher = 0x0, contents =
+						"Services" => <dictionary: 0x105bec1e0> { count = 1, transaction: 0, voucher = 0x0, contents =
+							"MainService" => <dictionary: 0x105beebe0> { count = 0, transaction: 0, voucher = 0x0, contents =
+							}
+						}
+					}
+				}
+			}
+		}
+		"_OmitSandboxParameters" => <bool: 0x221efafd0>: false
+		"_AbandonCoalition" => <bool: 0x221efafb0>: true
+		"_MultipleInstances" => <bool: 0x221efafb0>: true
+		"ServiceType" => <string: 0x105d38fc0> { string cache = 0x0, length = 11, contents = "Application" }
+		"ProgramArguments" => <array: 0x105d397a0> { count = 5, capacity = 10, contents =
+			0: <string: 0x105d38ae0> { string cache = 0x0, length = 209, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E9A4AE21-D50D-471B-A586-FA9961A8E36C/data/Containers/Bundle/Application/30B1FEBE-9D4F-4D33-91B7-33215903EA35/Pencil.app/PlugIns/PencilLive.appex/PencilLive" }
+			1: <string: 0x105d39260> { string cache = 0x0, length = 17, contents = "-BSServiceDomains" }
+			2: <string: 0x105d399e0> { string cache = 0x0, length = 46, contents = "{"XPCService":{"Services":{"MainService":{}}}}" }
+			3: <string: 0x105d3bb40> { string cache = 0x0, length = 16, contents = "-LaunchArguments" }
+			4: <string: 0x105d3b720> { string cache = 0x0, length = 112, contents = "eyJzZXJ2aWNlTmFtZSI6ImNvbS5tYXRpc3NlZHVmZmllbGQucGVuY2lsLmxpdmUiLCJlbmhhbmNlZFNlY3VyaXR5IjpmYWxzZSwidHlwZSI6MX0=" }
+		}
+		"_SandboxContainer" => <string: 0x105d39fb0> { string cache = 0x0, length = 164, contents = "/Users/runner/Library/Developer/CoreSimulator/Devices/E9A4AE21-D50D-471B-A586-FA9961A8E36C/data/Containers/Data/PluginKitPlugin/76B5CAA8-B06B-4C0E-95A9-0BA9A3F7C8C1" }
+		"_ManagedBy_Services" => <array: 0x105d38c30> { count = 2, capacity = 10, contents =
+			0: <string: 0x105d3b300> { string cache = 0x0, length = 31, contents = "com.matisseduffield.pencil.live" }
+			1: <string: 0x105d3a010> { string cache = 0x0, length = 43, contents = "com.matisseduffield.pencil.live.xpc-session" }
+		}
+	}
+	"CFBundlePackageType" => <string: 0x105d38780> { string cache = 0x0, length = 4, contents = "XPC!" }
+}>
+2026-12-06 03:11:51.191 Df chronod[16949:b7cf] [com.apple.runningboard:process] <compose failure [shared UUID]>
+2026-12-06 03:11:51.191 Df chronod[16949:b7cf] [com.apple.extensionkit:launch] <compose failure [shared UUID]>
+2026-12-06 03:11:51.191 Df chronod[16949:b7cf] [com.apple.xpc:connection] <compose failure [shared UUID]>
+2026-12-06 03:11:51.192 Df chronod[16949:b7cf] [com.apple.chrono:session] <compose failure [shared UUID]>
+2026-12-06 03:11:51.198 Df PencilLive[19416:e190] [com.apple.xpc:connection] <compose failure [shared UUID]>
+2026-12-06 03:11:51.201 Df chronod[16949:b7cf] [com.apple.chrono:session] <compose failure [shared UUID]>
+2026-12-06 03:11:51.211 Df chronod[16949:b7cf] [com.apple.chrono:session] <compose failure [shared UUID]>
+2026-12-06 03:11:51.211 Df chronod[16949:b7cf] [com.apple.chrono:keepalive] <compose failure [shared UUID]>
+2026-12-06 03:11:51.211 Df chronod[16949:b7cf] [com.apple.chrono:tasksession] [9C1FC943]: _taskQueue_execute() with task descriptor<com.matisseduffield.pencil::com.matisseduffield.pencil.live>.9C1FC943
+2026-12-06 03:11:51.211 Df chronod[16949:b7cf] [com.apple.chrono:descriptor] [com.matisseduffield.pencil::com.matisseduffield.pencil.live] performing query - reason: reload descriptors requested by client
+2026-12-06 03:11:51.211 Df chronod[16949:b7cf] [com.apple.chrono:session] <compose failure [shared UUID]>
+2026-12-06 03:11:51.211 Df chronod[16949:b7cf] [com.apple.chrono:location] [ext:com.matisseduffield.pencil::com.matisseduffield.pencil.live] started tracking
+2026-12-06 03:11:51.211 Df chronod[16949:b7cf] [com.apple.chrono:location] [ext:com.matisseduffield.pencil::com.matisseduffield.pencil.live] updated with wantsLocation=false container=com.matisseduffield.pencil
+2026-12-06 03:11:51.212 Df chronod[16949:b7cf] [com.apple.chrono:session] <compose failure [shared UUID]>
+2026-12-06 03:11:51.214 Df PencilLive[19416:e190] [com.apple.chrono:widget] <compose failure [shared UUID]>
+2026-12-06 03:11:51.216 Df chronod[16949:e657] [com.apple.chrono:session] <compose failure [shared UUID]>
+2026-12-06 03:11:51.219 Df chronod[16949:e657] [com.apple.chrono:session] <compose failure [shared UUID]>
+2026-12-06 03:11:51.219 Df chronod[16949:e657] [com.apple.chrono:session] <compose failure [shared UUID]>
+2026-12-06 03:11:51.219 Df chronod[16949:e657] [com.apple.chrono:session] <compose failure [shared UUID]>
+2026-12-06 03:11:51.220 Df chronod[16949:e657] [com.apple.chrono:session] <compose failure [shared UUID]>
+2026-12-06 03:11:51.220 Df chronod[16949:e657] [com.apple.chrono:location] [ext:com.matisseduffield.pencil::com.matisseduffield.pencil.live] stopped tracking
+2026-12-06 03:11:51.220 Df chronod[16949:e657] [com.apple.chrono:session] <compose failure [shared UUID]>
+2026-12-06 03:11:51.221 Df chronod[16949:b7cf] [com.apple.chrono:keepalive] <compose failure [shared UUID]>
+2026-12-06 03:11:51.224 Df chronod[16949:b7cf] [com.apple.chrono:tasksession] [9C1FC943]: _taskQueue_evaluate() with task descriptor<com.matisseduffield.pencil::com.matisseduffield.pencil.live>.9C1FC943
+2026-12-06 03:11:51.231 Df chronod[16949:b7cf] [com.apple.chrono:tasksession] [9C1FC943]: _taskQueue_teardown() with task descriptor<com.matisseduffield.pencil::com.matisseduffield.pencil.live>.9C1FC943
+2026-12-06 03:11:51.231 Df chronod[16949:b7cf] [com.apple.chrono:tasksession] [9C1FC943]: _taskQueue_complete() with task descriptor<com.matisseduffield.pencil::com.matisseduffield.pencil.live>.9C1FC943
+2026-12-06 03:11:51.231 Df chronod[16949:b7cf] [com.apple.chrono:descriptor] [com.matisseduffield.pencil::com.matisseduffield.pencil.live] query completed
+2026-12-06 03:11:51.231 Df chronod[16949:b7cf] [com.apple.chrono:descriptor] [com.matisseduffield.pencil::com.matisseduffield.pencil.live] query returned 0 widget descriptors, 0 controls, 1 activities
+2026-12-06 03:11:51.231 Df chronod[16949:b7cf] [com.apple.chrono:descriptor] Resolved default intents for descriptors: 0, controls: 0
+2026-12-06 03:11:51.232 Df chronod[16949:e0d1] [com.apple.chrono:activityscheduler] [9C1FC943]: activity completed
+2026-12-06 03:11:51.232 Df chronod[16949:e0d1] [com.apple.chrono:taskservice] [9C1FC943]: task session completed in 0.071670s. time since creation: 0.071834s
+2026-12-06 03:11:51.232 Df chronod[16949:e0d1] [com.apple.chrono:taskservice] No tasks pending
+2026-12-06 03:11:51.232 Df chronod[16949:b7cf] [com.apple.chrono:descriptor] [com.matisseduffield.pencil::com.matisseduffield.pencil.live] Found: <CHSLiveActivityDescriptor: 0x107b44840; displayName: 0x0>
+2026-12-06 03:11:51.233 Df chronod[16949:e0d1] [com.apple.chrono:session] <compose failure [shared UUID]>
+2026-12-06 03:11:51.236 Df chronod[16949:b7cf] [com.apple.chrono:activity] <compose failure [shared UUID]>
+2026-12-06 03:11:51.237 Df chronod[16949:b7cf] [com.apple.chrono:descriptor] Received descriptors for 1 extensions from descriptor service with error: nil
+2026-12-06 03:11:51.238 Df chronod[16949:b7cf] [com.apple.chrono:preferences] <compose failure [shared UUID]>
+2026-12-06 03:11:51.342 A  chronod[16949:e657] (C54AD6FA-9FF2-3EDB-9C8A-53A82682D342) 
+2026-12-06 03:11:51.343 Df chronod[16949:e657] [com.apple.runningboard:monitor] <compose failure [shared UUID]>
+2026-12-06 03:11:51.413 A  chronod[16949:e657] (C54AD6FA-9FF2-3EDB-9C8A-53A82682D342) 
+2026-12-06 03:11:51.414 A  chronod[16949:e657] (C54AD6FA-9FF2-3EDB-9C8A-53A82682D342) 
+2026-12-06 03:11:51.414 Df chronod[16949:e657] [com.apple.runningboard:monitor] <compose failure [shared UUID]>
+2026-12-06 03:11:51.800 A  chronod[16949:e0d1] (C54AD6FA-9FF2-3EDB-9C8A-53A82682D342) 
+2026-12-06 03:11:51.800 Df chronod[16949:e0d1] [com.apple.runningboard:monitor] <compose failure [shared UUID]>
+2026-12-06 03:11:51.803 A  chronod[16949:e657] (C54AD6FA-9FF2-3EDB-9C8A-53A82682D342) 
+2026-12-06 03:11:51.803 Df chronod[16949:e657] [com.apple.runningboard:monitor] <compose failure [shared UUID]>
+2026-12-06 03:11:51.813 A  chronod[16949:b7cf] (C54AD6FA-9FF2-3EDB-9C8A-53A82682D342) 
+2026-12-06 03:11:51.815 Df chronod[16949:b7cf] [com.apple.runningboard:monitor] <compose failure [shared UUID]>
+2026-12-06 03:11:51.815 Df chronod[16949:b7cf] [com.apple.chrono:processmonitor] Observed com.apple.Preferences ceased running visibly
+2026-12-06 03:11:52.386 A  chronod[16949:e0d1] (C54AD6FA-9FF2-3EDB-9C8A-53A82682D342) 
+2026-12-06 03:11:52.386 Df chronod[16949:e0d1] [com.apple.runningboard:monitor] <compose failure [shared UUID]>
+2026-12-06 03:11:52.434 A  chronod[16949:b7cf] (C54AD6FA-9FF2-3EDB-9C8A-53A82682D342) 
+2026-12-06 03:11:52.435 Df chronod[16949:b7cf] [com.apple.runningboard:monitor] <compose failure [shared UUID]>
+2026-12-06 03:11:52.708 A  chronod[16949:e0d1] (C54AD6FA-9FF2-3EDB-9C8A-53A82682D342) 
+2026-12-06 03:11:52.708 Df chronod[16949:e0d1] [com.apple.runningboard:monitor] <compose failure [shared UUID]>
+2026-12-06 03:11:54.026 Df chronod[16949:b7cf] [com.apple.xpc:connection] <compose failure [shared UUID]>
+2026-12-06 03:11:55.749 A  chronod[16949:e657] (C54AD6FA-9FF2-3EDB-9C8A-53A82682D342) 
+2026-12-06 03:11:56.403 Df chronod[16949:d49f] [com.apple.xpc:connection] <compose failure [shared UUID]>
+2026-12-06 03:11:56.835 Df chronod[16949:d933] [com.apple.chrono:processmonitor] Visible grace period expired for: [com.apple.Preferences]
+2026-12-06 03:12:04.997 Df chronod[16949:e656] [com.apple.xpc:connection] <compose failure [shared UUID]>
+2026-12-06 03:12:05.062 Df chronod[16949:ecdb] [com.apple.chrono:authorizations] [appAuth:com.apple.mobilesafari] tcc authorization(s) changed
+2026-12-06 03:12:05.063 Df chronod[16949:ecdb] [com.apple.chrono:extensions] <compose failure [shared UUID]>
+2026-12-06 03:12:05.063 Df chronod[16949:ecdb] [com.apple.xpc:connection] <compose failure [shared UUID]>
+2026-12-06 03:12:05.064 Df chronod[16949:ecdb] [com.apple.PlugInKit:holds] <compose failure [shared UUID]>
+2026-12-06 03:12:05.087 Df chronod[16949:ecdb] [com.apple.PlugInKit:holds] <compose failure [shared UUID]>
+2026-12-06 03:12:05.087 Df chronod[16949:ecdb] [com.apple.PlugInKit:holds] <compose failure [shared UUID]>
+2026-12-06 03:12:05.100 A  chronod[16949:ecdb] (C54AD6FA-9FF2-3EDB-9C8A-53A82682D342) 
+2026-12-06 03:12:05.101 Df chronod[16949:ecdb] [com.apple.runningboard:process] <compose failure [shared UUID]>
+2026-12-06 03:12:05.101 Df chronod[16949:ecdb] [com.apple.runningboard:process] <compose failure [shared UUID]>
+2026-12-06 03:12:05.101 Df chronod[16949:ecdb] [com.apple.runningboard:process] <compose failure [shared UUID]>
+2026-12-06 03:12:07.241 Df chronod[16949:ecdb] [com.apple.chrono:activity] Reloading session platter for [] due to appAuthChanged
+2026-12-06 03:12:10.181 A  chronod[16949:ecdb] (C54AD6FA-9FF2-3EDB-9C8A-53A82682D342) 
+2026-12-06 03:12:10.616 A  chronod[16949:ee0e] (C54AD6FA-9FF2-3EDB-9C8A-53A82682D342) 
+2026-12-06 03:12:10.673 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:10.676 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:10.676 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:10.676 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:10.676 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:10.691 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:10.691 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:10.691 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:10.691 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:10.691 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:10.691 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:10.691 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:10.692 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:10.692 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:10.692 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:10.692 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:10.692 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:10.692 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:10.692 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:10.692 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:10.704 Df liveactivitiesd[16927:b650] [com.apple.activitykit:appEventParticipant] Restrictions changed by ManagedConfig.  Added: ["com.apple.siri.parsec.HashtagImagesApp (deny)"]; removed: []
+2026-12-06 03:12:10.789 Df liveactivitiesd[16927:d8f5] [com.apple.activitykit:authorization] No record for com.matisseduffield.pencil found
+2026-12-06 03:12:10.797 Df liveactivitiesd[16927:d8f5] [com.apple.activitykit:authorization] No record for com.matisseduffield.pencil found
+2026-12-06 03:12:11.441 A  chronod[16949:e656] (C54AD6FA-9FF2-3EDB-9C8A-53A82682D342) 
+2026-12-06 03:12:11.517 Df liveactivitiesd[16927:b650] [com.apple.activitykit:appEventParticipant] Restrictions changed by ManagedConfig.  Added: []; removed: ["com.apple.siri.parsec.HashtagImagesApp (deny)"]
+2026-12-06 03:12:11.533 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:11.534 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:11.534 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:11.534 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:11.534 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:11.534 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:11.544 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:11.544 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:11.544 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:11.544 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:11.544 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:11.544 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:11.544 Df liveactivitiesd[16927:d8f5] [com.apple.activitykit:authorization] No record for com.matisseduffield.pencil found
+2026-12-06 03:12:11.546 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:11.546 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:11.546 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:11.546 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:11.546 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:11.546 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:11.547 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Received Profile Restrictions Changed Notification
+2026-12-06 03:12:11.547 Df chronod[16949:b712] [com.apple.chrono:remoteWidgetsEnablement] Profile Restrictions Changed - Remote Widgets Enabled: true
+2026-12-06 03:12:11.548 Df liveactivitiesd[16927:d8f5] [com.apple.activitykit:authorization] No record for com.matisseduffield.pencil found
+2026-12-06 03:12:13.025 Df log[20464:0] [com.apple.log:] log run noninteractively, parent: 16835 (launchd_sim), args: 'log' 'show' '--last' '5m' '--predicate' 'eventMessage CONTAINS "PencilLive" OR process CONTAINS "PencilLive" OR subsystem == "com.apple.activitykit" OR process == "liveactivitiesd" OR process =
