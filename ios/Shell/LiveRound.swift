@@ -61,6 +61,7 @@ enum LiveRound {
               off != next.id else { return }
         do {
             let activity = try Activity.request(attributes: RoundAttributes(round: next.id), content: content)
+            LivePreview.render(next.state)
             liveNote("started \(activity.id) state=\(activity.activityState) count=\(Activity<RoundAttributes>.activities.count)")
             watch(activity)
         } catch {
