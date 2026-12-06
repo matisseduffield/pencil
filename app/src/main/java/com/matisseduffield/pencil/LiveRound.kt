@@ -113,12 +113,38 @@ class LiveRound(private val activity: ComponentActivity) {
         runCatching { manager.notify(ID, builder.build()) }
     }
 
-    /** One segment a hole, in the app's colours (src/lib.js): u under par, p par, b bogey, d double, w worse, n no par. */
+    /**
+     * Your card as the bar's segments, in the app's colours (src/lib.js): u under par, p par, b bogey,
+     * d double, w worse, n no par, - not yet. Android draws at most 10 segments (more and it paints one
+     * plain bar), so holes in a row with the same result share a segment, and if that is still too many,
+     * the shortest run joins its neighbour.
+     */
     @androidx.annotation.RequiresApi(36)
     private fun strip(strip: String, at: Int): Notification.ProgressStyle {
-        val segments = strip.map { c ->
-            // Two units a hole, so the flag can stand in the middle of the hole you're on.
-            Notification.ProgressStyle.Segment(2).setColor(
+        val runs = mutableListOf<Pair<Char, Int>>()
+        for (c in strip) {
+            if (runs.isNotEmpty() && runs.last().first == c) runs[runs.size - 1] = c to runs.last().second + 1
+            else runs.add(c to 1)
+        }
+        while (runs.size > 10) {
+            val i = runs.indices.minBy { runs[it].second }
+            val j = when {
+                i == 0 -> 1
+                i == runs.size - 1 -> i - 1
+                runs[i - 1].second <= runs[i + 1].second -> i - 1
+                else -> i + 1
+            }
+            runs[j] = runs[j].first to runs[j].second + runs[i].second
+            runs.removeAt(i)
+            // Two neighbours that now match become one.
+            var k = 1
+            while (k < runs.size) {
+                if (runs[k].first == runs[k - 1].first) { runs[k - 1] = runs[k].first to runs[k - 1].second + runs[k].second; runs.removeAt(k) } else k++
+            }
+        }
+        // Two units a hole, so the flag can stand in the middle of the hole you're on.
+        val segments = runs.map { (c, n) ->
+            Notification.ProgressStyle.Segment(n * 2).setColor(
                 when (c) {
                     'u' -> 0xFF6AA8F0.toInt()
                     'p' -> 0xFF4DBB7F.toInt()
@@ -126,7 +152,7 @@ class LiveRound(private val activity: ComponentActivity) {
                     'd' -> 0xFFEF8A4C.toInt()
                     'w' -> 0xFFEC6A6E.toInt()
                     'n' -> 0xFF6E6E72.toInt()
-                    else -> 0x40808080
+                    else -> 0xFF8E8E93.toInt()
                 }
             )
         }
