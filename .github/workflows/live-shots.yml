@@ -1,0 +1,97 @@
+# SCREENSHOT BRANCH ONLY (never merged): pictures of the live round score on iPhone and Android.
+name: Live shots
+on:
+  push:
+    branches: [claude/live-shots]
+permissions:
+  contents: write
+jobs:
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    env:
+      APP: Pencil
+      BUNDLE: com.matisseduffield.pencil
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node scripts/build.mjs
+          node scripts/ios-bundle.mjs
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Build
+        run: |
+          cd ios
+          set -o pipefail
+          xcodebuild -project "$APP.xcodeproj" -scheme "$APP" -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { grep -E "error:|BUILD" build.log | sort -u | tail -60; exit 1; }
+      - name: Shots
+        run: |
+          cd ios
+          mkdir -p shots
+          ID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,re,sys
+          d=json.load(sys.stdin)["devices"]
+          ph=[x for k in sorted(d) if "iOS" in k for x in d[k] if re.match(r"iPhone [0-9]+ Pro$", x["name"])]
+          print(ph[-1]["name"], file=sys.stderr); print(ph[-1]["udid"])')
+          xcrun simctl boot "$ID"
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl status_bar "$ID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          open -a Simulator --args -CurrentDeviceUDID "$ID" || true
+          sleep 10
+          xcrun simctl install "$ID" "build/Build/Products/Debug-iphonesimulator/$APP.app"
+          xcrun simctl launch "$ID" "$BUNDLE" -page "/#/round"
+          sleep 15
+          xcrun simctl io "$ID" screenshot shots/ios-1-app.png
+          xcrun simctl launch "$ID" com.apple.Preferences
+          sleep 6
+          xcrun simctl io "$ID" screenshot shots/ios-2-dynamic-island.png
+          osascript -e 'tell application "Simulator" to activate' -e 'delay 1' -e 'tell application "System Events" to keystroke "l" using command down' || echo "no lock keystroke"
+          sleep 6
+          xcrun simctl io "$ID" screenshot shots/ios-3-lock-screen.png
+          xcrun simctl spawn "$ID" log show --last 5m --predicate 'process == "Pencil" OR process CONTAINS "PencilLive" OR subsystem == "com.apple.activitykit"' --style compact | tail -150 > shots/ios-log.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios, path: ios/shots }
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - run: node scripts/build.mjs
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :app:assemblePlayDebug
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: bash .github/live-shots-android.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android, path: shots }
+  save:
+    needs: [ios, android]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: shots-out }
+      - run: |
+          git config user.name "shots"
+          git config user.email "shots@users.noreply.github.com"
+          git add shots-out
+          git commit -m "Live shots [skip ci]" && git push || true

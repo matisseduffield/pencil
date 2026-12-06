@@ -1,0 +1,24 @@
+set -x
+P=com.matisseduffield.pencil
+mkdir -p shots
+adb install -r app/build/outputs/apk/play/debug/app-play-debug.apk
+adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+adb shell am start -n $P/.MainActivity
+sleep 25
+adb exec-out screencap -p > shots/android-1-app.png
+adb shell input keyevent KEYCODE_HOME
+sleep 4
+adb exec-out screencap -p > shots/android-2-status-bar.png
+adb shell cmd statusbar expand-notifications
+sleep 4
+adb exec-out screencap -p > shots/android-3-notification.png
+adb shell cmd statusbar collapse
+sleep 2
+adb shell input keyevent KEYCODE_SLEEP
+sleep 3
+adb shell input keyevent KEYCODE_WAKEUP
+sleep 4
+adb exec-out screencap -p > shots/android-4-lock-screen.png
+adb shell dumpsys notification --noredact > shots/android-notifications.txt
+adb shell getprop ro.build.version.release_or_codename >> shots/android-notifications.txt
+true
