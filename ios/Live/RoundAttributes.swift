@@ -22,6 +22,10 @@ struct RoundAttributes: ActivityAttributes {
         let me: Player
         /// Up to three partners.
         let others: [Player]
+        /// Your card, a letter a hole in the order played (u p b d w n, or - before a score), and where the
+        /// hole on screen is in it.
+        let strip: String
+        let at: Int
     }
 
     /// The round this is, so a new round gets a new Live Activity and not the last one's.

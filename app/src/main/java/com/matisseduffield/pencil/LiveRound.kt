@@ -8,6 +8,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
@@ -74,19 +75,14 @@ class LiveRound(private val activity: ComponentActivity) {
         val me = card.optJSONObject("me") ?: return
         val score = me.optString("score")
         val thru = me.optInt("thru")
-        val holes = card.optInt("holes")
         val hole = card.optInt("hole")
         val par = card.optInt("par")
 
-        val title = when {
-            thru == 0 -> "Not started"
-            thru >= holes -> "$score · all $holes holes"
-            else -> "$score thru $thru"
-        }
-        val where = "Hole $hole" + (if (par > 0) " · Par $par" else "") + " · " + card.optString("course")
+        // As the app's home card has it: the hole, then everyone's score, you first ("Sam +2 · Jo E · Alex +3").
+        val title = "Hole $hole" + (if (par > 0) " · Par $par" else "")
         val others = card.optJSONArray("others")
-        val group = (0 until (others?.length() ?: 0)).mapNotNull { others?.optJSONObject(it) }
-            .joinToString("   ") { it.optString("name") + " " + it.optString("score") }
+        val players = listOf(me) + (0 until (others?.length() ?: 0)).mapNotNull { others?.optJSONObject(it) }
+        val scores = players.joinToString(" · ") { it.optString("name") + " " + it.optString("score") }
 
         val open = PendingIntent.getActivity(
             activity, 0,
@@ -97,19 +93,47 @@ class LiveRound(private val activity: ComponentActivity) {
             .setSmallIcon(R.drawable.ic_stat_round)
             .setColor(ACCENT)
             .setContentTitle(title)
-            .setContentText(where)
-            .setStyle(Notification.BigTextStyle().bigText(if (group.isEmpty()) where else "$where\n$group"))
+            .setContentText(scores)
+            .setSubText(card.optString("course"))
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setCategory(Notification.CATEGORY_STATUS)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
+        // Android 16: your card as a bar of coloured holes in the order played, the flag on the hole you're on.
+        val holes = card.optString("strip")
+        if (Build.VERSION.SDK_INT >= 36 && holes.isNotEmpty()) builder.setStyle(strip(holes, card.optInt("at")))
+        else builder.setStyle(Notification.BigTextStyle().bigText(scores))
         builder.extras.putBoolean(PROMOTED, true)
         // The few characters in the status bar chip, where the phone has one: your score.
         if (Build.VERSION.SDK_INT >= 36 && thru > 0) runCatching {
             Notification.Builder::class.java.getMethod("setShortCriticalText", CharSequence::class.java).invoke(builder, score)
         }
         runCatching { manager.notify(ID, builder.build()) }
+    }
+
+    /** One segment a hole, in the app's colours (src/lib.js): u under par, p par, b bogey, d double, w worse, n no par. */
+    @androidx.annotation.RequiresApi(36)
+    private fun strip(strip: String, at: Int): Notification.ProgressStyle {
+        val segments = strip.map { c ->
+            // Two units a hole, so the flag can stand in the middle of the hole you're on.
+            Notification.ProgressStyle.Segment(2).setColor(
+                when (c) {
+                    'u' -> 0xFF6AA8F0.toInt()
+                    'p' -> 0xFF4DBB7F.toInt()
+                    'b' -> 0xFFE9B949.toInt()
+                    'd' -> 0xFFEF8A4C.toInt()
+                    'w' -> 0xFFEC6A6E.toInt()
+                    'n' -> 0xFF6E6E72.toInt()
+                    else -> 0x40808080
+                }
+            )
+        }
+        return Notification.ProgressStyle()
+            .setStyledByProgress(false)
+            .setProgressSegments(segments)
+            .setProgress(at.coerceIn(0, strip.length - 1) * 2 + 1)
+            .setProgressTrackerIcon(Icon.createWithResource(activity, R.drawable.ic_live_flag))
     }
 }

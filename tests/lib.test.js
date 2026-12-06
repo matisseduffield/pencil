@@ -354,3 +354,10 @@ test('the lock screen card starts on the 10th for a round started there', () => 
   assert.equal(c.hole, 10);
   assert.equal(c.holes, 18);
 });
+
+test('the lock screen strip is your card in the order played', () => {
+  const s = Array(18).fill(null); s[9] = 3; s[10] = 3; s[11] = 7;
+  const c = L.liveCard(round(s, { done: false, start: 9, hole: 12 }));
+  assert.equal(c.strip, 'upd' + '-'.repeat(15));
+  assert.equal(c.at, 3);
+});
