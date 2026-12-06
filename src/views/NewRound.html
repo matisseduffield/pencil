@@ -42,6 +42,18 @@
       </div>
     </div>
     </sc-if>
+    <sc-if value="{{hasStart}}">
+    <div style="display: flex; align-items: center; height: 52px">
+      <span id="start-label" style="width: 64px; flex: none; font-size: 15px; color: #A0A0A3">Start</span>
+      <div role="group" aria-labelledby="start-label" style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
+        <sc-for list="{{starts}}" as="o">
+          <button aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="height: 44px; border: 0; padding: 0; background: none; font: inherit; font-size: 18px; color: {{o.fg}}; cursor: pointer; display: flex; align-items: center; justify-content: center">
+            <span style="padding-bottom: 3px; border-bottom: 2px solid {{o.line}}">{{o.label}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
     <div style="display: flex; align-items: center; height: 52px">
       <span id="fmt-label" style="width: 64px; flex: none; font-size: 15px; color: #A0A0A3">Scoring</span>
       <div role="group" aria-labelledby="fmt-label" style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">

@@ -119,9 +119,11 @@
         ui.tee = defaultTee(c, st.settings.tee);
         ui.play = c.par.length === 18 ? st.settings.length : 'all';
         ui.fmt = st.settings.fmt === 'stableford' ? 'stableford' : 'strokes';
+        ui.start = 0;
       }
       var n = c.par.length, tee = c.tees[ui.tee] || c.tees[0], players = ui.players;
       var from = ui.play === 'back' ? 9 : 0, to = ui.play === 'front' ? 9 : n;
+      var onTen = n === 18 && ui.play === 'all' && ui.start === 9;
       var par = sum(c.par.slice(from, to)), length = S.total(tee.m, from, to, st.settings.units);
       var bits = [];
       if (par) bits.push('Par ' + par);
@@ -174,6 +176,14 @@
           o.pick = function () { ctx.set({ play: h[0] }); };
           return o;
         }),
+        // All 18 can start on the 10th: the hole screen then runs 10 to 18 and carries on to 1.
+        hasStart: hasHoles && ui.play === 'all',
+        starts: [[0, 'Hole 1'], [9, 'Hole 10']].map(function (h) {
+          var o = choice((ui.start || 0) === h[0]);
+          o.label = h[1];
+          o.pick = function () { ctx.set({ start: h[0] }); };
+          return o;
+        }),
         order: players.map(function (p, i) {
           return {
             n: i + 1, name: p.name, canRemove: !p.me, removeLabel: 'Remove ' + p.name,
@@ -219,7 +229,7 @@
           var id = L.newId();
           ctx.update(function (s) {
             s.rounds.push({
-              id: id, date: S.today(), courseId: c.id, play: ui.play, hole: from, done: false,
+              id: id, date: S.today(), courseId: c.id, play: ui.play, hole: onTen ? 9 : from, done: false,
               course: { name: c.name, par: c.par.slice(), si: c.si ? c.si.slice() : null, tee: { name: tee.name, dot: tee.dot, m: tee.m ? tee.m.slice() : null, rating: tee.rating, slope: tee.slope } },
               players: players.map(function (p) {
                 var out = { name: p.name, me: !!p.me, s: c.par.map(function () { return null; }) };
@@ -228,6 +238,7 @@
               })
             });
             var made = s.rounds[s.rounds.length - 1];
+            if (onTen) made.start = 9;
             if (stb) {
               made.fmt = 'stableford';
               made.players.forEach(function (p) { if (!p.me && p.hcp != null) s.hcps[p.name] = p.hcp; });
@@ -276,15 +287,15 @@
     vals: function (ctx) {
       var st = ctx.state, ui = ctx.ui, r = S.roundFor(ctx);
       if (!r) return { redirect: '#/' };
-      var holes = L.holesIn(r), first = holes[0], lastHole = holes[holes.length - 1];
-      var h = Math.max(first, Math.min(lastHole, r.hole == null ? first : r.hole));
+      var holes = L.holesIn(r), order = L.playOrder(r), first = order[0], lastHole = order[order.length - 1];
+      var h = holes.indexOf(r.hole) >= 0 ? r.hole : first;
       var sel = Math.min(ui.sel || 0, r.players.length - 1), par = r.course.par[h], COL = '#232326';
       var vsMode = st.settings.totals === 'vspar';
       var stb = r.fmt === 'stableford', sf = stb ? r.players.map(function (_, i) { return L.stableford(r, i); }) : null;
 
       function go(to) {
         ctx.ui.sel = 0; ctx.ui.menu = false; ctx.ui.more = false;
-        ctx.update(function () { r.hole = Math.max(first, Math.min(lastHole, to)); });
+        ctx.update(function () { if (holes.indexOf(to) >= 0) r.hole = to; });
       }
       function pick(v) {
         var row = r.players[sel].s, clear = row[h] === v;
@@ -300,7 +311,7 @@
       var widest = function (size) { return Math.max.apply(null, who.map(function (n) { return S.textW(n, '600 ' + size + 'px ' + SANS); })); };
       var nameSize = widest(16) > 74 ? 14 : 16, nameW = Math.max(50, Math.min(78, Math.ceil(widest(nameSize)) + 8));
       var nines = [];
-      for (var from = first; from <= lastHole; from += 9) nines.push(holes.filter(function (i) { return i >= from && i < from + 9; }));
+      for (var from = holes[0]; from <= holes[holes.length - 1]; from += 9) nines.push(holes.filter(function (i) { return i >= from && i < from + 9; }));
       var blocks = nines.map(function (idx, k) {
         var parSum = sum(idx.map(function (j) { return r.course.par[j]; }));
         return {
@@ -367,7 +378,7 @@
         }
       });
       var other = current != null && (current < base - 1 || current > base + 3);
-      var t = L.totals(r, sel), at = holes.indexOf(h);
+      var t = L.totals(r, sel), at = order.indexOf(h);
       if (ui.shown !== h + ':' + sel) {
         ui.shown = h + ':' + sel;
         setTimeout(function () {
@@ -391,9 +402,9 @@
         pickTotal: !t.thru ? 'Not started' : (stb ? pts(sf[sel].points) : t.over == null ? t.strokes : L.vsPar(t.over, 'Level')) + ' thru ' + t.thru,
         menuOpen: !!ui.menu, toggleMenu: function () { ctx.set({ menu: !ui.menu }); },
         share: function () { ctx.set({ menu: false }); P.shareCard(st, r); },
-        atStart: at === 0, prevLabel: 'Hole ' + (at === 0 ? h + 1 : h), prevColor: at === 0 ? '#5A5A5D' : '#A0A0A3',
-        isLast: h === lastHole, notLast: h !== lastHole, nextLabel: 'Hole ' + (h + 2),
-        prev: function () { go(h - 1); }, next: function () { go(h + 1); },
+        atStart: at === 0, prevLabel: 'Hole ' + (at === 0 ? h + 1 : order[at - 1] + 1), prevColor: at === 0 ? '#5A5A5D' : '#A0A0A3',
+        isLast: h === lastHole, notLast: h !== lastHole, nextLabel: h === lastHole ? '' : 'Hole ' + (order[at + 1] + 1),
+        prev: function () { if (at > 0) go(order[at - 1]); }, next: function () { if (h !== lastHole) go(order[at + 1]); },
         playing: st.current === r.id, cardHref: '#/card/' + r.id,
         finishLabel: r.done ? 'Done' : 'Finish round',
         finish: function () {
