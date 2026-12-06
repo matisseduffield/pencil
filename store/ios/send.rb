@@ -1,7 +1,8 @@
 # Sends the listing kept in store/ios (metadata and screenshots) to App Store Connect
 # for the version named, making that version if it is not there yet. With MODE=submit
 # it also attaches the newest build of that version and submits it for review, to be
-# released as soon as it is approved. The key never touches the repository: it comes
+# released as soon as it is approved. MODE=resubmit does the same, first pulling back the
+# version if it is already waiting for review (so a newer build can replace the one sent). The key never touches the repository: it comes
 # from the workflow's secrets and is written to a temporary file for fastlane.
 require 'json'
 require 'tmpdir'
@@ -28,7 +29,8 @@ Dir.mktmpdir do |dir|
     run_precheck_before_submit:false
     precheck_include_in_app_purchases:false
   ]
-  args += %w[submit_for_review:true automatic_release:true] if mode == 'submit'
+  args += %w[submit_for_review:true automatic_release:true] if %w[submit resubmit].include?(mode)
+  args += %w[reject_if_possible:true] if mode == 'resubmit'
   quiet = { 'FASTLANE_SKIP_UPDATE_CHECK' => '1', 'FASTLANE_HIDE_CHANGELOG' => '1', 'FASTLANE_DISABLE_COLORS' => '1', 'CI' => 'true' }
   exit(system(quiet, *args) ? 0 : 1)
 end

@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "look: print what App Store Connect holds. send: upload words and screenshots. submit: send, attach the newest build and submit for review."
+        description: "look: print what App Store Connect holds. send: upload words and screenshots. submit: send, attach the newest build and submit for review. resubmit: as submit, first pulling back a version already waiting for review."
         type: choice
-        options: [look, send, submit]
+        options: [look, send, submit, resubmit]
         default: look
       version:
         description: "The version the listing is for (send and submit)"
