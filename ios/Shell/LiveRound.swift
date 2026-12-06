@@ -43,6 +43,7 @@ enum LiveRound {
         }
         guard let next else { return }
         let content = ActivityContent(state: next.state, staleDate: nil)
+        LivePreview.render(next.state)
         if let current {
             watch(current)
             await current.update(content)

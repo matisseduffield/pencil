@@ -45,8 +45,18 @@
     if (!s.rounds.some(function (r) { return r.id === s.current && !r.done; })) s.current = null;
     return s;
   }
+  // SCREENSHOT BRANCH ONLY (never merged): start with a round under way, begun on the 10th.
+  function canned() {
+    var par = [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 3, 5, 4, 4, 3, 4, 4, 5];
+    function row(d) { var s = Array(18).fill(null); for (var h = 9; h < 13; h++) s[h] = par[h] + d[h - 9]; return s; }
+    return { v: 1, me: { name: 'Sam', hcp: 12.4 }, settings: {}, courses: {}, friends: ['Jo', 'Alex'], hcps: {}, current: 'now', seen: '1.0.0',
+      rounds: [{ id: 'now', date: '2026-12-06', courseId: 'x', play: 'all', start: 9, hole: 13, done: false,
+        course: { name: 'Riverside Golf Club', par: par, si: null, tee: { name: 'Back' } },
+        players: [{ name: 'Sam', me: true, s: row([1, 0, 1, 0]) }, { name: 'Jo', s: row([0, 0, 1, -1]) }, { name: 'Alex', s: row([1, 1, 0, 1]) }] }] };
+  }
   function load() {
     try {
+      if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, JSON.stringify(canned()));
       var s = tidy(JSON.parse(localStorage.getItem(KEY)));
       if (s) return s;
     } catch (e) { /* unreadable: start again */ }
