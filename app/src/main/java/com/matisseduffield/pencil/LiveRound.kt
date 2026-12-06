@@ -123,7 +123,9 @@ class LiveRound(private val activity: ComponentActivity) {
         // The few characters in the status bar chip, where the phone has one: your score.
         // (Android 16 QPR1's Builder.setShortCriticalText(String), newer than the SDK the app is built with.)
         if (Build.VERSION.SDK_INT >= 36 && thru > 0) runCatching {
-            Notification.Builder::class.java.getMethod("setShortCriticalText", String::class.java).invoke(builder, score)
+            val set = runCatching { Notification.Builder::class.java.getMethod("setShortCriticalText", String::class.java) }
+                .getOrElse { Notification.Builder::class.java.getMethod("setShortCriticalText", CharSequence::class.java) }
+            set.invoke(builder, score)
         }
         runCatching { manager.notify(ID, builder.build()) }
     }
