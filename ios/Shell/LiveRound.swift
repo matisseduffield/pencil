@@ -14,6 +14,8 @@ enum LiveRound {
     private static var off: String?
     /// Live Activities this app ended itself, as against ones the player swiped away.
     private static var ended: Set<String> = []
+    /// Live Activities whose dismissal is being watched, including ones left running by an earlier launch.
+    private static var watched: Set<String> = []
 
     static func show(_ card: [String: Any]?) {
         var next: (id: String, state: RoundAttributes.ContentState)?
@@ -42,6 +44,7 @@ enum LiveRound {
         guard let next else { return }
         let content = ActivityContent(state: next.state, staleDate: nil)
         if let current {
+            watch(current)
             await current.update(content)
             return
         }
@@ -53,6 +56,7 @@ enum LiveRound {
 
     /// If the player swipes it away, it stays away for the rest of that round.
     private static func watch(_ activity: Activity<RoundAttributes>) {
+        guard watched.insert(activity.id).inserted else { return }
         let id = activity.attributes.round
         Task {
             for await state in activity.activityStateUpdates where state == .dismissed {

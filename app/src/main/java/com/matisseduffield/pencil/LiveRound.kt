@@ -33,7 +33,8 @@ class LiveRound(private val activity: ComponentActivity) {
         const val ACCENT = 0xFFFF8C4A.toInt()
     }
 
-    private val manager = activity.getSystemService(NotificationManager::class.java)
+    // Looked up when first used: this is made with the activity, before it can hand out system services.
+    private val manager by lazy { activity.getSystemService(NotificationManager::class.java) }
     private var waiting: JSONObject? = null
     private val ask = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val card = waiting
