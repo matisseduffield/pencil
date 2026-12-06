@@ -8,6 +8,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.graphics.drawable.Icon
 import android.os.Build
 import androidx.activity.ComponentActivity
@@ -78,11 +82,19 @@ class LiveRound(private val activity: ComponentActivity) {
         val hole = card.optInt("hole")
         val par = card.optInt("par")
 
-        // As the app's home card has it: the hole, then everyone's score, you first ("Sam +2 · Jo E · Alex +3").
-        val title = "Hole $hole" + (if (par > 0) " · Par $par" else "")
+        // Read like a sports score: everyone's score on the top line, you first ("Sam +2 · Jo E · Alex +3"),
+        // then the hole you're on. Alone, the top line is your score and how far you are through.
         val others = card.optJSONArray("others")
-        val players = listOf(me) + (0 until (others?.length() ?: 0)).mapNotNull { others?.optJSONObject(it) }
-        val scores = players.joinToString(" · ") { it.optString("name") + " " + it.optString("score") }
+        val players = listOf(me) + (0 until minOf(3, others?.length() ?: 0)).mapNotNull { others?.optJSONObject(it) }
+        val holes = card.optInt("holes")
+        val progress = when {
+            thru == 0 -> "Not started"
+            thru >= holes -> "All $holes holes"
+            else -> "Thru $thru"
+        }
+        val title = if (players.size > 1) players.joinToString("  ·  ") { it.optString("name") + " " + it.optString("score") }
+            else "$score  ·  $progress"
+        val text = "Hole $hole" + (if (par > 0) " · Par $par" else "") + (if (players.size > 1) " · $progress" else "")
 
         val open = PendingIntent.getActivity(
             activity, 0,
@@ -93,7 +105,8 @@ class LiveRound(private val activity: ComponentActivity) {
             .setSmallIcon(R.drawable.ic_stat_round)
             .setColor(ACCENT)
             .setContentTitle(title)
-            .setContentText(scores)
+            .setContentText(text)
+            .setLargeIcon(badge(hole))
             .setSubText(card.optString("course"))
             .setContentIntent(open)
             .setOngoing(true)
@@ -102,15 +115,36 @@ class LiveRound(private val activity: ComponentActivity) {
             .setCategory(Notification.CATEGORY_STATUS)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
         // Android 16: your card as a bar of coloured holes in the order played, the flag on the hole you're on.
-        val holes = card.optString("strip")
-        if (Build.VERSION.SDK_INT >= 36 && holes.isNotEmpty()) builder.setStyle(strip(holes, card.optInt("at")))
-        else builder.setStyle(Notification.BigTextStyle().bigText(scores))
+        val bar = card.optString("strip")
+        if (Build.VERSION.SDK_INT >= 36 && bar.isNotEmpty()) builder.setStyle(strip(bar, card.optInt("at")))
+        else builder.setStyle(Notification.BigTextStyle().bigText(text))
         builder.extras.putBoolean(PROMOTED, true)
         // The few characters in the status bar chip, where the phone has one: your score.
         if (Build.VERSION.SDK_INT >= 36 && thru > 0) runCatching {
             Notification.Builder::class.java.getMethod("setShortCriticalText", CharSequence::class.java).invoke(builder, score)
         }
         runCatching { manager.notify(ID, builder.build()) }
+    }
+
+    /** The hole you're on, as a round orange badge: the number in the app's serif, "HOLE" small above it. */
+    private fun badge(hole: Int): Icon {
+        val size = 192
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.color = ACCENT
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
+        paint.color = 0xFF171719.toInt()
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        paint.textSize = size * 0.15f
+        paint.letterSpacing = 0.12f
+        canvas.drawText("HOLE", size / 2f, size * 0.36f, paint)
+        paint.letterSpacing = 0f
+        paint.typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+        paint.textSize = size * (if (hole >= 10) 0.46f else 0.5f)
+        canvas.drawText(hole.toString(), size / 2f, size * 0.78f, paint)
+        return Icon.createWithBitmap(bitmap)
     }
 
     /**
