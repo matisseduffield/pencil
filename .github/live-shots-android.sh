@@ -1,10 +1,12 @@
 set -x
 P=com.matisseduffield.pencil
 mkdir -p shots
+sleep 60
 adb install -r app/build/outputs/apk/play/debug/app-play-debug.apk
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell am start -n $P/.MainActivity
 sleep 25
+adb shell dumpsys notification --noredact | grep -A3 'pkg=com.matisseduffield' > shots/early.txt
 adb exec-out screencap -p > shots/android-1-app.png
 adb shell input keyevent KEYCODE_HOME
 sleep 4

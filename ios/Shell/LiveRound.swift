@@ -6,6 +6,12 @@
 import ActivityKit
 import Foundation
 
+func liveNote(_ line: String) {
+    let file = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("live.txt")
+    let old = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+    try? (old + line + "\n").write(to: file, atomically: true, encoding: .utf8)
+}
+
 @MainActor
 enum LiveRound {
     /// One change at a time, in the order the screens sent them.
@@ -19,7 +25,7 @@ enum LiveRound {
 
     static func show(_ card: [String: Any]?) {
         var next: (id: String, state: RoundAttributes.ContentState)?
-        NSLog("PencilLive show %@", String(describing: card))
+        liveNote("show \(card != nil)")
         if let card, let id = card["id"] as? String,
            let data = try? JSONSerialization.data(withJSONObject: card),
            let state = try? JSONDecoder().decode(RoundAttributes.ContentState.self, from: data) {
@@ -33,7 +39,7 @@ enum LiveRound {
     }
 
     private static func apply(_ next: (id: String, state: RoundAttributes.ContentState)?) async {
-        NSLog("PencilLive apply %@ enabled=%d", next?.id ?? "nil", ActivityAuthorizationInfo().areActivitiesEnabled ? 1 : 0)
+        liveNote("apply \(next?.id ?? "nil") enabled=\(ActivityAuthorizationInfo().areActivitiesEnabled) existing=\(Activity<RoundAttributes>.activities.count)")
         var current: Activity<RoundAttributes>?
         for activity in Activity<RoundAttributes>.activities {
             if let next, activity.attributes.round == next.id, activity.activityState == .active, current == nil {
@@ -46,6 +52,7 @@ enum LiveRound {
         guard let next else { return }
         let content = ActivityContent(state: next.state, staleDate: nil)
         if let current {
+            liveNote("update existing")
             watch(current)
             await current.update(content)
             return
@@ -54,10 +61,10 @@ enum LiveRound {
               off != next.id else { return }
         do {
             let activity = try Activity.request(attributes: RoundAttributes(round: next.id), content: content)
-            NSLog("PencilLive started %@", activity.id)
+            liveNote("started \(activity.id) state=\(activity.activityState) count=\(Activity<RoundAttributes>.activities.count)")
             watch(activity)
         } catch {
-            NSLog("PencilLive request failed: %@", String(describing: error))
+            liveNote("request failed: \(error)")
         }
     }
 
