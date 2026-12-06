@@ -325,6 +325,29 @@
     return { points: total, thru: thru, each: each, shots: shots };
   }
 
+  // ---- the round on the lock screen ----
+  // What the phone shows on its lock screen while a round is on: the course, the hole on screen, and
+  // where each player stands, the player using the phone first. Kept small: the iPhone takes at most 4 KB.
+  function liveCard(round) {
+    var holes = holesIn(round), first = holes[0], last = holes[holes.length - 1];
+    // Before any hole is chosen it is the first one played: the 10th, for a round started there.
+    var h = round.hole == null ? (holes.indexOf(round.start) >= 0 ? round.start : first) : Math.max(first, Math.min(last, round.hole));
+    var stb = round.fmt === 'stableford', me = meIndex(round);
+    function cut(text, n) { text = String(text || '').trim(); return text.length > n ? text.slice(0, n - 1).trim() + '\u2026' : text; }
+    function one(i) {
+      var t = totals(round, i), score;
+      if (stb) { var sf = stableford(round, i); score = sf.thru ? sf.points + ' pts' : '\u2013'; }
+      else score = !t.thru ? '\u2013' : t.over == null ? String(t.strokes) : vsPar(t.over);
+      return { name: cut(round.players[i].name, 14), score: score, thru: t.thru };
+    }
+    var others = [];
+    round.players.forEach(function (_, i) { if (i !== me && others.length < 3) others.push(one(i)); });
+    return {
+      id: round.id, course: cut(round.course.name, 40), hole: h + 1, par: round.course.par[h] || 0,
+      holes: holes.length, played: holesPlayed(round), stableford: stb, me: one(me), others: others
+    };
+  }
+
   // ---- courses ----
 
   function totalMetres(m, from, to) {
@@ -448,7 +471,7 @@
     countRule: countRule, strokesGiven: strokesGiven, adjustedGross: adjustedGross, differential: differential,
     expectedNine: expectedNine, pairedDifferential: pairedDifferential, isNine: isNine,
     indexFrom: indexFrom, handicap: handicap, indexBefore: indexBefore, ratingOf: ratingOf,
-    courseHandicap: courseHandicap, shotsFor: shotsFor, points: points, stableford: stableford,
+    courseHandicap: courseHandicap, shotsFor: shotsFor, points: points, stableford: stableford, liveCard: liveCard,
     totalMetres: totalMetres, toYards: toYards, fromYards: fromYards, parseHcp: parseHcp, fmtHcp: fmtHcp, km: km, kmLabel: kmLabel, cleanCourse: cleanCourse, searchKey: searchKey, found: found,
     isoDate: isoDate, parseDate: parseDate, fmtDate: fmtDate, fmtInt: fmtInt, newId: newId, round1: round1
   };

@@ -11,6 +11,11 @@
          Asked for when the player first taps the shutter. Phones without a camera, or players who say
          no, can still choose a photo or type a card in. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- The round being played, in a notification that stays while it does. Asked for the first time a
+         round is on. On Android 16 and later it may show as a Live Update, with the score in the status bar. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
 

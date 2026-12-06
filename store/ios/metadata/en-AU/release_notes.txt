@@ -1,3 +1,2 @@
-A course's page now has Scan new card, so a newer scorecard can be photographed to correct the course without typing each hole.
-A course you add is placed on the map when the map has it, so once it's confirmed, players nearby see it in their list with its distance.
-Nine-hole courses look as finished as eighteen-hole ones, and nine-hole rounds count towards your handicap.
+Your round on the lock screen: while you play, your score, the hole you're on and your partners' scores show on the lock screen and in the Dynamic Island.
+An 18-hole round can start on the 10th: play 10 to 18, then carry on to 1 to 9.

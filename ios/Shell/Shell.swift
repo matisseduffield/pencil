@@ -3,7 +3,7 @@
 // It began as the file my apps share (APPS/app-store/shell/Shell.swift) and has been cut down to what
 // Pencil does. It shows the bundled screens in a web view, lends them the share sheet, a tick on score
 // keys, the camera for the scan screen's frame and the phone's position for nearby courses, keeps the
-// screen on while scoring, opens links in Safari or Mail, and keeps a copy of what the screens have saved.
+// screen on while scoring, shows the round on the lock screen, opens links in Safari or Mail, and keeps a copy of what the screens have saved.
 // A screen can ask it for nothing else.
 import UIKit
 import WebKit
@@ -232,6 +232,9 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             // what the screens had saved (a fresh one is written when the app next leaves the front).
             try? FileManager.default.removeItem(at: FileManager.default.temporaryDirectory.appendingPathComponent("shared", isDirectory: true))
             try? FileManager.default.removeItem(at: Shell.storageFile)
+        case "live":
+            // The round being played, on the lock screen (nothing: none is on).
+            LiveRound.show(msg["round"] as? [String: Any])
         case "locate":
             if let id = (msg["id"] as? NSNumber)?.intValue { locate(id) }
         default:

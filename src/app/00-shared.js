@@ -132,6 +132,17 @@
     P.app.send({ type: 'hello' });
   }
 
+  // The round being played, on the lock screen. After each draw the phone is told what to show, but only
+  // when that has changed; null takes it away (the round was finished, deleted, or there is none).
+  var shownLive;
+  P.live = function () {
+    if (!port) return;
+    var r = S.current(P.state), card = r && !r.done ? L.liveCard(r) : null, text = JSON.stringify(card);
+    if (text === shownLive) return;
+    shownLive = text;
+    P.app.send({ type: 'live', round: card });
+  };
+
   // "Rating 71.4 · Slope 128", or as much of it as the card gave.
   S.rated = function (tee) {
     var bits = [];
