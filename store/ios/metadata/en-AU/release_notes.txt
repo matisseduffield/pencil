@@ -1,2 +1,3 @@
-Your round on the lock screen: while you play, your score, the hole you're on and your partners' scores show on the lock screen and in the Dynamic Island, with a coloured strip of the holes you've played.
-An 18-hole round can start on the 10th: play 10 to 18, then carry on to 1 to 9.
+Starting on the 10th: the scorecard puts the back nine on top, and Home says how far round you are.
+Your score on the lock screen appears as soon as you turn on Live Activities, not after the next hole.
+Small fixes: Stableford's Pick up, and "Doubles+" on your round summary and shared card.
