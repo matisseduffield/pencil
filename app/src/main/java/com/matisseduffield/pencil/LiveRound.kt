@@ -9,7 +9,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.drawable.Icon
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -130,7 +129,7 @@ class LiveRound(private val activity: ComponentActivity) {
             .setTimeoutAfter(8 * 60 * 60 * 1000L)
             .setCategory(Notification.CATEGORY_STATUS)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-        // Android 16: your card as a bar of coloured holes in the order played, the flag on the hole you're on.
+        // Android 16: the nine being played as a bar of coloured holes, a dot on the hole you're on.
         val bar = card.optString("strip")
         if (Build.VERSION.SDK_INT >= 36 && bar.isNotEmpty()) builder.setStyle(strip(bar, card.optInt("at")))
         else builder.setStyle(Notification.BigTextStyle().bigText(text))
@@ -182,52 +181,34 @@ class LiveRound(private val activity: ComponentActivity) {
     }
 
     /**
-     * Your card as the bar's segments, in the app's colours (src/lib.js): u under par, p par, b bogey,
-     * d double, w worse, n no par, - not yet. Android draws at most 10 segments (more and it paints one
-     * plain bar), so holes in a row with the same result share a segment, and if that is still too many,
-     * the shortest run joins its neighbour.
+     * The nine being played as a bar of nine even pieces, one a hole in the order played, in the app's colours
+     * (src/lib.js): u under par, p par, b bogey, d double, w worse, n no par, - not yet. A dot marks the hole on
+     * screen. Android draws at most 10 pieces (more and it paints one plain bar), so an 18-hole round shows the
+     * nine you are on: the score in the title already covers the whole round.
      */
     @androidx.annotation.RequiresApi(36)
     private fun strip(strip: String, at: Int): Notification.ProgressStyle {
-        val runs = mutableListOf<Pair<Char, Int>>()
-        for (c in strip) {
-            if (runs.isNotEmpty() && runs.last().first == c) runs[runs.size - 1] = c to runs.last().second + 1
-            else runs.add(c to 1)
-        }
-        while (runs.size > 10) {
-            val i = runs.indices.minBy { runs[it].second }
-            val j = when {
-                i == 0 -> 1
-                i == runs.size - 1 -> i - 1
-                runs[i - 1].second <= runs[i + 1].second -> i - 1
-                else -> i + 1
-            }
-            runs[j] = runs[j].first to runs[j].second + runs[i].second
-            runs.removeAt(i)
-            // Two neighbours that now match become one.
-            var k = 1
-            while (k < runs.size) {
-                if (runs[k].first == runs[k - 1].first) { runs[k - 1] = runs[k].first to runs[k - 1].second + runs[k].second; runs.removeAt(k) } else k++
-            }
-        }
-        // Two units a hole, so the flag can stand in the middle of the hole you're on.
-        val segments = runs.map { (c, n) ->
-            Notification.ProgressStyle.Segment(n * 2).setColor(
+        val here = at.coerceIn(0, strip.length - 1)
+        val from = if (strip.length > 9) here / 9 * 9 else 0
+        val nine = strip.substring(from, minOf(strip.length, from + 9))
+        // Two units a hole, so the dot can stand in the middle of the hole you're on.
+        val segments = nine.map { c ->
+            Notification.ProgressStyle.Segment(2).setColor(
                 when (c) {
                     'u' -> 0xFF6AA8F0.toInt()
                     'p' -> 0xFF4DBB7F.toInt()
                     'b' -> 0xFFE9B949.toInt()
                     'd' -> 0xFFEF8A4C.toInt()
                     'w' -> 0xFFEC6A6E.toInt()
-                    'n' -> 0xFF6E6E72.toInt()
-                    else -> 0xFF8E8E93.toInt()
+                    'n' -> 0xFF8E8E93.toInt()
+                    else -> 0x668E8E93
                 }
             )
         }
         return Notification.ProgressStyle()
             .setStyledByProgress(false)
             .setProgressSegments(segments)
-            .setProgress(at.coerceIn(0, strip.length - 1) * 2 + 1)
-            .setProgressTrackerIcon(Icon.createWithResource(activity, R.drawable.ic_live_flag))
+            .setProgressPoints(listOf(Notification.ProgressStyle.Point((here - from) * 2 + 1).setColor(ACCENT)))
+            .setProgress(0)
     }
 }
