@@ -1,6 +1,7 @@
 package com.matisseduffield.pencil
 
 import android.Manifest
+import android.app.AlertDialog
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -8,12 +9,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Typeface
 import android.graphics.drawable.Icon
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -33,6 +31,7 @@ class LiveRound(private val activity: ComponentActivity) {
         const val CHANNEL = "round"
         const val ID = 1
         const val ASKED = "askedNotifications"
+        const val ASKED_LIVE = "askedLiveUpdates"
         // Notification.EXTRA_REQUEST_PROMOTED_ONGOING, by its value: the constant is newer than the SDK the app is built with.
         const val PROMOTED = "android.requestPromotedOngoing"
         const val ACCENT = 0xFFFF8C4A.toInt()
@@ -93,23 +92,24 @@ class LiveRound(private val activity: ComponentActivity) {
         val hole = card.optInt("hole")
         val par = card.optInt("par")
 
-        // Laid out as the iPhone's lock screen card: the hole and par on top, your score big (in the badge,
-        // with how far through), then your partners' scores.
+        // Your score leads, as on the iPhone's lock screen card: "+6 thru 10" as the title, then the hole you
+        // are on and your partners' scores, and the course in the header. Plain text only: a Live Update (and the
+        // phone makers' capsules built on it, such as ColorOS's Fluid Cloud) draws its own layout around it.
         val others = card.optJSONArray("others")
         val partners = (0 until minOf(3, others?.length() ?: 0)).mapNotNull { others?.optJSONObject(it) }
         val holes = card.optInt("holes")
-        val progress = when {
-            thru == 0 -> "start"
-            thru >= holes -> "all $holes"
-            else -> "thru $thru"
+        val where = "Hole $hole" + (if (par > 0) " · Par $par" else "")
+        val title = when {
+            thru == 0 -> where
+            thru >= holes -> "$score · all $holes"
+            else -> "$score thru $thru"
         }
-        val title = "Hole $hole" + (if (par > 0) " · Par $par" else "")
-        val text = if (partners.isNotEmpty()) partners.joinToString("  ·  ") { it.optString("name") + " " + it.optString("score") }
-            else when {
-                thru == 0 -> "Not started"
-                thru >= holes -> "All $holes holes in"
-                else -> "Thru $thru"
-            }
+        val line = partners.joinToString("   ") { it.optString("name") + " " + it.optString("score") }
+        val text = when {
+            thru == 0 -> if (line.isNotEmpty()) "Not started · $line" else "Not started"
+            line.isNotEmpty() -> "$where · $line"
+            else -> where
+        }
 
         val open = PendingIntent.getActivity(
             activity, 0,
@@ -121,7 +121,6 @@ class LiveRound(private val activity: ComponentActivity) {
             .setColor(ACCENT)
             .setContentTitle(title)
             .setContentText(text)
-            .setLargeIcon(badge(score, progress))
             .setSubText(card.optString("course"))
             .setContentIntent(open)
             .setOngoing(true)
@@ -143,36 +142,43 @@ class LiveRound(private val activity: ComponentActivity) {
                 .getOrElse { Notification.Builder::class.java.getMethod("setShortCriticalText", CharSequence::class.java) }
             set.invoke(builder, score)
         }
-        runCatching { manager.notify(ID, builder.build()) }.onSuccess { shownFor = card.optString("id"); shownAt = System.currentTimeMillis() }
+        runCatching { manager.notify(ID, builder.build()) }.onSuccess {
+            shownFor = card.optString("id")
+            shownAt = System.currentTimeMillis()
+            offerLiveUpdates()
+        }
     }
 
     /**
-     * Your score as the iPhone card shows it: big, in a serif, on the app's dark page colour, with how far
-     * through in small capitals under it. Android has no place for large type in a Live Update, so it is
-     * drawn into the notification's picture.
+     * Some phones keep Live Updates off for an app until the player turns them on (ColorOS, for its Fluid Cloud
+     * capsule, and the player can turn them off on any phone). Then the round is only an ordinary notification.
+     * The first time that is so, say what it would look like and offer the switch, once: no is respected.
      */
-    private fun badge(score: String, progress: String): Icon {
-        val size = 192
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = 0xFF171719.toInt()
-        canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
-        paint.textAlign = Paint.Align.CENTER
-        paint.color = 0xFFEAEAEA.toInt()
-        paint.typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
-        paint.textSize = size * when {
-            score.length <= 2 -> 0.5f
-            score.length == 3 -> 0.4f
-            else -> 0.32f
-        }
-        canvas.drawText(score, size / 2f, size * 0.6f, paint)
-        paint.color = ACCENT
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        paint.textSize = size * 0.11f
-        paint.letterSpacing = 0.1f
-        canvas.drawText(progress.uppercase(), size / 2f, size * 0.8f, paint)
-        return Icon.createWithBitmap(bitmap)
+    private fun offerLiveUpdates() {
+        if (Build.VERSION.SDK_INT < 36 || activity.isFinishing) return
+        val prefs = activity.getPreferences(Context.MODE_PRIVATE)
+        if (prefs.getBoolean(ASKED_LIVE, false)) return
+        // NotificationManager.canPostPromotedNotifications(), looked up by name as setShortCriticalText is.
+        val can = runCatching { NotificationManager::class.java.getMethod("canPostPromotedNotifications").invoke(manager) as Boolean }
+            .getOrNull() ?: return
+        if (can) return
+        prefs.edit().putBoolean(ASKED_LIVE, true).apply()
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.live_offer_title)
+            .setMessage(R.string.live_offer_text)
+            .setPositiveButton(R.string.live_offer_yes) { _, _ -> openLiveSettings() }
+            .setNegativeButton(R.string.live_offer_no, null)
+            .show()
+    }
+
+    private fun openLiveSettings() {
+        val pkg = activity.packageName
+        // Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS, by its value; else the app's notification settings.
+        val tries = listOf(
+            Intent("android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS").putExtra(Settings.EXTRA_APP_PACKAGE, pkg),
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg),
+        )
+        for (intent in tries) if (runCatching { activity.startActivity(intent) }.isSuccess) return
     }
 
     /**

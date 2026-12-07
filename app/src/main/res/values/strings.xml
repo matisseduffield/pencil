@@ -3,4 +3,9 @@
     <!-- The notification channel for the round being played, as Settings lists it. -->
     <string name="round_channel">Round in play</string>
     <string name="round_channel_about">Your score and the hole you are on, while a round is being played.</string>
+    <!-- Asked once, if the phone keeps Pencil's Live Updates off (ColorOS does until they are turned on). -->
+    <string name="live_offer_title">Keep your score in view?</string>
+    <string name="live_offer_text">Turn on live updates for Pencil and your score stays in the status bar and on the lock screen while you play, in the capsule on phones that have one.</string>
+    <string name="live_offer_yes">Open settings</string>
+    <string name="live_offer_no">Not now</string>
 </resources>
