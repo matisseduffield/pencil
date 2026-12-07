@@ -103,7 +103,7 @@ class LiveRound(private val activity: ComponentActivity) {
             thru >= holes -> "$score · all $holes"
             else -> "$score thru $thru"
         }
-        val line = partners.joinToString("   ") { it.optString("name") + " " + it.optString("score") }
+        val line = partners.joinToString(" · ") { it.optString("name") + " " + it.optString("score") }
         val text = when {
             thru == 0 -> if (line.isNotEmpty()) "Not started · $line" else "Not started"
             line.isNotEmpty() -> "$where · $line"
