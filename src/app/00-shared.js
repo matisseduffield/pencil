@@ -127,7 +127,10 @@
       P.app.info = msg;                                // { version, location, camera }: the last two say what the phone already allows
       if (quietLocate && msg.location) { quietLocate = false; P.lib.locate(true); }
       // The phone says this again each time the app comes back to the front. Only what changed needs a redraw.
-      if (!same) P.render();
+      // The round's live score is sent again either way: notifications or Live Activities may have just been
+      // turned on in the phone's settings, and it should show now, not after the next score.
+      shownLive = undefined;
+      if (!same) P.render(); else P.live();
     };
     P.app.send({ type: 'hello' });
   }
