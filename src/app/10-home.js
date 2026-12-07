@@ -15,6 +15,11 @@
     });
   }
 
+  // 1st, 2nd, 3rd, 4th ... 11th, 12th, 13th ... 18th.
+  function ordinal(n) {
+    var t = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th';
+    return n + t;
+  }
   function lastRound(done) {
     var r = done[done.length - 1];
     if (!r) return null;
@@ -94,7 +99,8 @@
         v.now = {
           course: now.course.name,
           // Of the holes being played: a front nine is "of 9". A back nine starts at 10, so it has no "of".
-          where: 'Hole ' + (at + 1) + (holes[0] === 0 ? ' of ' + holes.length : ''),
+          // A round started on the 10th says how far round it is instead: hole 9 is "your 18th", not halfway.
+          where: 'Hole ' + (at + 1) + (now.start === 9 && holes.length === 18 ? ' \u00b7 your ' + ordinal(L.playOrder(now).indexOf(at) + 1) : holes[0] === 0 ? ' of ' + holes.length : ''),
           label: 'Resume round at ' + now.course.name + ', hole ' + (at + 1),
           players: now.players.map(function (p, i) {
             var t = L.totals(now, i);

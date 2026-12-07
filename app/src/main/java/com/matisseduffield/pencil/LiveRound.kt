@@ -41,6 +41,11 @@ class LiveRound(private val activity: ComponentActivity) {
     // Looked up when first used: this is made with the activity, before it can hand out system services.
     private val manager by lazy { activity.getSystemService(NotificationManager::class.java) }
     private var waiting: JSONObject? = null
+    // The round this notification was last put up for, and a round whose notification the player swiped away:
+    // as on the iPhone, that one is not put back while the app runs.
+    private var shownFor: String? = null
+    private var shownAt = 0L
+    private var off: String? = null
     private val ask = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val card = waiting
         waiting = null
@@ -50,9 +55,15 @@ class LiveRound(private val activity: ComponentActivity) {
     fun show(card: JSONObject?) {
         if (card == null) {
             waiting = null
+            shownFor = null
             manager.cancel(ID)
             return
         }
+        val id = card.optString("id")
+        // Put up for this round before and no longer there: the player swiped it away (or it timed out). The phone
+        // lists a notification a moment after it is posted, so one posted in the last few seconds is not judged.
+        if (shownFor == id && System.currentTimeMillis() - shownAt > 3000 && manager.activeNotifications.none { it.id == ID }) off = id
+        if (off == id) return
         if (!allowed()) {
             waiting = card
             val prefs = activity.getPreferences(Context.MODE_PRIVATE)
@@ -94,7 +105,11 @@ class LiveRound(private val activity: ComponentActivity) {
         }
         val title = "Hole $hole" + (if (par > 0) " · Par $par" else "")
         val text = if (partners.isNotEmpty()) partners.joinToString("  ·  ") { it.optString("name") + " " + it.optString("score") }
-            else "You're ${progress.replace("start", "about to start")}"
+            else when {
+                thru == 0 -> "Not started"
+                thru >= holes -> "All $holes holes in"
+                else -> "Thru $thru"
+            }
 
         val open = PendingIntent.getActivity(
             activity, 0,
@@ -128,7 +143,7 @@ class LiveRound(private val activity: ComponentActivity) {
                 .getOrElse { Notification.Builder::class.java.getMethod("setShortCriticalText", CharSequence::class.java) }
             set.invoke(builder, score)
         }
-        runCatching { manager.notify(ID, builder.build()) }
+        runCatching { manager.notify(ID, builder.build()) }.onSuccess { shownFor = card.optString("id"); shownAt = System.currentTimeMillis() }
     }
 
     /**

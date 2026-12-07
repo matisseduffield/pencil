@@ -312,6 +312,8 @@
       var nameSize = widest(16) > 74 ? 14 : 16, nameW = Math.max(50, Math.min(78, Math.ceil(widest(nameSize)) + 8));
       var nines = [];
       for (var from = holes[0]; from <= holes[holes.length - 1]; from += 9) nines.push(holes.filter(function (i) { return i >= from && i < from + 9; }));
+      // Started on the 10th: the back nine is played first, so it sits on top.
+      if (nines.length === 2 && order[0] === 9) nines.reverse();
       var blocks = nines.map(function (idx, k) {
         var parSum = sum(idx.map(function (j) { return r.course.par[j]; }));
         return {
@@ -363,9 +365,11 @@
       var past = current != null && current > top;
       // In Stableford nobody counts past the score that earns nothing: picking up records exactly that score.
       var wipe = par ? par + 2 + (stb ? sf[sel].shots[h] : 0) : null;
+      // When that score has a key of its own, the key is the one lit, not both.
+      var pickedUp = current === wipe && !keys.concat(extra).some(function (k) { return k.n === wipe; });
       if (stb && wipe != null) extra.push({
-        n: wipe, word: 'Pick up', on: current === wipe ? 'true' : 'false', aria: 'Pick up, no points',
-        color: '#A0A0A3', cls: '', line: current === wipe ? '#EAEAEA' : 'transparent', sub: current === wipe ? '#EAEAEA' : '#A0A0A3',
+        n: wipe, word: 'Pick up', on: pickedUp ? 'true' : 'false', aria: 'Pick up, no points',
+        color: '#A0A0A3', cls: '', line: pickedUp ? '#EAEAEA' : 'transparent', sub: pickedUp ? '#EAEAEA' : '#A0A0A3',
         pick: function () { pick(wipe); }
       });
       else extra.push({
@@ -382,7 +386,7 @@
       if (ui.shown !== h + ':' + sel) {
         ui.shown = h + ':' + sel;
         setTimeout(function () {
-          var rows = document.querySelectorAll('.v-Main .row[data-cur="true"]'), row = rows[h >= 9 && rows.length > 1 ? 1 : 0];
+          var rows = document.querySelectorAll('.v-Main .row[data-cur="true"]'), row = rows[rows.length > 1 && (h >= 9) !== (order[0] === 9) ? 1 : 0];
           if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
         }, 0);
       }
@@ -402,7 +406,7 @@
         pickTotal: !t.thru ? 'Not started' : (stb ? pts(sf[sel].points) : t.over == null ? t.strokes : L.vsPar(t.over, 'Level')) + ' thru ' + t.thru,
         menuOpen: !!ui.menu, toggleMenu: function () { ctx.set({ menu: !ui.menu }); },
         share: function () { ctx.set({ menu: false }); P.shareCard(st, r); },
-        atStart: at === 0, prevLabel: 'Hole ' + (at === 0 ? h + 1 : order[at - 1] + 1), prevColor: at === 0 ? '#5A5A5D' : '#A0A0A3',
+        atStart: at === 0, prevLabel: 'Hole ' + (at === 0 ? h + 1 : order[at - 1] + 1), prevColor: at === 0 ? 'transparent' : '#A0A0A3',
         isLast: h === lastHole, notLast: h !== lastHole, nextLabel: h === lastHole ? '' : 'Hole ' + (order[at + 1] + 1),
         prev: function () { if (at > 0) go(order[at - 1]); }, next: function () { if (h !== lastHole) go(order[at + 1]); },
         playing: st.current === r.id, cardHref: '#/card/' + r.id,
@@ -547,7 +551,7 @@
         outLabel: two || a[0] === 0 && par.length === 18 ? 'Out' : (a[0] >= 9 ? 'In' : 'Total'),
         out: strokes(a), in: strokes(back), outPar: parSum(a), inPar: parSum(back),
         strip: S.strip(r, me), stripLabel: 'Each hole in order, coloured by result',
-        counts: [['Birdies', c.under, '#6AA8F0'], ['Pars', c.par, '#4DBB7F'], ['Bogeys', c.bogey, '#E9B949'], ['Doubles', c.worse, '#EF8A4C']].map(function (x, i) {
+        counts: [['Birdies', c.under, '#6AA8F0'], ['Pars', c.par, '#4DBB7F'], ['Bogeys', c.bogey, '#E9B949'], ['Doubles+', c.worse, '#EF8A4C']].map(function (x, i) {
           return { label: x[0], n: x[1], color: x[1] ? x[2] : '#6E6E72', rule: i ? '1px solid #4A4A4D' : '0' };
         })
       };

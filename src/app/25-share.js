@@ -80,7 +80,7 @@
       if (k > 0) p.rule(x, top, x, bottom + 92);
     });
     var y = top + 88 + rowH * 9 + 8 + 92 + 96, x = PAD;
-    [[c.under, 'birdie', 'birdies', '#6AA8F0'], [c.par, 'par', 'pars', '#4DBB7F'], [c.bogey, 'bogey', 'bogeys', '#E9B949'], [c.worse, 'double', 'doubles', '#EF8A4C']]
+    [[c.under, 'birdie', 'birdies', '#6AA8F0'], [c.par, 'par', 'pars', '#4DBB7F'], [c.bogey, 'bogey', 'bogeys', '#E9B949'], [c.worse, 'double+', 'doubles+', '#EF8A4C']]
       .filter(function (q) { return q[0]; }).forEach(function (q, i) {
         g.font = '400 54px ' + SERIF;
         if (i) { p.text(' · ', x, y, g.font, '#EAEAEA'); x += g.measureText(' · ').width; }
