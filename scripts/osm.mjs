@@ -59,6 +59,16 @@ function metres(v) {
   return m >= 30 && m <= 800 ? m : null;
 }
 
+// How long a hole is as drawn on the map (its line from tee to green), in metres, and what each par allows.
+// The ranges are wide: a line can bend round a dogleg or start at the back tee.
+const DRAWN = { 3: [40, 300], 4: [170, 540], 5: [320, 740], 6: [440, 900] };
+export function drawnLength(points) {
+  if (!Array.isArray(points) || points.length < 2) return null;
+  let t = 0;
+  for (let i = 1; i < points.length; i++) t += L.km(points[i - 1].lat, points[i - 1].lon, points[i].lat, points[i].lon);
+  return Math.round(t * 1000);
+}
+
 // The card for holes 1..n if every one is there and they agree; otherwise nothing.
 // The same hole drawn twice (a second tee, a slip) is fine when both say the same par. More than three
 // holes drawn twice means two courses with nothing to tell them apart, and that is left alone.
@@ -69,7 +79,7 @@ export function cardOf(holes, courseTags = {}) {
     const ref = Number(h.tags.ref);
     if (!Number.isInteger(ref) || ref < 1 || ref > 18 || ![3, 4, 5, 6].includes(Number(h.tags.par))) continue;
     if (!by.has(ref)) by.set(ref, []); else if (by.get(ref).length === 1) twice++;
-    by.get(ref).push(h.tags);
+    by.get(ref).push(h.len ? { ...h.tags, '@len': h.len } : h.tags);
   }
   if (twice > 3) return null;
   const n = by.size === 18 ? 18 : by.size === 9 && Math.max(...by.keys()) === 9 ? 9 : 0;   // anything else is a half-mapped course: wait
@@ -79,11 +89,19 @@ export function cardOf(holes, courseTags = {}) {
   const agreed = (r, read) => { const seen = [...new Set(by.get(r).map(read).filter(v => v != null))]; return seen.length === 1 ? seen[0] : seen.length ? undefined : null; };
   const par = refs.map(r => agreed(r, t => Number(t.par)));
   if (par.some(p => p == null)) return null;
+  // Nine holes of a course the map says has eighteen is half a card, not a nine-hole course.
+  if (n === 9 && (courseTags['golf:course'] === '18_hole' || courseTags.holes === '18')) return null;
+  // Each hole as drawn, tee to green, has to suit its par: a par 3 drawn 480 m long, or a par 5 of 150 m,
+  // says the pars were put on the wrong holes (checks against clubs' own cards found this was common).
+  for (const r of refs) for (const t of by.get(r)) {
+    const len = t['@len'], p = Number(t.par);
+    if (len && (len < DRAWN[p][0] || len > DRAWN[p][1])) return null;
+  }
 
-  // Stroke indexes: kept only when no number is given to two holes. Missing ones stay blank.
+  // Stroke indexes: kept only when every hole has one and no number is given twice, and not when they are
+  // simply the hole numbers again. A part set was found wrong more often than right.
   let si = refs.map(r => agreed(r, t => { const v = Number(t.handicap); return Number.isInteger(v) && v >= 1 && v <= 18 ? v : null; }) ?? null);
-  const given = si.filter(v => v != null);
-  if (!given.length || new Set(given).size !== given.length) si = null;
+  if (!fullIndex(si, n) || si.every((v, i) => v === i + 1)) si = null;
 
   // Hole lengths, tee by tee, where a tee has one for every hole and each suits its par.
   const colours = new Set();
@@ -119,7 +137,7 @@ export function build(data, code, cards = [], today) {
     const at = e.center ? { lat: e.center.lat, lng: e.center.lon } : e.lat != null ? { lat: e.lat, lng: e.lon }
       : e.bounds ? { lat: (e.bounds.minlat + e.bounds.maxlat) / 2, lng: (e.bounds.minlon + e.bounds.maxlon) / 2 } : null;
     if (!at) continue;
-    if (e.tags.golf === 'hole') { holes.push({ at, tags: e.tags }); continue; }
+    if (e.tags.golf === 'hole') { holes.push({ at, tags: e.tags, len: drawnLength(e.geometry) }); continue; }
     const name = tidy(e.tags.name || (e.tags.leisure === 'golf_course' && named.get('osm' + e.type[0] + e.id)) || '', 60);
     const b = e.bounds || { minlat: at.lat, maxlat: at.lat, minlon: at.lng, maxlon: at.lng };
     // A course drawn with no name is kept apart, as a place a player's course can be matched to (worker/place.mjs).

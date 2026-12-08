@@ -61,17 +61,18 @@ ${area}->.a;
 nwr["leisure"="golf_course"](area.a);
 out tags bb;
 way["golf"="hole"]["ref"](area.a);
-out tags center;`;
+out tags geom;`;
 async function fetchCountry(code) {
   if (!BY_STATE[code]) { const all = await overpass(ask(`area["ISO3166-1"="${code}"][admin_level=2]`)); return { elements: all.elements.filter(e => e.type !== 'area') }; }
-  const seen = new Set(), elements = [];
+  const seen = new Set(), elements = [], missing = [];
   for (const st of BY_STATE[code]) {
     const part = await overpass(ask(`area["ISO3166-2"="${code}-${st}"]`));
-    if (!part.elements.some(e => e.type === 'area')) throw new Error(`${code}-${st}: the map has no such state`);
+    if (!part.elements.some(e => e.type === 'area')) { missing.push(st); console.error(`${code}-${st}: the map has no such state`); continue; }
     for (const e of part.elements) { if (e.type === 'area') continue; const k = e.type + e.id; if (!seen.has(k)) { seen.add(k); elements.push(e); } }
     console.error(`${code}-${st}: ${part.elements.length}`);
   }
-  return { elements };
+  if (missing.length > BY_STATE[code].length / 10) throw new Error(`${code}: the map has no ${missing.join(', ')}`);
+  return { elements, missing };
 }
 
 // The map's answer is kept for a week (in .cache, which is not committed), so adding a club's card and

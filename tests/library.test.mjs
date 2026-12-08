@@ -63,6 +63,15 @@ test('the map\'s holes make a card when all are there and agree', () => {
   assert.deepEqual(cardOf(all.concat({ tags: { golf: 'hole', ref: '5' } })).par, PAR);       // a second drawing with no par is ignored
   assert.equal(cardOf(all.map((h, i) => (i < 2 ? hole(i + 1, PAR[i], { handicap: '4' }) : h))).si, null);   // an index used twice
   assert.deepEqual(cardOf(all.map((h, i) => (i === 2 ? hole(3, 3, { dist: '420' }) : h))).tees[0].m, null);  // a 420 m par 3: the tee is dropped
+
+  assert.equal(cardOf(all.map((h, i) => (i < 17 ? h : hole(18, PAR[17])))).si, null);                     // one hole without an index: none kept
+  assert.equal(cardOf(PAR.map((p, i) => hole(i + 1, p, { handicap: String(i + 1) }))).si, null);        // the hole numbers again
+  const nine = PAR.slice(0, 9).map((p, i) => hole(i + 1, p));
+  assert.deepEqual(cardOf(nine).par, PAR.slice(0, 9));
+  assert.equal(cardOf(nine, { 'golf:course': '18_hole' }), null);                                        // half of an eighteen
+  const drawn = (h, len) => ({ ...h, len });
+  assert.deepEqual(cardOf(all.map(h => drawn(h, ({ 3: 160, 4: 360, 5: 480 })[h.tags.par]))).par, PAR);  // every hole suits its par
+  assert.equal(cardOf(all.map((h, i) => drawn(h, i === 2 ? 470 : 300))), null);                          // a 470 m "par 3": pars on the wrong holes
 });
 
 test('holes that name their course, websites and other names', () => {
