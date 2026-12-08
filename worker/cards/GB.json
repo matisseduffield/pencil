@@ -1,0 +1,8 @@
+[
+  {"id":"osmw88743155","url":"https://bullbaygc.co.uk/course/","read":"2026-12-08","note":"Checked by hand against the club's own card: Welsh name is official but English name Bull Bay Golf Club is the one most users will search. Men's pars match club card; SI missing in data, club men's SI given.","par":[4,4,3,4,3,4,4,5,4,3,5,3,4,4,5,3,4,4],"si":[9,3,11,7,13,17,1,15,5,10,6,14,16,4,12,18,2,8],"tees":[],"name":"Bull Bay Golf Club"},
+  {"id":"osmw111545671","url":"https://www.pyecombegolfclub.co.uk/scorecard","read":"2026-12-08","note":"Checked by hand against the club's own card: Pars match club card (par 71). SI wrong on holes 7,8,10,11,12 (data 10,12,5,17,15; club 5,10,12,15,17). Website field should be .co.uk.","par":[4,4,4,4,3,4,4,3,5,4,4,4,3,5,4,4,4,4],"si":[16,4,2,18,14,6,5,10,8,12,15,17,3,7,11,1,9,13],"tees":[],"website":"https://www.pyecombegolfclub.co.uk/"},
+  {"id":"osmw95090549","url":"https://www.aberdourgolfclub.co.uk/course","read":"2026-12-08","note":"Checked by hand against the club's own card: Pars match club card (par 67). SI in data is wrong on almost every hole (and has a null); the club's men's SI is given.","par":[3,3,4,4,4,3,4,4,4,3,4,4,5,4,3,4,4,3],"si":[10,6,4,12,16,14,18,8,2,11,1,5,7,17,13,3,15,9],"tees":[]},
+  {"id":"osmw157822903","hide":true,"note":"Killiow Park Golf Club closed on 31 March 2020 (golfsmissinglinks.co.uk); the land is grazing."},
+  {"id":"osmw40069675","name":"Belvoir Park Golf Club","note":"The club's own name (Wikipedia, club site)."},
+  {"id":"osmn12782615561","name":"The Wisley Golf Club (The Mill)","note":"One of the three nines at The Wisley; the map calls it only The Mill."}
+]

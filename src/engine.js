@@ -6,7 +6,9 @@
 
   var KEY = 'pencil.v1';
   var ACCENT = '#FF8C4A';
-  var DEFAULTS = { scores: 'colour', totals: 'strokes', holeInfo: 'par', tee: 0, length: 'all', units: 'm', screen: 'on', after: 'next', fmt: 'strokes' };
+  // Distances start in yards where scorecards are printed in yards (the phone's region says where), else metres.
+  var REGION = (function () { try { return (/[-_]([A-Za-z]{2})\b/.exec(navigator.language || '') || [])[1] || ''; } catch (e) { return ''; } })().toUpperCase();
+  var DEFAULTS = { scores: 'colour', totals: 'strokes', holeInfo: 'par', tee: 0, length: 'all', units: /^(US|GB|CA)$/.test(REGION) ? 'yd' : 'm', screen: 'on', after: 'next', fmt: 'strokes' };
 
   // ---- saved state ----
 

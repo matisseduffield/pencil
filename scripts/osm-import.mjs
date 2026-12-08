@@ -29,7 +29,9 @@ function post(url, body) {
       res.on('data', d => parts.push(d));
       res.on('end', () => {
         if (res.statusCode !== 200) return reject(new Error(url + ' answered ' + res.statusCode));
-        try { resolve(JSON.parse(Buffer.concat(parts).toString('utf8'))); } catch (e) { reject(e); }
+        const text = Buffer.concat(parts).toString('utf8');
+        // A busy map answers 200 with an XML page saying why: pass the reason on.
+        try { resolve(JSON.parse(text)); } catch (e) { reject(new Error(url + ': ' + ((/<remark>([^<]*)/.exec(text) || /<p>([^<]*)/.exec(text) || [])[1] || text.slice(0, 200)).trim())); }
       });
     });
     req.setTimeout(15 * 60000, () => req.destroy(new Error(url + ' took too long')));
@@ -40,13 +42,42 @@ function post(url, body) {
 
 async function overpass(query) {
   let last;
-  for (const url of SERVERS) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try { return await post(url, 'data=' + encodeURIComponent(query)); } catch (e) { last = e; }
+  // Round the servers, waiting longer each time: a busy one is usually free again in a minute or two.
+  for (let round = 0; round < 4; round++) {
+    for (const url of SERVERS) {
+      try { return await post(url, 'data=' + encodeURIComponent(query)); } catch (e) { last = e; console.error(String(e.message || e).slice(0, 300)); }
       await new Promise(r => setTimeout(r, 8000));
     }
+    await new Promise(r => setTimeout(r, 60000 * (round + 1)));
   }
   throw last;
+}
+
+// The country's courses and holes, in one question to the map. A big country is asked state by state (the
+// map gives up on a whole one), and a course drawn across a border, which both states answer with, is kept once.
+const BY_STATE = {
+  US: 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' '),
+  CA: 'AB BC MB NB NL NS NT NU ON PE QC SK YT'.split(' '),
+};
+const ask = area => `[out:json][timeout:600];
+${area}->.a;
+.a out ids;
+nwr["leisure"="golf_course"](area.a);
+out tags bb;
+way["golf"="hole"]["ref"](area.a);
+out tags geom;`;
+async function fetchCountry(code) {
+  if (!BY_STATE[code]) { const all = await overpass(ask(`area["ISO3166-1"="${code}"][admin_level=2]`)); return { elements: all.elements.filter(e => e.type !== 'area') }; }
+  const seen = new Set(), elements = [], missing = [];
+  for (const st of BY_STATE[code]) {
+    const part = await overpass(ask(`area["ISO3166-2"="${code}-${st}"]`));
+    if (!part.elements.some(e => e.type === 'area')) { missing.push(st); console.error(`${code}-${st}: the map has no such state`); continue; }
+    for (const e of part.elements) { if (e.type === 'area') continue; const k = e.type + e.id; if (!seen.has(k)) { seen.add(k); elements.push(e); } }
+    console.error(`${code}-${st}: ${part.elements.length}`);
+    await new Promise(r => setTimeout(r, 5000));
+  }
+  if (missing.length > BY_STATE[code].length / 10) throw new Error(`${code}: the map has no ${missing.join(', ')}`);
+  return { elements, missing };
 }
 
 // The map's answer is kept for a week (in .cache, which is not committed), so adding a club's card and
@@ -54,21 +85,17 @@ async function overpass(query) {
 async function answer(code, fresh) {
   const file = path.join(root, '.cache', `osm-${code}.json`);
   if (!fresh && fs.existsSync(file) && Date.now() - fs.statSync(file).mtimeMs < WEEK) return JSON.parse(fs.readFileSync(file, 'utf8'));
-  const data = await overpass(`[out:json][timeout:600];
-area["ISO3166-1"="${code}"][admin_level=2]->.a;
-nwr["leisure"="golf_course"](area.a);
-out tags bb;
-way["golf"="hole"]["ref"](area.a);
-out tags center;`);
+  const data = await fetchCountry(code);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(data));
   return data;
 }
 
-const args = process.argv.slice(2), fresh = args.includes('--fresh'), codes = args.filter(a => /^[A-Za-z]{2}$/.test(a));
+const args = process.argv.slice(2), fresh = args.includes('--fresh'), fetchOnly = args.includes('--fetch-only'), codes = args.filter(a => /^[A-Za-z]{2}$/.test(a));
 if (!codes.length) { console.error('Give one or more country codes, for example: AU NZ'); process.exit(1); }
 const today = new Date().toISOString().slice(0, 10);
 for (const code of codes.map(c => c.toUpperCase())) {
+  if (fetchOnly) { await answer(code, fresh); continue; }
   const cardsFile = path.join(root, `worker/cards/${code}.json`);
   const cards = fs.existsSync(cardsFile) ? JSON.parse(fs.readFileSync(cardsFile, 'utf8')) : [];
   const built = build(await answer(code, fresh), code, cards, today);

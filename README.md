@@ -326,8 +326,8 @@ number that passes every check would slip through.
 
 ## The course library
 
-One Cloudflare D1 database (`worker/schema.sql`). About 1,850 courses in Australia and New Zealand take
-0.4 MB; the whole world would be about 15 MB, so nothing about its size needs care. Each course is one row:
+One Cloudflare D1 database (`worker/schema.sql`). About 7,100 courses in Australia, New Zealand, the UK,
+Ireland, Canada and South Africa take about 2 MB; the whole world would be about 15 MB, so nothing about its size needs care. Each course is one row:
 its name, place, website and other names in columns, and its card as JSON (`par`, `si`, `tees` with lengths,
 rating and slope, and `women` where a club prints its own par for women; a tee's `wr` and `ws` are the
 women's rating and slope). The app does not use the women's figures yet; they are kept because clubs print them.
@@ -360,6 +360,23 @@ holds exactly what was typed.
     node scripts/osm-import.mjs AU NZ           # writes worker/seed/osm-AU.sql and osm-NZ.sql, and a summary
     npx.cmd --yes wrangler@4 d1 export pencil --remote --output backups\pencil-<date>.sql --config worker\wrangler.toml
     npx.cmd --yes wrangler@4 d1 execute pencil --remote --yes --file worker\seed\osm-AU.sql --config worker\wrangler.toml
+
+**Countries the cloud cannot reach the map from.** Claude's cloud sessions cannot reach the map's servers, so
+`.github/workflows/course-fetch.yml` asks for them: change `.github/course-fetch.txt` on a `claude/` branch to
+the country codes wanted (`GB IE ZA CA US`) and push. Each answer comes back gzipped in `raw/` on that branch;
+unzip it into `.cache/osm-<code>.json` and build as above. `raw/` is deleted before the branch is merged. The US
+and Canada are asked state by state (`BY_STATE` in `scripts/osm-import.mjs`).
+
+**How far the map's cards can be trusted** (spot checks, 8 December 2026). Agents checked 143 sampled courses
+in the UK, Ireland, South Africa and Canada against the clubs' own websites. About 97% were real, open courses
+in the right place. Cards were the weak part: pars put on the wrong holes, a few stroke indexes given and
+wrong, and nine holes of an eighteen-hole course. So a card from the map is now kept only when each hole's
+drawn length (tee to green) suits its par, stroke indexes only when every hole has one, and never nine holes
+of a course the map says has eighteen. Of the cards the length check turned away in Canada, most were wrong.
+Closed courses ("(closed)", `disused=yes`), practice grounds and driving ranges stay out, and a course the map
+calls only "Old Course" takes its venue's or owner's name ("St Andrews Links (Old Course)").
+OpenGolfAPI (US) was looked at and not used for cards: its bulk list has only names and total pars, and its
+hole data showed stroke indexes that were simply 1 to 18 in order.
 
 The map's answer is kept for a week in `.cache/` (not committed), so adding a club's card and building again
 does not ask the map each time; `--fresh` asks again. `backups/` is not committed either: a backup holds the

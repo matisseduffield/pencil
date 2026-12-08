@@ -43,6 +43,14 @@ test('search by name finds approved courses only', async () => {
   assert.equal((await body(await call(e, '/api/courses?q=100%25'))).courses.length, 0);
 });
 
+test('a word many courses share still finds the nearest ones first, even with hundreds far away', async () => {
+  const e = env();
+  const far = Array.from({ length: 400 }, (_, i) => ({ id: 'pinesfar' + String(i).padStart(8, '0'), name: 'Pines ' + i, par: PAR, lat: 40 + i / 100, lng: -100 }));
+  seed(e.DB, [...far, { id: 'pinesnear0000000', name: 'Adelaide Pines', par: PAR, lat: -34.9, lng: 138.6 }]);
+  const out = await body(await call(e, '/api/courses?q=pines&lat=-34.9&lng=138.58&limit=3'));
+  assert.equal(out.courses[0].name, 'Adelaide Pines');
+});
+
 test('nearest first when the phone says where it is, and nothing about the caller comes back', async () => {
   const out = await body(await call(env(), '/api/courses?lat=-34.9&lng=138.58&limit=3'));
   assert.deepEqual(out.courses.map(c => c.name), ['Riverside', 'Lakeside', 'Highfield']);
