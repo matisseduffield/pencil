@@ -41,7 +41,7 @@ stored again and that list updated. Privacy and Terms are far too long for a boa
 - One person keeps score for the group; their card is the one stats and handicap use.
 - Accounts are optional (since 1.1.0, `src/app/50-account.js`): the Telo One account Dailies has, on the same server
   (dailies repo, `worker/worker.js` and `docs/accounts.md`), with Pencil's copy under "pencil". Email code, Apple
-  (iPhone, `ios/Shell/SignIn.swift`) or Google (`GoogleSignIn.kt`; iPhone too once it has a client id). Shown once
+  (iPhone, `ios/Shell/SignIn.swift`) or Google (both; Android through `GoogleSignIn.kt`; OAuth clients in Google Cloud project telo-one: "Pencil iPhone" and three "Pencil Android" for the Play signing keys and the APK key). Shown once
   (`account.intro`): to a new phone after the welcome's first screen, to a phone with a player on its next launch;
   then Settings' first row. Signed in, the whole of `pencil.v1` (less unplayed library courses) is kept, saved 15
   seconds after a change and when the app leaves the front, read back on launch and return. Two phones are joined,
