@@ -7,15 +7,13 @@
     <h1 style="flex: 1; margin: 0; font-size: 17px; font-weight: 400; color: #A0A0A3">Share</h1>
   </header>
 
-  <sc-if value="{{hasGroup}}">
-    <div role="group" aria-label="Whose card" style="display: flex; gap: 22px; margin-top: 6px; flex: none">
+    <div role="group" aria-label="Which picture" style="display: flex; gap: 22px; margin-top: 6px; flex: none">
       <sc-for list="{{modes}}" as="o">
         <button aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="height: 44px; border: 0; padding: 0; background: none; font: inherit; font-size: 20px; color: {{o.fg}}; cursor: pointer">
           <span style="padding-bottom: 3px; border-bottom: 2px solid {{o.line}}">{{o.label}}</span>
         </button>
       </sc-for>
     </div>
-  </sc-if>
 
   <div style="flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 18px 0">
     <img alt="{{alt}}" src="{{src}}" style="display: block; max-width: 100%; max-height: calc(100dvh - 240px - var(--sat) - var(--sab)); border-radius: 10px; box-shadow: 0 0 0 1px #2E2E31, 0 18px 40px rgba(0,0,0,.5)">
