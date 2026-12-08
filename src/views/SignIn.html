@@ -1,0 +1,124 @@
+<style>
+.v-SignIn .si-hero{flex:1;display:grid;place-items:center;min-height:260px;margin:0 -24px;background:radial-gradient(circle at 50% 46%,rgba(78,140,88,.24),rgba(78,140,88,0) 60%)}
+.v-SignIn .si-orbit{position:relative;width:300px;height:300px}
+.v-SignIn .si-glow{position:absolute;inset:70px;border-radius:50%;background:radial-gradient(circle,rgba(255,140,74,.30),rgba(255,140,74,0) 70%);filter:blur(16px);animation:si-pulse 4s ease-in-out infinite}
+.v-SignIn .si-ring{position:absolute;border-radius:50%;border:1px solid rgba(234,234,234,.09)}
+.v-SignIn .si-r1{inset:20px}
+.v-SignIn .si-r2{inset:72px;border-style:dashed;border-color:rgba(234,234,234,.12)}
+.v-SignIn .si-core{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px;border-radius:22px;overflow:hidden;box-shadow:0 16px 36px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06)}
+.v-SignIn .si-core svg{display:block}
+.v-SignIn .si-spin{position:absolute;inset:20px;animation:si-spin 36s linear infinite}
+.v-SignIn .si-chip{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;display:grid;place-items:center;border-radius:16px;background:#232326;box-shadow:0 0 0 1px #2E2E31,0 10px 20px rgba(0,0,0,.35)}
+.v-SignIn .si-chip>span{display:grid;place-items:center;animation:si-spin 36s linear infinite reverse}
+.v-SignIn .si-n{font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums;font-size:24px;line-height:1;display:grid;place-items:center;width:34px;height:34px}
+.v-SignIn .si-n.c{border:1.5px solid currentColor;border-radius:50%}
+.v-SignIn .si-n.q{border:1.5px solid currentColor;border-radius:3px;width:30px;height:30px}
+@keyframes si-spin{to{transform:rotate(360deg)}}
+@keyframes si-pulse{50%{opacity:.55;transform:scale(.92)}}
+@media (prefers-reduced-motion: reduce){.v-SignIn .si-spin,.v-SignIn .si-chip>span,.v-SignIn .si-glow{animation:none}}
+.v-SignIn .si-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:56px;border:0;border-radius:16px;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.v-SignIn .si-btn svg,.v-SignIn .si-small svg{flex:none}
+.v-SignIn .si-small{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border:0;border-radius:14px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;background:#232326;box-shadow:inset 0 0 0 1px #3A3A3D;color:#EAEAEA}
+.v-SignIn .w-apple{background:#FFFFFF;color:#000000}
+.v-SignIn .w-google{background:#131314;box-shadow:inset 0 0 0 1px #8E918F;color:#E3E3E3}
+.v-SignIn .si-btn.w-email{background:#FF8C4A;color:#171719}
+.v-SignIn .si-small.w-email{background:#232326;box-shadow:inset 0 0 0 1px #3A3A3D;color:#EAEAEA}
+.v-SignIn button:active{opacity:.75}
+.v-SignIn button:disabled{opacity:.5;cursor:default}
+.v-SignIn .si-field{position:relative;display:block}
+.v-SignIn .si-field svg{position:absolute;left:18px;top:50%;transform:translateY(-50%);color:#6E6E72;pointer-events:none}
+.v-SignIn .si-field:focus-within svg{color:#FF8C4A}
+.v-SignIn .si-field input{box-sizing:border-box;width:100%;height:58px;padding:0 18px 0 50px;border:0;border-radius:16px;background:#232326;color:#EAEAEA;caret-color:#FF8C4A;font:inherit;font-size:18px;outline:none;box-shadow:inset 0 0 0 1px #3A3A3D}
+.v-SignIn .si-field input:focus{box-shadow:inset 0 0 0 1.5px #FF8C4A}
+.v-SignIn .si-field input::placeholder{color:#55555A}
+.v-SignIn .si-code{position:relative;display:block}
+.v-SignIn .si-code input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;font-size:16px;caret-color:transparent}
+.v-SignIn .si-digits{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.v-SignIn .si-digits i{display:grid;place-items:center;height:64px;border-radius:14px;background:#1E1E21;box-shadow:inset 0 0 0 1px #3A3A3D;font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums;font-style:normal;font-size:32px;color:#EAEAEA}
+.v-SignIn .si-digits i.on{box-shadow:inset 0 0 0 1.5px rgba(255,140,74,.5);color:#FF8C4A}
+.v-SignIn .si-code:focus-within .si-digits i.at{box-shadow:inset 0 0 0 2px #FF8C4A,0 0 0 5px rgba(255,140,74,.14)}
+.v-SignIn .si-code:focus-within .si-digits i.at:empty::after{content:"";width:2px;height:30px;border-radius:1px;background:#FF8C4A;animation:si-blink 1s steps(1) infinite}
+@keyframes si-blink{50%{opacity:0}}
+.v-SignIn .si-mini{position:relative;width:64px;height:64px;margin:0 auto 22px}
+.v-SignIn .si-mini .si-ic{width:64px;height:64px;border-radius:16px;overflow:hidden;box-shadow:0 12px 28px rgba(0,0,0,.5)}
+.v-SignIn .si-mini .si-ring{inset:-10px;border:1.5px dashed rgba(255,140,74,.35);animation:si-spin 18s linear infinite}
+.v-SignIn .si-badge{position:absolute;right:-10px;bottom:-8px;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#FF8C4A;color:#171719;box-shadow:0 0 0 4px #171719}
+</style>
+<div class="screen v-SignIn" style="--px: 24px; --pb: 22px; position: relative; display: flex; flex-direction: column">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; height: 48px; margin-left: -14px; flex: none">
+    <button aria-label="Back" onClick="{{back}}" style="width: 44px; height: 44px; border: 0; padding: 0; background: none; color: #EAEAEA; display: flex; align-items: center; justify-content: center; cursor: pointer; visibility: {{backVis}}">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </button>
+    <sc-if value="{{first}}"><sc-if value="{{isOut}}">
+      <button onClick="{{skip}}" style="height: 44px; margin-right: -10px; border: 0; padding: 0 10px; background: none; font: inherit; font-size: 16px; color: #A0A0A3; cursor: pointer">Skip</button>
+    </sc-if></sc-if>
+  </header>
+
+  <sc-if value="{{isOut}}">
+    <div class="si-hero" aria-hidden="true">
+      <div class="si-orbit">
+        <div class="si-glow"></div>
+        <div class="si-ring si-r1"></div>
+        <div class="si-ring si-r2"></div>
+        <div class="si-spin">
+          <span class="si-chip" style="transform: translate(110px, 0)"><span><span class="si-n c" style="color: #6AA8F0">3</span></span></span>
+          <span class="si-chip" style="transform: translate(55px, 95px)"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FF8C4A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4"></path><path d="M6 4h11l-2.5 4L17 12H6"></path></svg></span></span>
+          <span class="si-chip" style="transform: translate(-55px, 95px)"><span><span class="si-n" style="color: #4DBB7F">4</span></span></span>
+          <span class="si-chip" style="transform: translate(-110px, 0)"><span><svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#EAEAEA"></circle><g fill="#BDBDC0"><circle cx="9" cy="9" r="1.1"></circle><circle cx="13" cy="8" r="1.1"></circle><circle cx="15.5" cy="11.5" r="1.1"></circle><circle cx="11" cy="12.5" r="1.1"></circle><circle cx="8" cy="14" r="1.1"></circle><circle cx="13.5" cy="15.5" r="1.1"></circle></g></svg></span></span>
+          <span class="si-chip" style="transform: translate(-55px, -95px)"><span><span class="si-n q" style="color: #E9B949">5</span></span></span>
+          <span class="si-chip" style="transform: translate(55px, -95px)"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4DBB7F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l5-5 4 3 7-8"></path><path d="M15 7h5v5"></path></svg></span></span>
+        </div>
+        <div class="si-core"><svg width="96" height="96" viewBox="0 0 112 112" aria-hidden="true"><defs><clipPath id="pi7a"><rect width="112" height="112" rx="25"></rect></clipPath><filter id="pi7b" x="-50%" y="-150%" width="200%" height="400%"><feGaussianBlur stdDeviation="0.77"></feGaussianBlur></filter></defs><g clip-path="url(#pi7a)"><rect width="112" height="112" fill="#1D2A22"></rect><ellipse cx="56" cy="84.22" rx="42.88" ry="19.25" fill="#2E5A3C"></ellipse><ellipse cx="56" cy="83.78" rx="34.78" ry="14.22" fill="#4A8656"></ellipse><path d="M31.58 93.91 A32.81 16.41 0 0 0 65.18 70.07 A34.78 14.22 0 0 0 31.58 93.91 Z" fill="#5A9A63"></path><g fill="#0B1A10" opacity=".5" filter="url(#pi7b)"><polygon points="51.84,83.56 87.94,78.09 88.38,80.06 51.84,85.53"></polygon><polygon points="79.19,79.19 88.59,77.66 92.53,80.72 83.13,82.25"></polygon></g><ellipse cx="51.84" cy="84.22" rx="6.13" ry="2.08" fill="#0A120D"></ellipse><path d="M57.86 21.88 C66.06 19.91 75.03 24.28 86.63 22.09 L86.63 38.28 C75.03 40.47 66.06 36.09 57.86 38.06 Z" fill="#FF8C4A"></path><path d="M68.03 21.71 C70.99 22.05 74.1 22.51 77.44 22.67 L77.44 38.86 C74.1 38.7 70.99 38.23 68.03 37.9 Z" fill="#EC7634"></path><rect x="45.83" y="18.81" width="12.03" height="49.44" fill="#ECECEE"></rect><rect x="53.65" y="18.81" width="4.21" height="49.44" fill="#D2D2D6"></rect><rect x="49.44" y="18.81" width="0.6" height="49.44" fill="#D2D2D6" opacity=".7"></rect><rect x="45.83" y="18.81" width="12.03" height="2.41" fill="#C9C9CD"></rect><polygon points="45.83,68.03 51.84,68.03 51.84,84.44" fill="#F0C25B"></polygon><polygon points="51.84,68.03 57.86,68.03 51.84,84.44" fill="#D19A33"></polygon><path d="M45.83 67.92 Q48.84 69.96 51.84 67.92 Z" fill="#ECECEE"></path><path d="M51.84 67.92 Q54.85 69.96 57.86 67.92 Z" fill="#D2D2D6"></path><polygon points="49.68,78.53 54.01,78.53 51.84,84.44" fill="#1A1A1C"></polygon></g></svg></div>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0 26px; text-align: center">
+      <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-weight: 400; font-size: 36px; line-height: 1.1">Keep your rounds</h1>
+      <p style="margin: 0; font-size: 17px; color: #A0A0A3">On every phone. Optional.</p>
+    </div>
+    <div style="display: grid; gap: 12px; flex: none">
+      <sc-if value="{{bad}}"><p role="alert" style="margin: 0 0 2px; text-align: center; font-size: 15px; line-height: 1.4; color: #EC6A6E">{{bad}}</p></sc-if>
+      <button class="si-btn {{main.cls}}" onClick="{{main.go}}" disabled="{{busy}}"><sc-if value="{{main.isApple}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.77-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.9 1.15 9.15.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.78.74 2.99.72 1.24-.02 2.02-1.12 2.77-2.23.88-1.28 1.24-2.52 1.26-2.59-.03-.01-2.4-.92-2.42-3.66ZM14.1 5.86c.63-.77 1.06-1.83.94-2.9-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.27Z"/></svg></sc-if><sc-if value="{{main.isGoogle}}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1Z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.77.43 3.45 1.18 4.94l3.66-2.84Z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.3 9.14 5.38 12 5.38Z"/></svg></sc-if><sc-if value="{{main.isEmail}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg></sc-if><span>{{main.label}}</span></button>
+      <sc-if value="{{more.length}}">
+        <div style="display: flex; gap: 10px">
+          <sc-for list="{{more}}" as="w">
+            <button class="si-small {{w.cls}}" onClick="{{w.go}}" disabled="{{busy}}"><sc-if value="{{w.isApple}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.77-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.9 1.15 9.15.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.78.74 2.99.72 1.24-.02 2.02-1.12 2.77-2.23.88-1.28 1.24-2.52 1.26-2.59-.03-.01-2.4-.92-2.42-3.66ZM14.1 5.86c.63-.77 1.06-1.83.94-2.9-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.27Z"/></svg></sc-if><sc-if value="{{w.isGoogle}}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1Z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.77.43 3.45 1.18 4.94l3.66-2.84Z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.3 9.14 5.38 12 5.38Z"/></svg></sc-if><sc-if value="{{w.isEmail}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg></sc-if><span>{{w.label}}</span></button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{wide}}">
+        <button class="si-small {{wide.cls}}" onClick="{{wide.go}}" disabled="{{busy}}" style="flex: none; width: 100%"><sc-if value="{{wide.isApple}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.77-3.32-1.8-1.41-.14-2.76.83-3.47.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.75 2.27-1.6 2.78-.41 6.9 1.15 9.15.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.78.74 2.99.72 1.24-.02 2.02-1.12 2.77-2.23.88-1.28 1.24-2.52 1.26-2.59-.03-.01-2.4-.92-2.42-3.66ZM14.1 5.86c.63-.77 1.06-1.83.94-2.9-.91.04-2.02.61-2.67 1.37-.58.67-1.1 1.76-.96 2.8 1.02.08 2.06-.52 2.69-1.27Z"/></svg></sc-if><sc-if value="{{wide.isGoogle}}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1Z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.77.43 3.45 1.18 4.94l3.66-2.84Z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.06l3.66 2.84C6.71 7.3 9.14 5.38 12 5.38Z"/></svg></sc-if><sc-if value="{{wide.isEmail}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg></sc-if><span>{{wide.label}}</span></button>
+      </sc-if>
+      <p style="margin: 2px 0 -12px; display: flex; justify-content: center; align-items: center; font-size: 13px; color: #6E6E72">
+        <a href="https://icant.golf/terms/" target="_blank" rel="noopener" style="height: 36px; padding: 0 8px; display: flex; align-items: center; color: #8D8F96; text-decoration: none">Terms</a>&#183;<a href="https://icant.golf/privacy/" target="_blank" rel="noopener" style="height: 36px; padding: 0 8px; display: flex; align-items: center; color: #8D8F96; text-decoration: none">Privacy</a>
+      </p>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isEmail}}">
+    <form onSubmit="{{submit}}" novalidate style="display: grid; gap: 12px; padding-top: 28px">
+      <div class="si-mini" aria-hidden="true"><div class="si-ring"></div><div class="si-ic"><svg width="64" height="64" viewBox="0 0 112 112" aria-hidden="true"><defs><clipPath id="pi8a"><rect width="112" height="112" rx="25"></rect></clipPath><filter id="pi8b" x="-50%" y="-150%" width="200%" height="400%"><feGaussianBlur stdDeviation="0.77"></feGaussianBlur></filter></defs><g clip-path="url(#pi8a)"><rect width="112" height="112" fill="#1D2A22"></rect><ellipse cx="56" cy="84.22" rx="42.88" ry="19.25" fill="#2E5A3C"></ellipse><ellipse cx="56" cy="83.78" rx="34.78" ry="14.22" fill="#4A8656"></ellipse><path d="M31.58 93.91 A32.81 16.41 0 0 0 65.18 70.07 A34.78 14.22 0 0 0 31.58 93.91 Z" fill="#5A9A63"></path><g fill="#0B1A10" opacity=".5" filter="url(#pi8b)"><polygon points="51.84,83.56 87.94,78.09 88.38,80.06 51.84,85.53"></polygon><polygon points="79.19,79.19 88.59,77.66 92.53,80.72 83.13,82.25"></polygon></g><ellipse cx="51.84" cy="84.22" rx="6.13" ry="2.08" fill="#0A120D"></ellipse><path d="M57.86 21.88 C66.06 19.91 75.03 24.28 86.63 22.09 L86.63 38.28 C75.03 40.47 66.06 36.09 57.86 38.06 Z" fill="#FF8C4A"></path><path d="M68.03 21.71 C70.99 22.05 74.1 22.51 77.44 22.67 L77.44 38.86 C74.1 38.7 70.99 38.23 68.03 37.9 Z" fill="#EC7634"></path><rect x="45.83" y="18.81" width="12.03" height="49.44" fill="#ECECEE"></rect><rect x="53.65" y="18.81" width="4.21" height="49.44" fill="#D2D2D6"></rect><rect x="49.44" y="18.81" width="0.6" height="49.44" fill="#D2D2D6" opacity=".7"></rect><rect x="45.83" y="18.81" width="12.03" height="2.41" fill="#C9C9CD"></rect><polygon points="45.83,68.03 51.84,68.03 51.84,84.44" fill="#F0C25B"></polygon><polygon points="51.84,68.03 57.86,68.03 51.84,84.44" fill="#D19A33"></polygon><path d="M45.83 67.92 Q48.84 69.96 51.84 67.92 Z" fill="#ECECEE"></path><path d="M51.84 67.92 Q54.85 69.96 57.86 67.92 Z" fill="#D2D2D6"></path><polygon points="49.68,78.53 54.01,78.53 51.84,84.44" fill="#1A1A1C"></polygon></g></svg></div><span class="si-badge"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg></span></div>
+      <h1 style="margin: 0 0 14px; text-align: center; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-weight: 400; font-size: 32px; line-height: 1.15">What’s your email?</h1>
+      <label class="si-field"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg><input data-k="email" type="email" placeholder="name@email.com" autocomplete="email" inputmode="email" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="254" aria-label="Your email" value="{{email}}" onInput="{{setEmail}}"></label>
+      <sc-if value="{{bad}}"><p role="alert" style="margin: 0; text-align: center; font-size: 15px; line-height: 1.4; color: #EC6A6E">{{bad}}</p></sc-if>
+      <button class="si-btn" type="submit" disabled="{{busy}}" style="margin-top: 4px; background: #FF8C4A; color: #171719">Continue</button>
+    </form>
+  </sc-if>
+
+  <sc-if value="{{isCode}}">
+    <div style="display: grid; gap: 12px; padding-top: 28px">
+      <div class="si-mini" aria-hidden="true"><div class="si-ring"></div><div class="si-ic"><svg width="64" height="64" viewBox="0 0 112 112" aria-hidden="true"><defs><clipPath id="pi8a"><rect width="112" height="112" rx="25"></rect></clipPath><filter id="pi8b" x="-50%" y="-150%" width="200%" height="400%"><feGaussianBlur stdDeviation="0.77"></feGaussianBlur></filter></defs><g clip-path="url(#pi8a)"><rect width="112" height="112" fill="#1D2A22"></rect><ellipse cx="56" cy="84.22" rx="42.88" ry="19.25" fill="#2E5A3C"></ellipse><ellipse cx="56" cy="83.78" rx="34.78" ry="14.22" fill="#4A8656"></ellipse><path d="M31.58 93.91 A32.81 16.41 0 0 0 65.18 70.07 A34.78 14.22 0 0 0 31.58 93.91 Z" fill="#5A9A63"></path><g fill="#0B1A10" opacity=".5" filter="url(#pi8b)"><polygon points="51.84,83.56 87.94,78.09 88.38,80.06 51.84,85.53"></polygon><polygon points="79.19,79.19 88.59,77.66 92.53,80.72 83.13,82.25"></polygon></g><ellipse cx="51.84" cy="84.22" rx="6.13" ry="2.08" fill="#0A120D"></ellipse><path d="M57.86 21.88 C66.06 19.91 75.03 24.28 86.63 22.09 L86.63 38.28 C75.03 40.47 66.06 36.09 57.86 38.06 Z" fill="#FF8C4A"></path><path d="M68.03 21.71 C70.99 22.05 74.1 22.51 77.44 22.67 L77.44 38.86 C74.1 38.7 70.99 38.23 68.03 37.9 Z" fill="#EC7634"></path><rect x="45.83" y="18.81" width="12.03" height="49.44" fill="#ECECEE"></rect><rect x="53.65" y="18.81" width="4.21" height="49.44" fill="#D2D2D6"></rect><rect x="49.44" y="18.81" width="0.6" height="49.44" fill="#D2D2D6" opacity=".7"></rect><rect x="45.83" y="18.81" width="12.03" height="2.41" fill="#C9C9CD"></rect><polygon points="45.83,68.03 51.84,68.03 51.84,84.44" fill="#F0C25B"></polygon><polygon points="51.84,68.03 57.86,68.03 51.84,84.44" fill="#D19A33"></polygon><path d="M45.83 67.92 Q48.84 69.96 51.84 67.92 Z" fill="#ECECEE"></path><path d="M51.84 67.92 Q54.85 69.96 57.86 67.92 Z" fill="#D2D2D6"></path><polygon points="49.68,78.53 54.01,78.53 51.84,84.44" fill="#1A1A1C"></polygon></g></svg></div><span class="si-badge"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg></span></div>
+      <h1 style="margin: 0; text-align: center; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-weight: 400; font-size: 32px; line-height: 1.15">Enter the code</h1>
+      <p style="margin: 0 0 14px; text-align: center; font-size: 16px; line-height: 1.45; color: #A0A0A3">Sent to <b style="font-weight: 600; color: #EAEAEA; overflow-wrap: anywhere">{{email}}</b> <button onClick="{{change}}" style="border: 0; padding: 0; background: none; font: inherit; font-weight: 600; color: #FF8C4A; cursor: pointer">Change</button></p>
+      <label class="si-code">
+        <span class="si-digits" aria-hidden="true"><sc-for list="{{digits}}" as="d"><i class="{{d.cls}}">{{d.v}}</i></sc-for></span>
+        <input data-k="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]*" enterkeyhint="go" maxlength="6" aria-label="The 6-digit code" value="{{code}}" onInput="{{setCode}}">
+      </label>
+      <sc-if value="{{bad}}"><p role="alert" style="margin: 0; text-align: center; font-size: 15px; line-height: 1.4; color: #EC6A6E">{{bad}}</p></sc-if>
+      <p style="margin: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #8D8F96; font-variant-numeric: tabular-nums">
+        <sc-if value="{{waiting}}">{{waitText}}</sc-if>
+        <sc-if value="{{resendOn}}"><button onClick="{{resend}}" disabled="{{busy}}" style="height: 44px; border: 0; padding: 0 8px; background: none; font: inherit; font-weight: 600; color: #FF8C4A; cursor: pointer">Resend code</button></sc-if>
+      </p>
+    </div>
+  </sc-if>
+</div>

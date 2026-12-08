@@ -122,9 +122,11 @@
     port.onmessage = function (e) {
       var msg;
       try { msg = JSON.parse(e.data); } catch (x) { return; }
+      // Continue with Apple or Google, answered (src/app/50-account.js).
+      if (msg.type === 'signIn') { if (P.account) P.account.answer(msg); return; }
       if (msg.type !== 'info') return;
-      var was = P.app.info, same = was && was.version === msg.version && was.location === msg.location && was.camera === msg.camera;
-      P.app.info = msg;                                // { version, location, camera }: the last two say what the phone already allows
+      var was = P.app.info, same = was && was.version === msg.version && was.location === msg.location && was.camera === msg.camera && String(was.signIn) === String(msg.signIn);
+      P.app.info = msg;                                // { version, location, camera, signIn }: location and camera say what the phone already allows; signIn, the ways into an account it can do itself
       if (quietLocate && msg.location) { quietLocate = false; P.lib.locate(true); }
       // The phone says this again each time the app comes back to the front. Only what changed needs a redraw.
       // The round's live score is sent again either way: notifications or Live Activities may have just been

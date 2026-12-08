@@ -9,6 +9,8 @@
     tpl: 'Welcome',
     vals: function (ctx) {
       if (ctx.state.me && ctx.ui.step == null) return { redirect: '#/' };
+      // #/welcome/name: straight to the first question (back from the sign-in screen, or past it).
+      if (ctx.ui.step == null && ctx.args[0] === 'name') ctx.ui.step = 1;
       var ui = ctx.ui, step = ui.step || 0, name = (ui.name || '').trim(), hcp = ui.hcp || '';
       var start = L.parseHcp(hcp);
       function finish() {
@@ -25,6 +27,8 @@
         if (step === 1 && !name) return;
         // The one place Pencil asks without being on a list of courses: the phone shows its own prompt now.
         if (step === 3) P.lib.locate(false);
+        // After the first screen: the optional sign-in, once, so a returning golfer gets their rounds back.
+        if (step === 0 && P.account && !P.account.signedIn() && !P.account.introSeen()) return ctx.go('#/signin/first');
         ctx.set({ step: Math.min(4, after(step)) });
       }
       return {
@@ -99,8 +103,10 @@
     vals: function (ctx) {
       var set = ctx.state.settings;
       function choose(key, value) { ctx.update(function (st) { st.settings[key] = value; }); }
+      var acc = P.account ? P.account.row() : { label: 'Sign in', sub: '', href: '#/signin', on: false };
       return {
         title: 'Settings',
+        account: Object.assign({ off: !acc.on }, acc),
         styles: [['colour', 'Colour'], ['classic', 'Classic']].map(function (o, i) {
           var on = set.scores === o[0], classic = o[0] === 'classic';
           return {

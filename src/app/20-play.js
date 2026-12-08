@@ -270,6 +270,7 @@
   function removeRound(st, id) {
     st.rounds = st.rounds.filter(function (x) { return x.id !== id; });
     if (st.current === id) st.current = null;
+    st.gone = (st.gone || []).concat(id).slice(-500);
     st.friends = st.friends.filter(function (name) {
       return st.rounds.some(function (r) { return r.players.some(function (p) { return p.name === name; }); });
     });

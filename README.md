@@ -38,7 +38,15 @@ stored again and that list updated. Privacy and Terms are far too long for a boa
 ## Decisions worth knowing
 
 - Dark only. No light mode.
-- No accounts. One person keeps score for the group; their card is the one stats and handicap use.
+- One person keeps score for the group; their card is the one stats and handicap use.
+- Accounts are optional (since 1.1.0, `src/app/50-account.js`): the Telo One account Dailies has, on the same server
+  (dailies repo, `worker/worker.js` and `docs/accounts.md`), with Pencil's copy under "pencil". Email code, Apple
+  (iPhone, `ios/Shell/SignIn.swift`) or Google (`GoogleSignIn.kt`; iPhone too once it has a client id). Shown once
+  (`account.intro`): to a new phone after the welcome's first screen, to a phone with a player on its next launch;
+  then Settings' first row. Signed in, the whole of `pencil.v1` (less unplayed library courses) is kept, saved 15
+  seconds after a change and when the app leaves the front, read back on launch and return. Two phones are joined,
+  never overwritten (`L.joinStates`): a round edited is stamped `at`, a deleted one's id goes in `gone`.
+  Erase signs the phone out.
 - Handicap is World Handicap System arithmetic (best 8 of the last 20 differentials, net double bogey cap,
   the short-record table from 3 rounds). It is a guide for a group, not an official handicap. A course with no
   rating or slope counts as rated at its par with slope 113. Finished rounds count, nines as the World Handicap
@@ -73,7 +81,8 @@ stored again and that list updated. Privacy and Terms are far too long for a boa
 - If a screen fails to draw, the engine shows "That screen didn't open" with a way home; saved data is not touched.
 - `scripts/shots.mjs` takes `SIZE=360x640` to check small phones.
 - Privacy rules the code keeps, and new code must keep too:
-  - The server never sends anything about the caller back, and the app saves only a course's own details.
+  - The course server never sends anything about the caller back, and the app saves only a course's own details.
+    The account server is the one exception, and only for someone who signs in.
   - The phone's position leaves the phone rounded to two decimal places.
   - A scorecard photo is redrawn through a canvas before it is sent (`shrink()` in `src/app/40-scan.js`: at most
     1568 px on the long edge, JPEG). That strips the camera's hidden location, time and phone model, and keeps

@@ -32,6 +32,7 @@ import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.ScriptHandler
 import androidx.webkit.WebMessageCompat
@@ -42,6 +43,7 @@ import com.matisseduffield.pencil.updates.AppUpdates
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /**
  * Hosts the screens in web/ (bundled as assets) in a WebView. The asset loader serves them from a
@@ -381,6 +383,13 @@ class MainActivity : ComponentActivity() {
             "haptic" -> web.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             // The round being played, in a notification that stays while it does (null: none is on).
             "live" -> runOnUiThread { live.show(msg.optJSONObject("round")) }
+            // Continue with Google, for the optional account: Google's token goes back to the page, which
+            // sends it to the server. Apple is the iPhone app's only.
+            "signIn" -> if (msg.optString("provider") == "google") {
+                lifecycleScope.launch { runCatching { page?.postMessage(GoogleSignIn.run(this@MainActivity).toString()) } }
+            } else {
+                runCatching { page?.postMessage(JSONObject().put("type", "signIn").put("provider", msg.optString("provider")).put("error", "unavailable").toString()) }
+            }
         }
     }
 
@@ -419,6 +428,8 @@ class MainActivity : ComponentActivity() {
             .put("version", BuildConfig.VERSION_NAME)
             .put("location", locationAllowed())
             .put("camera", cameraAllowed())
+            // The ways into an account this app can do itself (email is always there).
+            .put("signIn", org.json.JSONArray(if (GoogleSignIn.available) listOf("google") else emptyList<String>()))
         runCatching { page?.postMessage(info.toString()) }
     }
 }
