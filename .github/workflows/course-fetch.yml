@@ -57,8 +57,11 @@ jobs:
     needs: fetch
     if: always()
     runs-on: ubuntu-latest
+    concurrency: course-fetch-commit
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - uses: actions/download-artifact@v4
         with:
           path: raw
@@ -70,4 +73,4 @@ jobs:
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add raw
           git commit -m "Raw course data: $(cat .github/course-fetch.txt | xargs)" || exit 0
-          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs -q && git push && exit 0; sleep 10; done; exit 1
