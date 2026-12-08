@@ -3,7 +3,11 @@
 import L from '../src/lib.js';
 import { DOTS, LENGTHS, fullIndex, checkCard } from '../worker/rules.mjs';
 
-const NOT_A_COURSE = /driving range|mini.?golf|minigolf|putt.?putt|disc golf|frisbee|foot.?golf|pitch.?(and|&|n).?putt|simulator/i;
+const NOT_A_COURSE = /driving range|mini.?golf|minigolf|putt.?putt|disc golf|frisbee|foot.?golf|pitch.?(and|&|n).?putt|simulator|adventure golf|crazy golf|putting green|\btopgolf\b|practice (ground|area|range|facility)|golf range\b/i;
+// A course the map says has closed: by its name, or by the tags mappers use for a place that is gone.
+const CLOSED_NAME = /\b(closed|former|abandoned|disused|defunct)\b|\(old\)/i;
+export const closed = tags => CLOSED_NAME.test(tags.name || '') || ['disused', 'abandoned'].some(k => tags[k] === 'yes')
+  || /^closed$/i.test(tags.opening_hours || '') || (/^\d{4}/.test(tags.end_date || '') && tags.end_date.slice(0, 4) <= String(new Date().getFullYear()));
 const NOT_A_CLUB_SITE = /(^|\.)(facebook|instagram|twitter|x|linkedin|youtube|tripadvisor|google|wikipedia)\.[a-z.]+$/i;
 const EMPTY_TEE = { name: '', dot: DOTS.white, m: null, rating: null, slope: null };
 
@@ -48,8 +52,9 @@ export function labelOf(tags) {
 function metres(v) {
   const n = parseFloat(v);
   if (!Number.isFinite(n)) return null;
-  const m = /y/i.test(String(v)) ? n / 1.09361 : n;
-  return m >= 30 && m <= 800 ? Math.round(m) : null;
+  // Yards are kept to a tenth of a metre, so the app shows the yards the card has (src/lib.js, fromYards).
+  const m = /y/i.test(String(v)) ? Math.round(n / 1.09361 * 10) / 10 : Math.round(n);
+  return m >= 30 && m <= 800 ? m : null;
 }
 
 // The card for holes 1..n if every one is there and they agree; otherwise nothing.
@@ -117,7 +122,7 @@ export function build(data, code, cards = [], today) {
     const b = e.bounds || { minlat: at.lat, maxlat: at.lat, minlon: at.lng, maxlon: at.lng };
     // A course drawn with no name is kept apart, as a place a player's course can be matched to (worker/place.mjs).
     if (!e.tags.name && !name && e.tags.leisure === 'golf_course') { unnamed.push({ id: 'osm' + e.type[0] + e.id, at, b, area: (b.maxlat - b.minlat) * (b.maxlon - b.minlon) }); continue; }
-    if (name.length < 3 || NOT_A_COURSE.test(name)) continue;
+    if (name.length < 3 || NOT_A_COURSE.test(name) || closed(e.tags)) continue;
     places.push({
       id: 'osm' + e.type[0] + e.id, name, at, b, area: (b.maxlat - b.minlat) * (b.maxlon - b.minlon), tags: e.tags, holes: [],
       website: website(e.tags), aka: otherNames(e.tags, name),
