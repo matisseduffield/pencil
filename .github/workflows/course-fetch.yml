@@ -43,11 +43,12 @@ jobs:
             node scripts/oga-fetch.mjs .cache/oga-US.json
             gzip -9 -c .cache/oga-US.json > raw/oga-US.json.gz
           else
-            node scripts/osm-import.mjs ${{ matrix.what }} --fresh --fetch-only
+            node scripts/osm-import.mjs ${{ matrix.what }} --fresh --fetch-only 2> >(tee raw/log-${{ matrix.what }}.txt >&2)
             gzip -9 -c .cache/osm-${{ matrix.what }}.json > raw/osm-${{ matrix.what }}.json.gz
           fi
           ls -la raw
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: raw-${{ matrix.what }}
           path: raw/

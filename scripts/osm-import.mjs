@@ -57,17 +57,18 @@ const BY_STATE = {
 };
 const ask = area => `[out:json][timeout:600];
 ${area}->.a;
+.a out ids;
 nwr["leisure"="golf_course"](area.a);
 out tags bb;
 way["golf"="hole"]["ref"](area.a);
 out tags center;`;
 async function fetchCountry(code) {
-  if (!BY_STATE[code]) return overpass(ask(`area["ISO3166-1"="${code}"][admin_level=2]`));
+  if (!BY_STATE[code]) { const all = await overpass(ask(`area["ISO3166-1"="${code}"][admin_level=2]`)); return { elements: all.elements.filter(e => e.type !== 'area') }; }
   const seen = new Set(), elements = [];
   for (const st of BY_STATE[code]) {
     const part = await overpass(ask(`area["ISO3166-2"="${code}-${st}"]`));
-    if (!part.elements.length) throw new Error(`${code}-${st}: the map answered with nothing`);
-    for (const e of part.elements) { const k = e.type + e.id; if (!seen.has(k)) { seen.add(k); elements.push(e); } }
+    if (!part.elements.some(e => e.type === 'area')) throw new Error(`${code}-${st}: the map has no such state`);
+    for (const e of part.elements) { if (e.type === 'area') continue; const k = e.type + e.id; if (!seen.has(k)) { seen.add(k); elements.push(e); } }
     console.error(`${code}-${st}: ${part.elements.length}`);
   }
   return { elements };
