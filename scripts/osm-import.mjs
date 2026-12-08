@@ -70,14 +70,25 @@ async function fetchCountry(code) {
   if (!BY_STATE[code]) { const all = await overpass(ask(`area["ISO3166-1"="${code}"][admin_level=2]`)); return { elements: all.elements.filter(e => e.type !== 'area') }; }
   const seen = new Set(), elements = [], missing = [];
   for (const st of BY_STATE[code]) {
-    const part = await overpass(ask(`area["ISO3166-2"="${code}-${st}"]`));
+    const part = await stateAnswer(`${code}-${st}`);
     if (!part.elements.some(e => e.type === 'area')) { missing.push(st); console.error(`${code}-${st}: the map has no such state`); continue; }
     for (const e of part.elements) { if (e.type === 'area') continue; const k = e.type + e.id; if (!seen.has(k)) { seen.add(k); elements.push(e); } }
     console.error(`${code}-${st}: ${part.elements.length}`);
-    await new Promise(r => setTimeout(r, 5000));
   }
   if (missing.length > BY_STATE[code].length / 10) throw new Error(`${code}: the map has no ${missing.join(', ')}`);
   return { elements, missing };
+}
+
+// One state's answer, kept in .cache/osm-US-CA.json and so on: the fetch workflow asks for states one job at a
+// time (node scripts/osm-import.mjs US-CA --fetch-only), and building the country then uses what it saved.
+async function stateAnswer(st, fresh) {
+  const file = path.join(root, '.cache', `osm-${st}.json`);
+  if (!fresh && fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
+  const part = await overpass(ask(`area["ISO3166-2"="${st}"]`));
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(part));
+  await new Promise(r => setTimeout(r, 5000));
+  return part;
 }
 
 // The map's answer is kept for a week (in .cache, which is not committed), so adding a club's card and
@@ -92,6 +103,8 @@ async function answer(code, fresh) {
 }
 
 const args = process.argv.slice(2), fresh = args.includes('--fresh'), fetchOnly = args.includes('--fetch-only'), codes = args.filter(a => /^[A-Za-z]{2}$/.test(a));
+for (const st of args.filter(a => /^[A-Za-z]{2}-[A-Za-z]{2}$/.test(a))) await stateAnswer(st.toUpperCase(), fresh);
+if (!codes.length && args.some(a => /^[A-Za-z]{2}-[A-Za-z]{2}$/.test(a))) process.exit(0);
 if (!codes.length) { console.error('Give one or more country codes, for example: AU NZ'); process.exit(1); }
 const today = new Date().toISOString().slice(0, 10);
 for (const code of codes.map(c => c.toUpperCase())) {
