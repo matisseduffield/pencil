@@ -140,6 +140,16 @@ CREATE TABLE IF NOT EXISTS store_daily (
   active INTEGER,
   PRIMARY KEY (store, app, period)
 );
+-- First downloads by country, from the same reports (Apple: one row an app, country and day or month; Play: a day).
+CREATE TABLE IF NOT EXISTS store_country (
+  store TEXT NOT NULL,
+  app TEXT NOT NULL,
+  name TEXT NOT NULL,
+  country TEXT NOT NULL,
+  period TEXT NOT NULL,
+  installs INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (store, app, country, period)
+);
 -- Which store reports have been read (and when each store last worked, or why it did not).
 CREATE TABLE IF NOT EXISTS store_seen (
   k TEXT PRIMARY KEY,

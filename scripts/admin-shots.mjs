@@ -18,16 +18,32 @@ const db = env.DB.raw, day = k => new Date(Date.now() + k * 86400000).toISOStrin
 // Made-up history: phones a day, a few courses and corrections, and downloads for four apps.
 let r = 7;
 const rand = () => ((r = (r * 16807) % 2147483647) / 2147483647);
-for (let k = -29; k < 0; k++) {
-  const phones = Math.round(14 + (29 + k) * 0.9 + rand() * 9 + ([0, 6].includes(new Date(day(k)).getUTCDay()) ? 12 : 0));
+for (let k = -400; k < 0; k++) {
+  const weekend = [0, 6].includes(new Date(day(k)).getUTCDay());
+  const phones = Math.max(0, Math.round(3 + Math.max(0, 300 + k) * 0.14 + rand() * 7 + (weekend ? 14 : new Date(day(k)).getUTCDay() === 3 ? 5 : 0)));
+  if (k < -300) continue;
   db.prepare('INSERT INTO daily VALUES (?, ?, ?, ?)').run(day(k), 'search', phones, phones * 4);
   db.prepare('INSERT INTO daily VALUES (?, ?, ?, ?)').run(day(k), 'scan', Math.round(rand() * 4), Math.round(rand() * 6));
   for (const [store, name, app, base] of [['apple', 'Pencil', '1', 6], ['play', 'Pencil', 'com.matisseduffield.pencil', 4], ['apple', 'Dailies', '2', 9], ['play', 'Dailies', 'com.matisseduffield.ladder', 7], ['apple', 'Muster', '3', 3], ['play', 'Muster', 'com.matisseduffield.muster', 2], ['apple', 'Nudge', '4', 1]]) {
     if (k > -3) continue;                        // the stores run a couple of days behind
-    db.prepare('INSERT INTO store_daily (store, app, name, period, installs, active) VALUES (?, ?, ?, ?, ?, ?)').run(store, app, name, day(k), Math.round(base * (0.5 + rand() * 1.2) + (k > -12 ? base * 0.6 : 0)), store === 'play' ? 40 + base * 9 : null);
+    const v = Math.round(base * (0.5 + rand() * 1.2) * (1 + (k + 182) / 400) + (k > -12 ? base * 0.6 : 0));
+    db.prepare('INSERT INTO store_daily (store, app, name, period, installs, uninstalls, active) VALUES (?, ?, ?, ?, ?, ?, ?)').run(store, app, name, day(k), v, store === 'play' ? Math.round(v * 0.2 * rand()) : 0, store === 'play' ? 40 + base * 9 : null);
+    for (const [cc, w] of [['AU', 0.62], ['NZ', 0.14], ['GB', 0.08], ['US', 0.07], ['IE', 0.03], ['ZA', 0.03]]) {
+      const c = Math.round(v * w * (0.6 + rand() * 0.8));
+      if (c) db.prepare('INSERT INTO store_country (store, app, name, country, period, installs) VALUES (?, ?, ?, ?, ?, ?)').run(store, app, name, cc, day(k), c);
+    }
   }
 }
 for (const [store, name, app, n] of [['apple', 'Nudge', '4', 210], ['apple', 'Muster', '3', 64]]) db.prepare('INSERT INTO store_daily (store, app, name, period, installs) VALUES (?, ?, ?, ?, ?)').run(store, app, name, '2026-09', n);
+// The real library's positions, if a copy is given (lat, lng, cc, status, src, holes, card_src): open data.
+if (process.env.COURSES_FIXTURE) {
+  const put = db.prepare("INSERT INTO courses (id, name, name_lc, holes, lat, lng, data, status, src, created, cc, card_src) VALUES (?, 'x', 'x', ?, ?, ?, '{}', ?, ?, '2026-11-29', ?, ?)");
+  JSON.parse(fs.readFileSync(process.env.COURSES_FIXTURE, 'utf8')).forEach((c, i) => put.run('fx' + i, c[5], c[0], c[1], c[3], c[4], c[2], c[6]));
+  // A few made-up player courses among them, to show how they look.
+  for (const [lat, lng] of [[-34.93, 138.6], [-37.81, 144.96], [-33.87, 151.2], [-27.47, 153.02], [-31.95, 115.86], [-36.85, 174.76], [-42.88, 147.32], [-35.02, 138.52], [-34.75, 138.66]]) {
+    put.run('pl' + lat, 18, lat + (rand() - 0.5) * 0.4, lng + (rand() - 0.5) * 0.4, 'ok', 'osm+user', 'AU', 'user');
+  }
+}
 db.prepare("INSERT INTO limits VALUES ('search:aa', ?, 3), ('search:bb', ?, 2), ('search:cc', ?, 6)").run(day(0), day(0), day(0));
 db.prepare("INSERT INTO store_seen VALUES ('apple:ok', ?), ('play:ok', ?)").run(new Date(Date.now() - 3 * 3600e3).toISOString(), new Date(Date.now() - 3 * 3600e3).toISOString());
 const C = (id, name, status, src, created, place, who) => db.prepare("INSERT INTO courses (id, name, name_lc, holes, data, status, src, created, place, cc, who, card_src, card_at) VALUES (?, ?, ?, 18, '{}', ?, ?, ?, ?, 'AU', ?, ?, ?)").run(id, name, name.toLowerCase(), status, src, created, place, who, src, created);

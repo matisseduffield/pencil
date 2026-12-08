@@ -17,7 +17,7 @@ const FIRST = new Set(['1', '1F', '1T', 'F1', '1E', '1EP', '1EU']);
 const AGAIN = new Set(['3', '3F', '3T', 'F3']);
 const UPDATE = new Set(['7', '7F', '7T', 'F7']);
 // Requests one run may spend on each store (a Worker on the free plan gets 50 in all).
-const APPLE_BUDGET = 30, PLAY_BUDGET = 12;
+const APPLE_BUDGET = 30, PLAY_BUDGET = 16;
 // Months before last month come from Apple's monthly report; from the first of last month, from its daily one.
 const MONTHS_BACK = 12;
 
@@ -96,7 +96,27 @@ export function readAppleReport(tsv) {
   return [...apps.values()];
 }
 
-// Play's installs overview CSV (UTF-16 with a byte-order mark, or plain UTF-8) -> one row a day.
+// The same report, first downloads by country: one row an app and country.
+export function readAppleCountries(tsv) {
+  const lines = tsv.split(/\r?\n/).filter(Boolean);
+  if (!lines.length) return [];
+  const head = lines[0].split('\t'), col = n => head.indexOf(n);
+  const [cId, cTitle, cType, cUnits, cParent, cCountry] = ['Apple Identifier', 'Title', 'Product Type Identifier', 'Units', 'Parent Identifier', 'Country Code'].map(col);
+  if (cCountry < 0) return [];
+  const out = new Map();
+  for (const line of lines.slice(1)) {
+    const f = line.split('\t');
+    if (cParent >= 0 && (f[cParent] || '').trim()) continue;
+    if (!FIRST.has((f[cType] || '').trim())) continue;
+    const app = (f[cId] || '').trim(), country = (f[cCountry] || '').trim().toUpperCase(), k = app + '|' + country;
+    const r = out.get(k) || { app, name: shortName(f[cTitle]), country, installs: 0 };
+    r.installs += Number(f[cUnits]) || 0;
+    out.set(k, r);
+  }
+  return [...out.values()];
+}
+
+// Play's installs CSV, the overview or the one by country (UTF-16 with a byte-order mark, or plain UTF-8) -> one row a day.
 export function readPlayCsv(bytes) {
   const u8 = new Uint8Array(bytes);
   const text = u8[0] === 0xff && u8[1] === 0xfe ? new TextDecoder('utf-16le').decode(u8.subarray(2)) : new TextDecoder().decode(u8).replace(/^﻿/, '');
@@ -104,9 +124,11 @@ export function readPlayCsv(bytes) {
   if (!rows.length) return [];
   const head = rows[0].map(h => h.trim()), col = n => head.indexOf(n);
   const pick = (f, ...names) => { for (const n of names) { const k = col(n); if (k >= 0 && f[k] !== '' && f[k] != null) return Number(f[k]) || 0; } return null; };
+  const cCountry = col('Country');
   return rows.slice(1).map(f => ({
     period: (f[col('Date')] || '').trim(),
     app: (f[col('Package Name')] || '').trim(),
+    ...(cCountry >= 0 ? { country: (f[cCountry] || '').trim().toUpperCase() } : {}),
     installs: pick(f, 'Daily User Installs', 'Daily Device Installs') || 0,
     updates: pick(f, 'Daily Device Upgrades', 'Update events') || 0,
     uninstalls: pick(f, 'Daily User Uninstalls', 'Daily Device Uninstalls') || 0,
@@ -130,6 +152,12 @@ async function put(env, store, r) {
   await env.DB.prepare(`INSERT INTO store_daily (store, app, name, period, installs, redownloads, updates, uninstalls, active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (store, app, period) DO UPDATE SET name = excluded.name, installs = excluded.installs, redownloads = excluded.redownloads, updates = excluded.updates, uninstalls = excluded.uninstalls, active = excluded.active`)
     .bind(store, r.app, r.name || shortName(r.app), r.period, r.installs || 0, r.redownloads || 0, r.updates || 0, r.uninstalls || 0, r.active ?? null).run();
+}
+async function putCountry(env, store, r) {
+  if (!r.country || !r.installs) return;
+  await env.DB.prepare(`INSERT INTO store_country (store, app, name, country, period, installs) VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT (store, app, country, period) DO UPDATE SET name = excluded.name, installs = excluded.installs`)
+    .bind(store, r.app, r.name || shortName(r.app), r.country, r.period, r.installs).run();
 }
 const seenKey = (store, what) => store + ':' + what;
 async function seen(env, key) { return (await env.DB.prepare('SELECT v FROM store_seen WHERE k = ?').bind(key).first())?.v ?? null; }
@@ -157,6 +185,7 @@ async function refreshApple(env, fetcher) {
     if (!res.ok) continue;
     const tsv = await new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).text();
     for (const a of readAppleReport(tsv)) await put(env, 'apple', { ...a, period });
+    for (const c of readAppleCountries(tsv)) await putCountry(env, 'apple', { ...c, period });
     await mark(env, key, new Date().toISOString());
     got++;
   }
@@ -174,7 +203,7 @@ async function refreshPlay(env, fetcher) {
     spent++;
     if (!res.ok) throw new Error('play list ' + res.status);
     const out = await res.json();
-    files = files.concat((out.items || []).filter(i => i.name.endsWith('_overview.csv')));
+    files = files.concat((out.items || []).filter(i => i.name.endsWith('_overview.csv') || i.name.endsWith('_country.csv')));
     pageToken = out.nextPageToken || '';
   } while (pageToken && spent < 4);
   files.sort((a, b) => b.name.localeCompare(a.name));
@@ -185,7 +214,7 @@ async function refreshPlay(env, fetcher) {
     spent++;
     const res = await fetcher(`https://storage.googleapis.com/storage/v1/b/${bucket}/o/${encodeURIComponent(f.name)}?alt=media`, { headers: auth });
     if (!res.ok) continue;
-    for (const r of readPlayCsv(await res.arrayBuffer())) await put(env, 'play', r);
+    for (const r of readPlayCsv(await res.arrayBuffer())) await (r.country ? putCountry(env, 'play', r) : put(env, 'play', r));
     await mark(env, key, f.updated);
     got++;
   }

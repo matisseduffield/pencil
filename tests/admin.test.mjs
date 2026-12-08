@@ -64,7 +64,8 @@ test('the page shows the library and the activity, with nothing about the caller
   const html = render(d);
   assert.match(html, /Pine &lt;b&gt;Valley&lt;\/b&gt;/);
   assert.match(html, /#abcd/);
-  assert.match(html, /Connect the App Store and Google Play/);
+  assert.match(html, /once the App Store and Google Play keys are in/);
+  for (const r of [7, 90, 365]) assert.match(render(await gather(e, r)), /aria-current="page">\w+</);
 });
 
 test('Apple’s summary report: first downloads, downloads again and updates, without in-app purchases', () => {
@@ -104,7 +105,7 @@ test('reading both stores with their keys, each report once', async () => {
   });
   const asked = [];
   const yesterday = windowDays()[0];
-  const tsv = 'Title\tProduct Type Identifier\tUnits\tApple Identifier\tParent Identifier\nPencil\t1F\t3\t111\t\n';
+  const tsv = 'Title\tProduct Type Identifier\tUnits\tApple Identifier\tParent Identifier\tCountry Code\nPencil\t1F\t3\t111\t\tAU\n';
   const fetcher = async (u, init = {}) => {
     u = String(u); asked.push(u);
     if (u.startsWith('https://api.appstoreconnect.apple.com/')) {
@@ -113,17 +114,20 @@ test('reading both stores with their keys, each report once', async () => {
     }
     if (u === 'https://oauth2.googleapis.com/token') return new Response(JSON.stringify({ access_token: 'tok' }));
     if (u.includes('/o?')) return new Response(JSON.stringify({ items: [{ name: 'stats/installs/installs_com.matisseduffield.pencil_202612_overview.csv', updated: 'u1' }, { name: 'stats/installs/installs_com.matisseduffield.pencil_202612_country.csv', updated: 'u1' }] }));
+    if (u.includes('country.csv') && u.includes('alt=media')) return new Response('Date,Package Name,Country,Daily User Installs\n' + yesterday + ',com.matisseduffield.pencil,nz,2\n');
     if (u.includes('alt=media')) return new Response('Date,Package Name,Daily User Installs\n' + yesterday + ',com.matisseduffield.pencil,2\n');
     return new Response('', { status: 404 });
   };
   await refreshStores(e, fetcher);
   const rows = e.DB.raw.prepare('SELECT store, name, period, installs FROM store_daily ORDER BY store').all().map(r => ({ ...r }));
   assert.deepEqual(rows, [{ store: 'apple', name: 'Pencil', period: yesterday, installs: 3 }, { store: 'play', name: 'Pencil', period: yesterday, installs: 2 }]);
-  assert.equal(asked.filter(u => u.includes('alt=media')).length, 1);
+  assert.equal(asked.filter(u => u.includes('alt=media')).length, 2);
+  assert.deepEqual(e.DB.raw.prepare('SELECT store, country, installs FROM store_country ORDER BY store').all().map(r => ({ ...r })), [{ store: 'apple', country: 'AU', installs: 3 }, { store: 'play', country: 'NZ', installs: 2 }]);
   const before = asked.length;
   await refreshStores(e, fetcher);
   assert.equal(asked.filter((u, k) => k >= before && u.includes('alt=media')).length, 0);       // unchanged file, not read again
   assert.equal(asked.filter((u, k) => k >= before && u.includes('reportDate%5D=' + yesterday)).length, 0);
   const d = await gather(e);
-  assert.equal(d.stores.apps.reduce((s, a) => s + a.total, 0), 5);
+  assert.equal(d.stores.total, 5);
+  assert.deepEqual(d.stores.apps.map(a => [a.name, a.ios, a.android]), [["Pencil", 3, 2]]);
 });
