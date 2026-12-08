@@ -49,26 +49,46 @@ async function overpass(query) {
   throw last;
 }
 
+// The country's courses and holes, in one question to the map. A big country is asked state by state (the
+// map gives up on a whole one), and a course drawn across a border, which both states answer with, is kept once.
+const BY_STATE = {
+  US: 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' '),
+  CA: 'AB BC MB NB NL NS NT NU ON PE QC SK YT'.split(' '),
+};
+const ask = area => `[out:json][timeout:600];
+${area}->.a;
+nwr["leisure"="golf_course"](area.a);
+out tags bb;
+way["golf"="hole"]["ref"](area.a);
+out tags center;`;
+async function fetchCountry(code) {
+  if (!BY_STATE[code]) return overpass(ask(`area["ISO3166-1"="${code}"][admin_level=2]`));
+  const seen = new Set(), elements = [];
+  for (const st of BY_STATE[code]) {
+    const part = await overpass(ask(`area["ISO3166-2"="${code}-${st}"]`));
+    if (!part.elements.length) throw new Error(`${code}-${st}: the map answered with nothing`);
+    for (const e of part.elements) { const k = e.type + e.id; if (!seen.has(k)) { seen.add(k); elements.push(e); } }
+    console.error(`${code}-${st}: ${part.elements.length}`);
+  }
+  return { elements };
+}
+
 // The map's answer is kept for a week (in .cache, which is not committed), so adding a club's card and
 // building again does not ask the map each time.
 async function answer(code, fresh) {
   const file = path.join(root, '.cache', `osm-${code}.json`);
   if (!fresh && fs.existsSync(file) && Date.now() - fs.statSync(file).mtimeMs < WEEK) return JSON.parse(fs.readFileSync(file, 'utf8'));
-  const data = await overpass(`[out:json][timeout:600];
-area["ISO3166-1"="${code}"][admin_level=2]->.a;
-nwr["leisure"="golf_course"](area.a);
-out tags bb;
-way["golf"="hole"]["ref"](area.a);
-out tags center;`);
+  const data = await fetchCountry(code);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(data));
   return data;
 }
 
-const args = process.argv.slice(2), fresh = args.includes('--fresh'), codes = args.filter(a => /^[A-Za-z]{2}$/.test(a));
+const args = process.argv.slice(2), fresh = args.includes('--fresh'), fetchOnly = args.includes('--fetch-only'), codes = args.filter(a => /^[A-Za-z]{2}$/.test(a));
 if (!codes.length) { console.error('Give one or more country codes, for example: AU NZ'); process.exit(1); }
 const today = new Date().toISOString().slice(0, 10);
 for (const code of codes.map(c => c.toUpperCase())) {
+  if (fetchOnly) { await answer(code, fresh); continue; }
   const cardsFile = path.join(root, `worker/cards/${code}.json`);
   const cards = fs.existsSync(cardsFile) ? JSON.parse(fs.readFileSync(cardsFile, 'utf8')) : [];
   const built = build(await answer(code, fresh), code, cards, today);

@@ -1,0 +1,72 @@
+name: Fetch course data
+
+# Asks OpenStreetMap (and OpenGolfAPI for the US) for each country's golf courses and commits the raw answers,
+# gzipped, to raw/ on the branch that asked, so scripts/osm-import.mjs can build the library from them where
+# those servers can't be reached. Runs when .github/course-fetch.txt changes on a claude/ branch: one line of
+# country codes, plus "oga" for OpenGolfAPI. raw/ is removed again before the branch is merged.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/course-fetch.txt"]
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      what: ${{ steps.read.outputs.what }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "what=$(tr -s ' \n' ' ' < .github/course-fetch.txt | xargs | jq -R -c 'split(" ")')" >> "$GITHUB_OUTPUT"
+
+  fetch:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        what: ${{ fromJson(needs.plan.outputs.what) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Fetch
+        run: |
+          mkdir -p raw
+          if [ "${{ matrix.what }}" = "oga" ]; then
+            node scripts/oga-fetch.mjs .cache/oga-US.json
+            gzip -9 -c .cache/oga-US.json > raw/oga-US.json.gz
+          else
+            node scripts/osm-import.mjs ${{ matrix.what }} --fresh --fetch-only
+            gzip -9 -c .cache/osm-${{ matrix.what }}.json > raw/osm-${{ matrix.what }}.json.gz
+          fi
+          ls -la raw
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ matrix.what }}
+          path: raw/
+
+  commit:
+    needs: fetch
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: raw
+          merge-multiple: true
+      - name: Commit
+        run: |
+          ls -la raw || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add raw
+          git commit -m "Raw course data: $(cat .github/course-fetch.txt | xargs)" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done
