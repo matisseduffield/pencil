@@ -38,20 +38,20 @@ jobs:
           node-version: "24"
       - name: Fetch
         run: |
-          mkdir -p raw
+          mkdir -p raw out
           if [ "${{ matrix.what }}" = "oga" ]; then
             node scripts/oga-fetch.mjs .cache/oga-US.json
-            gzip -9 -c .cache/oga-US.json > raw/oga-US.json.gz
+            gzip -9 -c .cache/oga-US.json > out/oga-US.json.gz
           else
-            node scripts/osm-import.mjs ${{ matrix.what }} --fresh --fetch-only 2> >(tee raw/log-${{ matrix.what }}.txt >&2)
-            gzip -9 -c .cache/osm-${{ matrix.what }}.json > raw/osm-${{ matrix.what }}.json.gz
+            node scripts/osm-import.mjs ${{ matrix.what }} --fresh --fetch-only 2> >(tee out/log-${{ matrix.what }}.txt >&2)
+            gzip -9 -c .cache/osm-${{ matrix.what }}.json > out/osm-${{ matrix.what }}.json.gz
           fi
-          ls -la raw
+          ls -la out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: raw-${{ matrix.what }}
-          path: raw/
+          path: out/
 
   commit:
     needs: fetch
