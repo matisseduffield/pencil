@@ -30,11 +30,15 @@ AUTO_FROM = "2026-12-17"
 # From this day a course a player adds is matched to an unnamed course on the map for its position
 # (worker/place.mjs). The website said so the day before.
 PLACE_FROM = "2026-12-04"
+# The owner's dashboard at /admin (worker/admin.mjs) opens only with a token from this Cloudflare Access team and
+# application (docs/dashboard.md). Neither is a secret. Store keys are secrets: see worker/stores.mjs.
+ACCESS_TEAM = "broken-mode-578b.cloudflareaccess.com"
+ACCESS_AUD = "ae0991691a6a2b78f10db31b73d9f0297c1b9090bd190dc7b79009f878244454"
 
 [assets]
 directory = "../site"
 binding = "ASSETS"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/admin", "/admin/*"]
 not_found_handling = "404-page"
 
 [[d1_databases]]
@@ -43,7 +47,8 @@ database_name = "pencil"
 database_id = "10daa188-869f-4ebc-933e-aa1be58ca094"
 
 [triggers]
-crons = ["0 3 * * *"]
+# 3:00 UTC: the nightly clean-up and totals. 15:00 UTC: the stores again, once Apple has posted the day.
+crons = ["0 3 * * *", "0 15 * * *"]
 
 [observability]
 enabled = false

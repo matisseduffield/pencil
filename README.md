@@ -31,6 +31,8 @@ stored again and that list updated. Privacy and Terms are far too long for a boa
 - `worker/rules.mjs`: what is always true of a scorecard (totals add up, each index once, a length suits its par),
   used by the photo reader and by the import. `worker/cards/<country>.json`: cards copied from clubs' own websites.
   `scripts/osm-import.mjs` and `scripts/osm.mjs`: build `worker/seed/osm-<country>.sql` from the map and those cards.
+- `worker/admin.mjs`, `worker/stores.mjs`: the owner's dashboard at icant.golf/admin (Cloudflare Access in front),
+  with library activity, phones using the library and both stores' downloads. See `docs/dashboard.md`.
 - `site/`: the website at icant.golf (one page, plus privacy and terms built by `scripts/site.mjs` from
   `APPS/play-store/pencil/*.md`). No scripts, no cookies, no analytics.
 - `scripts/import-design.mjs`: how `src/views/` was first made from `design/`. One-off; it refuses to run again.

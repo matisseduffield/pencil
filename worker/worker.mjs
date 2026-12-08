@@ -9,6 +9,7 @@
 //                                           to find it on the map (worker/place.mjs) and not kept
 //   GET  /api/export?after=                 the whole library, a page at a time: it is open data
 //   POST /api/scan                          a photo of a scorecard -> the course on it
+//   /admin, /api/admin/stats                the owner's dashboard, behind Cloudflare Access (worker/admin.mjs)
 //
 // No accounts, no cookies, no logs written by this code. What it keeps about a caller: a scrambled form of their
 // IP address, for two days, to count requests (see fingerprint()); and, from AUTO_FROM, another scrambled code of
@@ -18,6 +19,8 @@ import L from '../src/lib.js';
 import { DOTS, LENGTHS, doubts } from './rules.mjs';
 import { decide, tellingWords, nameKey, strictNameKey, namesThis, rudeName } from './agree.mjs';
 import { pickSpot, fromOf, NEAR_KM, ROUGH_KM } from './place.mjs';
+import { admin } from './admin.mjs';
+import { refreshStores } from './stores.mjs';
 
 const CORS = { 'access-control-allow-origin': '*' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -33,8 +36,11 @@ const MAX_PHOTO = 3 * 1024 * 1024;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/admin' || url.pathname.startsWith('/admin/') || url.pathname.startsWith('/api/admin')) {
+      try { return await admin(request, env, url); } catch (e) { return new Response('Something went wrong', { status: 500, headers: { 'cache-control': 'no-store' } }); }
+    }
     if (!url.pathname.startsWith('/api/')) {
       return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
     }
@@ -42,7 +48,12 @@ export default {
       return new Response(null, { status: 204, headers: { ...CORS, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
     }
     try {
-      if (url.pathname === '/api/courses' && request.method === 'GET') return await search(url, request, env);
+      if (url.pathname === '/api/courses' && request.method === 'GET') {
+        // Counted, not limited: how many phones look up courses in a day is the dashboard's measure of use.
+        const counting = allow(env, 'search', request, Infinity).catch(() => {});
+        if (ctx && ctx.waitUntil) ctx.waitUntil(counting); else await counting;
+        return await search(url, request, env);
+      }
       if (url.pathname === '/api/courses' && request.method === 'POST') return await add(request, env);
       if (url.pathname === '/api/scan' && request.method === 'POST') return await scan(request, env);
       if (url.pathname === '/api/export' && request.method === 'GET') return await exportAll(url, request, env);
@@ -52,10 +63,15 @@ export default {
     }
   },
 
-  // Nightly: forget the request counts from before yesterday, and anything still unconfirmed after 90 days
-  // (a correction, or a course a player added: their phone keeps its own copy).
-  async scheduled(event, env) {
+  // Nightly: add up each finished day's request counts into one row a kind (how many phones, how many requests:
+  // the dashboard's numbers), forget the counts from before yesterday, and anything still unconfirmed after 90
+  // days (a correction, or a course a player added: their phone keeps its own copy). Then read the stores'
+  // download reports, if their keys are set (worker/stores.mjs).
+  async scheduled(event, env, ctx) {
+    await rollUp(env);
     await env.DB.prepare('DELETE FROM limits WHERE day < ?').bind(dayString(-1)).run();
+    const stores = refreshStores(env).catch(() => {});
+    if (ctx && ctx.waitUntil) ctx.waitUntil(stores); else await stores;
     if (!auto(env)) return;
     await env.DB.prepare('DELETE FROM fixes WHERE created < ?').bind(dayString(-KEEP_DAYS)).run();
     // A course that never went live leaves no copy behind in `history` either.
@@ -558,6 +574,14 @@ function network(ip) {
   const groups = tail === undefined ? h : h.concat(Array(Math.max(0, 8 - h.length - t.length)).fill('0'), t);
   return groups.slice(0, 4).map(g => g.replace(/^0+(?=.)/, '').toLowerCase()).join(':');
 }
+// Finished days' counts, one row a kind: the number of different phones (scrambled codes) and of requests. Only
+// the two numbers are kept. The shared counters ('scan:all', 'auto:all') are not a phone and are left out.
+async function rollUp(env) {
+  await env.DB.prepare(`INSERT INTO daily (day, kind, callers, requests)
+    SELECT day, substr(key, 1, instr(key, ':') - 1), COUNT(*), SUM(n) FROM limits WHERE day < ? AND instr(key, ':') > 0 AND key NOT LIKE '%:all' GROUP BY 1, 2
+    ON CONFLICT (day, kind) DO UPDATE SET callers = excluded.callers, requests = excluded.requests`).bind(dayString(0)).run();
+}
+export { rollUp };
 async function allowAll(env, key, max) {
   const row = await env.DB.prepare('INSERT INTO limits (key, day, n) VALUES (?, ?, 1) ON CONFLICT (key, day) DO UPDATE SET n = n + 1 RETURNING n').bind(key, dayString(0)).first();
   return row.n <= max;
