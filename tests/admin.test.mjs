@@ -87,11 +87,11 @@ test('Play’s installs overview, in UTF-16 as Google writes it', () => {
   assert.equal(shortName('com.matisseduffield.ladder'), 'Dailies');
 });
 
-test('which reports are asked for: each day since last month began, and the months before', () => {
+test('which reports are asked for: each day of the last 180, and the months before', () => {
   const days = windowDays('2026-12-09');
   assert.equal(days[0], '2026-12-08');
-  assert.equal(days.at(-1), '2026-11-01');
-  assert.equal(days.length, 38);
+  assert.equal(days.at(-1), '2026-06-12');
+  assert.equal(days.length, 180);
   assert.deepEqual(windowMonths('2026-12-09').slice(0, 2), ['2026-10', '2026-09']);
 });
 

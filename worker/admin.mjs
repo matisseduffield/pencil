@@ -129,7 +129,8 @@ export async function gather(env, range = 30) {
   for (const r of live) daily.push({ day: today, ...r });
   const since = (await one(env, 'SELECT MIN(day) AS d FROM daily')).d || (live.length ? today : null);
   const useSeries = (kind, field, list) => list.map(b => daily.filter(r => r.kind === kind && keyOf(r.day) === b).reduce((s, r) => s + (r[field] || 0), 0));
-  const counted = (kind, list) => list.map(b => daily.some(r => r.kind === kind && keyOf(r.day) === b)).filter(Boolean).length;
+  // Days with numbers in them (not chart bars: in the year view a bar is a month).
+  const counted = (kind, list) => { const want = new Set(list); return new Set(daily.filter(r => r.kind === kind && want.has(keyOf(r.day))).map(r => r.day)).size; };
   const usage = {};
   for (const [name, kind, field] of [['phones', 'search', 'callers'], ['searches', 'search', 'requests'], ['scans', 'scan', 'requests'], ['sent', 'add', 'requests']]) {
     usage[name] = { series: useSeries(kind, field, buckets), prev: useSeries(kind, field, prevBuckets).reduce((a, b) => a + b, 0) };

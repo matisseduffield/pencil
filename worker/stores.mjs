@@ -19,7 +19,7 @@ const UPDATE = new Set(['7', '7F', '7T', 'F7']);
 // Requests one run may spend on each store (a Worker on the free plan gets 50 in all).
 const APPLE_BUDGET = 30, PLAY_BUDGET = 16;
 // Months before last month come from Apple's monthly report; from the first of last month, from its daily one.
-const MONTHS_BACK = 12;
+const MONTHS_BACK = 12, DAYS_BACK = 180;
 
 export const connected = env => ({ apple: !!(env.ASC_ISSUER && env.ASC_KEY_ID && env.ASC_KEY && env.ASC_VENDOR), play: !!(env.PLAY_KEY && env.PLAY_BUCKET) });
 
@@ -33,9 +33,10 @@ export function shortName(s) {
 
 const day = (offset, from = Date.now()) => new Date(from + offset * 86400000).toISOString().slice(0, 10);
 export function windowDays(today = day(0)) {
-  // From the first of last month up to yesterday, newest first.
+  // The last 180 days up to yesterday, newest first: enough for the 90-day view and the 90 days before it.
+  // Apple keeps daily reports for a year; older history comes from the month reports.
   const t = new Date(today + 'T00:00:00Z');
-  const start = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - 1, 1)).toISOString().slice(0, 10);
+  const start = day(-DAYS_BACK, t.getTime());
   const out = [];
   for (let d = day(-1, t.getTime()); d >= start; d = day(-1, new Date(d + 'T00:00:00Z').getTime())) out.push(d);
   return out;
@@ -163,7 +164,7 @@ const seenKey = (store, what) => store + ':' + what;
 async function seen(env, key) { return (await env.DB.prepare('SELECT v FROM store_seen WHERE k = ?').bind(key).first())?.v ?? null; }
 async function mark(env, key, at) { await env.DB.prepare('INSERT INTO store_seen (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v').bind(key, at).run(); }
 
-// Apple: each daily report from the first of last month, and each monthly report before that, once.
+// Apple: each daily report of the last 180 days, and each monthly report of the year before, once.
 // A report that is not out yet (the last two days) is asked for again next time.
 async function refreshApple(env, fetcher) {
   const token = await appleToken(env), today = day(0);
@@ -196,7 +197,9 @@ async function refreshApple(env, fetcher) {
 async function refreshPlay(env, fetcher) {
   const token = await googleToken(env, fetcher), auth = { authorization: 'Bearer ' + token };
   const bucket = encodeURIComponent(String(env.PLAY_BUCKET).replace(/^gs:\/\//, '').split('/')[0]);
-  let spent = 1, got = 0, pageToken = '', files = [];
+  // A big bucket takes more than one run to list: where the last run stopped is kept, and the next goes on from there.
+  const resume = (await seen(env, 'play:page')) || '';
+  let spent = 1, got = 0, pageToken = resume, files = [];
   do {
     const q = new URLSearchParams({ prefix: 'stats/installs/installs_', fields: 'items(name,updated),nextPageToken', ...(pageToken ? { pageToken } : {}) });
     const res = await fetcher(`https://storage.googleapis.com/storage/v1/b/${bucket}/o?${q}`, { headers: auth });
@@ -206,6 +209,7 @@ async function refreshPlay(env, fetcher) {
     files = files.concat((out.items || []).filter(i => i.name.endsWith('_overview.csv') || i.name.endsWith('_country.csv')));
     pageToken = out.nextPageToken || '';
   } while (pageToken && spent < 4);
+  if (pageToken || resume) await mark(env, 'play:page', pageToken);
   files.sort((a, b) => b.name.localeCompare(a.name));
   for (const f of files) {
     if (spent >= PLAY_BUDGET) break;
