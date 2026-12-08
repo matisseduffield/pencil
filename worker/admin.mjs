@@ -57,6 +57,28 @@ const PAGE_HEADERS = {
   'x-content-type-options': 'nosniff',
 };
 
+// Which page, range, tab and page of a list the address asks for.
+const VIEWS = ['overview', 'players', 'courses', 'downloads'];
+const TABS = ['waiting', 'sent', 'scanned', 'approved', 'declined', 'history'];
+export function options(url) {
+  const q = url.searchParams, days = Number(q.get('days'));
+  return {
+    view: VIEWS.includes(q.get('view')) ? q.get('view') : 'overview',
+    days: RANGES.includes(days) ? days : 30,
+    tab: TABS.includes(q.get('tab')) ? q.get('tab') : 'waiting',
+    page: Math.max(1, Math.min(999, Math.round(Number(q.get('page')) || 1))),
+  };
+}
+function link(o, change = {}) {
+  const x = { ...o, ...change }, q = new URLSearchParams();
+  if (x.view !== 'overview') q.set('view', x.view);
+  if (x.days !== 30) q.set('days', x.days);
+  if (x.view === 'courses' && x.tab !== 'waiting') q.set('tab', x.tab);
+  if (x.page > 1) q.set('page', x.page);
+  const qs = q.toString();
+  return '/admin' + (qs ? '?' + qs : '');
+}
+
 export async function admin(request, env, url, fetcher = fetch) {
   if (!(await who(request, env, fetcher))) return new Response('Not allowed', { status: 403, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' } });
   const p = url.pathname.replace(/\/+$/, '');
@@ -64,12 +86,11 @@ export async function admin(request, env, url, fetcher = fetch) {
   if (p === '/admin/app.js') return new Response(JS, { headers: { ...PAGE_HEADERS, 'content-type': 'text/javascript; charset=utf-8' } });
   if (p === '/admin/refresh' && request.method === 'POST') {
     await refreshStores(env, fetcher);
-    const back = RANGES.includes(Number(url.searchParams.get('days'))) ? '/admin?days=' + url.searchParams.get('days') : '/admin';
-    return new Response(null, { status: 303, headers: { location: back, 'cache-control': 'no-store' } });
+    return new Response(null, { status: 303, headers: { location: link(options(url)), 'cache-control': 'no-store' } });
   }
-  const range = RANGES.includes(Number(url.searchParams.get('days'))) ? Number(url.searchParams.get('days')) : 30;
-  if (p === '/api/admin/stats') return new Response(JSON.stringify(await gather(env, range)), { headers: { ...PAGE_HEADERS, 'content-type': 'application/json; charset=utf-8' } });
-  if (p === '/admin') return new Response(render(await gather(env, range)), { headers: PAGE_HEADERS });
+  const o = options(url);
+  if (p === '/api/admin/stats') return new Response(JSON.stringify(await gather(env, o.days)), { headers: { ...PAGE_HEADERS, 'content-type': 'application/json; charset=utf-8' } });
+  if (p === '/admin') return new Response(render(await gather(env, o.days), o), { headers: PAGE_HEADERS });
   return new Response('Not found', { status: 404 });
 }
 
@@ -118,29 +139,31 @@ export async function gather(env, range = 30) {
   const calFrom = addDays(today, -(7 * 53 - 1) - ((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7) + 6);
   const calendar = days(calFrom, today).map(d => ({ d, v: (daily.find(r => r.day === d && r.kind === 'search') || {}).callers || 0, counted: !!daily.find(r => r.day === d && r.kind === 'search') }));
 
-  // What players did, newest first.
-  const events = [];
-  for (const c of await all(env, "SELECT name, status, src, created, cc, place, who FROM courses WHERE src IN ('user', 'scan') ORDER BY created DESC, rowid DESC LIMIT 60")) {
-    events.push({ at: c.created, kind: 'added', group: 'courses', course: c.name, place: [c.place, c.cc].filter(Boolean).join(', '), how: c.src === 'scan' ? 'scanned' : 'typed', status: c.status, sender: c.who });
+  // What players sent, newest first: courses, cards filled in, corrections; and the library's own changes.
+  const log = [];
+  const placeOf = r => [r.place, r.cc].filter(Boolean).join(', ');
+  const votes = Object.fromEntries(queueFix.map(q => [q.course, q]));
+  for (const c of await all(env, "SELECT name, status, src, created, cc, place, who, proof FROM courses WHERE src IN ('user', 'scan') ORDER BY created DESC, rowid DESC LIMIT 2000")) {
+    log.push({ at: c.created, type: 'New course', course: c.name, place: placeOf(c), scanned: c.src === 'scan', status: c.status === 'ok' ? 'live' : c.status === 'new' ? 'waiting' : 'declined', sender: c.who });
   }
-  for (const c of await all(env, "SELECT name, card_src, card_at, place, cc FROM courses WHERE (src LIKE '%+user' OR src LIKE '%+auto') AND card_at IS NOT NULL ORDER BY card_at DESC LIMIT 40")) {
-    events.push({ at: c.card_at, kind: 'card', group: 'cards', course: c.name, place: [c.place, c.cc].filter(Boolean).join(', '), how: c.card_src === 'scan' ? 'scanned' : 'typed', status: 'ok' });
+  for (const c of await all(env, "SELECT name, card_src, card_at, place, cc FROM courses WHERE (src LIKE '%+user' OR src LIKE '%+auto') AND card_at IS NOT NULL ORDER BY card_at DESC LIMIT 2000")) {
+    log.push({ at: c.card_at, type: 'Card', course: c.name, place: placeOf(c), scanned: c.card_src === 'scan', status: 'live' });
   }
-  for (const f of await all(env, 'SELECT f.created, f.who, f.proof, c.name, c.place, c.cc FROM fixes f LEFT JOIN courses c ON c.id = f.course ORDER BY f.created DESC LIMIT 60')) {
-    events.push({ at: f.created, kind: 'fix', group: 'cards', course: f.name || 'A removed course', place: [f.place, f.cc].filter(Boolean).join(', '), how: f.proof ? 'scanned' : 'typed', status: 'waiting', sender: f.who });
+  for (const f of await all(env, 'SELECT f.course, f.created, f.who, f.proof, c.name, c.place, c.cc FROM fixes f LEFT JOIN courses c ON c.id = f.course ORDER BY f.created DESC LIMIT 2000')) {
+    log.push({ at: f.created, type: 'Correction', course: f.name || 'A removed course', place: placeOf(f), scanned: !!f.proof, status: 'waiting', sender: f.who, votes: (votes[f.course] || {}).votes || 1 });
   }
-  // Changes the library made (or the owner did), from the history each change leaves. Many at once is an import.
-  const hist = await all(env, 'SELECT h.at, h.name, h.status AS was, c.status AS now, c.place, c.cc FROM history h LEFT JOIN courses c ON c.id = h.course ORDER BY h.n DESC LIMIT 400');
+  log.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const changes = [];
+  const hist = await all(env, 'SELECT h.at, h.name, h.status AS was, c.status AS now, c.place, c.cc FROM history h LEFT JOIN courses c ON c.id = h.course ORDER BY h.n DESC LIMIT 2000');
   const byMinute = new Map();
   for (const h of hist) { const k = h.at.slice(0, 16); byMinute.set(k, (byMinute.get(k) || []).concat(h)); }
   for (const [minute, rows] of byMinute) {
-    if (rows.length >= 5) { events.push({ at: minute.replace(' ', 'T') + ':00Z', kind: 'import', group: 'library', course: rows.length.toLocaleString('en-AU') + ' courses updated', place: '', how: '', status: 'ok' }); continue; }
+    if (rows.length >= 5) { changes.push({ at: minute.replace(' ', 'T') + ':00Z', type: 'Import', course: n(rows.length) + ' courses updated', place: '', status: 'live' }); continue; }
     for (const h of rows) {
-      const kind = !h.now ? 'removed' : h.was === 'new' && h.now === 'ok' ? 'live' : h.was === 'new' && h.now === 'no' ? 'declined' : h.was === 'ok' && h.now === 'no' ? 'hidden' : 'changed';
-      events.push({ at: h.at.replace(' ', 'T') + 'Z', kind, group: 'library', course: h.name, place: [h.place, h.cc].filter(Boolean).join(', '), how: '', status: h.now || 'removed' });
+      const type = !h.now ? 'Removed' : h.was === 'new' && h.now === 'ok' ? 'Went live' : h.was === 'new' && h.now === 'no' ? 'Turned down' : h.was === 'ok' && h.now === 'no' ? 'Hidden' : 'Card changed';
+      changes.push({ at: h.at.replace(' ', 'T') + 'Z', type, course: h.name, place: placeOf(h), status: h.now === 'ok' ? 'live' : h.now === 'new' ? 'waiting' : 'declined' });
     }
   }
-  events.sort((a, b) => String(b.at).localeCompare(String(a.at)));
 
   // The stores. Apple's older months come only as month totals: a month total, where there is one, wins over days.
   const on = connected(env), seen = Object.fromEntries((await all(env, "SELECT k, v FROM store_seen WHERE k IN ('apple:ok', 'apple:error', 'play:ok', 'play:error')")).map(r => [r.k, r.v]));
@@ -181,7 +204,7 @@ export async function gather(env, range = 30) {
     now: new Date().toISOString(), today, range, byMonth, buckets,
     library: { live: lib.live || 0, carded: lib.carded || 0, waiting: lib.waiting || 0, added: lib.added || 0, filled: lib.filled || 0, fixes: fixesWaiting, countries, sources, points, queueNew, queueFix },
     usage, calendar, since,
-    events: events.slice(0, 60),
+    log, changes,
     stores,
   };
 }
@@ -314,163 +337,199 @@ function map(points) {
   return `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of the library's courses"><g class="dots">${base}</g>${mine}</svg>`;
 }
 
-const KINDS = { added: 'Added', card: 'Card filled in', fix: 'Correction', live: 'Went live', declined: 'Turned down', hidden: 'Hidden', removed: 'Removed', changed: 'Card changed', import: 'Import' };
-const STATE = { ok: ['live', 'ok'], new: ['waiting', 'wait'], waiting: ['waiting', 'wait'], no: ['hidden', 'off'], removed: ['removed', 'off'] };
+const STATUS = { live: 'Live', waiting: 'Waiting', declined: 'Turned down' };
 const SOURCES = [['club', 'Club website'], ['osm', 'Map data'], ['user', 'Typed by a player'], ['scan', 'Scanned by a player'], ['none', 'No card yet']];
+const PER_PAGE = 12;
+const sum = a => a.reduce((x, y) => x + y, 0);
 
-function kpi(label, value, chg, sparkline, foot = '') {
+// Line icons for the sidebar, drawn on a 20 x 20 grid.
+const ICON = {
+  overview: '<rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/>',
+  players: '<path d="M2.5 10h3l2-5 4 10 2-5h4"/>',
+  courses: '<path d="M6 17V3l8 3.2L6 9.5"/><path d="M3 17h11"/>',
+  downloads: '<path d="M10 3v9"/><path d="M6.5 8.5 10 12l3.5-3.5"/><path d="M4 14v2.5h12V14"/>',
+};
+const icon = k => `<svg class="ico" viewBox="0 0 20 20" aria-hidden="true">${ICON[k]}</svg>`;
+
+function kpi(label, value, chg = '', sparkline = '', foot = '') {
   return `<div class="kpi"><div class="k-label">${esc(label)}</div><div class="k-row"><div class="k-value">${value}</div>${chg}</div>${sparkline}${foot ? `<div class="k-foot">${foot}</div>` : ''}</div>`;
 }
+const panel = (title, body, { aside = '', cls = '' } = {}) => `<section class="panel ${cls}"><div class="p-head"><h2>${title}</h2>${aside ? `<div class="aside">${aside}</div>` : ''}</div>${body}</section>`;
+const statusCell = st => `<span class="st ${st}">${STATUS[st] || ''}</span>`;
+function pager(o, total) {
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE)), page = Math.min(o.page, pages);
+  if (total <= PER_PAGE) return `<div class="pager"><span>${n(total)} ${total === 1 ? 'row' : 'rows'}</span></div>`;
+  const from = (page - 1) * PER_PAGE + 1, to = Math.min(total, page * PER_PAGE);
+  const go = (p, label, aria) => (p < 1 || p > pages || p === page ? `<span class="pg off" aria-hidden="true">${label}</span>` : `<a class="pg" href="${link(o, { page: p })}" aria-label="${aria}">${label}</a>`);
+  return `<div class="pager"><span>${n(from)}–${n(to)} of ${n(total)}</span><span class="pgs">${go(page - 1, '‹', 'Previous page')}<span class="pg now">${page} / ${pages}</span>${go(page + 1, '›', 'Next page')}</span></div>`;
+}
+const pageOf = (rows, o) => { const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE)), page = Math.min(o.page, pages); return rows.slice((page - 1) * PER_PAGE, page * PER_PAGE); };
 
-export function render(d) {
-  const S = d.stores, L = d.library, U = d.usage;
-  const sum = a => a.reduce((x, y) => x + y, 0);
+// ---- the pages ----
+
+function context(d) {
+  const S = d.stores, U = d.usage;
+  const dl = d.buckets.map((_, i) => S.ios[i] + S.android[i]);
+  const done = v => (d.byMonth ? v : v.slice(0, -1));          // today is not over yet
+  const reported = v => (S.latest && !d.byMonth ? v.filter((_, i) => d.buckets[i] <= S.latest) : v);   // nor the stores' last days
   const anyStore = S.apple.on || S.play.on;
   const rangeName = { 7: '7 days', 30: '30 days', 90: '90 days', 365: '12 months' }[d.range];
-  const prevName = { 7: 'the week before', 30: 'the 30 days before', 90: 'the 90 days before', 365: 'the year before' }[d.range];
-  const dl = d.buckets.map((_, i) => S.ios[i] + S.android[i]);
   const phonesAvg = U.phones.days ? sum(U.phones.series) / U.phones.days : 0;
   const phonesPrevAvg = U.phones.prevDays ? U.phones.prev / U.phones.prevDays : 0;
-  const unit = d.byMonth ? 'month' : 'day';
-  // Sparklines leave out what is not in yet: days the stores have not reported, and today so far.
-  const done = v => (d.byMonth ? v : v.slice(0, -1));
-  const reported = v => (S.latest && !d.byMonth ? v.filter((_, i) => d.buckets[i] <= S.latest) : v);
+  return { S, U, dl, done, reported, anyStore, rangeName, phonesAvg, phonesPrevAvg };
+}
 
-  const kpis = `
+function phonesChart(d) {
+  return d.since ? bars(d.buckets, [{ name: 'Phones', cls: 'teal', values: d.usage.phones.series }]) : '<div class="empty tall">Counting starts the day this goes live.</div>';
+}
+function downloadsChart(d, c) {
+  const avg = !d.byMonth && d.range >= 30;
+  return bars(d.buckets, [...(c.S.apple.on ? [{ name: 'iPhone', cls: 'ios', values: c.S.ios }] : []), ...(c.S.play.on ? [{ name: 'Android', cls: 'android', values: c.S.android }] : [])],
+    avg ? { line: rolling(c.dl, 7).map((v, i) => (c.S.latest && d.buckets[i] > c.S.latest ? null : v)), lineName: '7-day average' } : {});
+}
+const storesLegend = (d, c) => `<div class="legend">${c.S.apple.on ? '<span><i class="sw ios"></i>iPhone</span>' : ''}${c.S.play.on ? '<span><i class="sw android"></i>Android</span>' : ''}${!d.byMonth && d.range >= 30 ? '<span><i class="sw line"></i>7-day avg</span>' : ''}</div>`;
+const noStores = '<div class="empty tall">Not connected yet. Add the store keys (docs/dashboard.md).</div>';
+function where(c) {
+  const max = Math.max(1, ...c.S.places.map(p => p.apple + p.play));
+  return c.S.places.length ? `<ol class="hbars">${c.S.places.map(p => `<li data-tip="${esc(country(p.country))}|iPhone\t${n(p.apple)}|Android\t${n(p.play)}"><span class="hb-name">${esc(country(p.country))}</span><span class="hb-num">${n(p.apple + p.play)}</span><span class="hb-track"><span class="ios" style="width:${(100 * p.apple / max).toFixed(1)}%"></span><span class="android" style="width:${(100 * p.play / max).toFixed(1)}%"></span></span></li>`).join('')}</ol>` : '<div class="empty">No downloads in this range.</div>';
+}
+function weekShape(d) {
+  const wd = [0, 1, 2, 3, 4, 5, 6].map(k => { const x = d.calendar.filter((c, i) => i % 7 === k && c.counted); return x.length ? sum(x.map(c => c.v)) / x.length : 0; });
+  const max = Math.max(1, ...wd);
+  return `<ol class="hbars week">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w, k) => `<li><span class="hb-name">${w}</span><span class="hb-track"><span class="teal" style="width:${(100 * wd[k] / max).toFixed(1)}%"></span></span><span class="hb-num">${f1(wd[k])}</span></li>`).join('')}</ol>`;
+}
+const calLegend = '<div class="legend scale"><span>Fewer</span><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h5"></i><span>More</span></div>';
+
+function overview(d, o, c) {
+  const L = d.library, U = c.U;
+  const waiting = d.log.filter(r => r.status === 'waiting');
+  return `
   <div class="kpis">
-    ${kpi('Downloads', anyStore ? n(sum(dl)) : '–', anyStore ? change(sum(dl), S.prev) : '', anyStore ? spark(reported(dl)) : '', anyStore ? '' : 'Stores not connected')}
-    ${kpi('Phones a day', d.since ? f1(phonesAvg) : '–', d.since ? change(phonesAvg, phonesPrevAvg) : '', spark(done(U.phones.series), 'teal'), d.since ? '' : 'Counting starts today')}
-    ${kpi('Course searches', n(sum(U.searches.series)), change(sum(U.searches.series), U.searches.prev), spark(done(U.searches.series)))}
-    ${kpi('Card scans', n(sum(U.scans.series)), change(sum(U.scans.series), U.scans.prev), spark(done(U.scans.series)))}
-    ${kpi('Courses sent', n(sum(U.sent.series)), change(sum(U.sent.series), U.sent.prev), spark(done(U.sent.series)))}
+    ${kpi('Phones a day', d.since ? f1(c.phonesAvg) : '–', d.since ? change(c.phonesAvg, c.phonesPrevAvg) : '', spark(c.done(U.phones.series), 'teal'))}
+    ${kpi('Course searches', n(sum(U.searches.series)), change(sum(U.searches.series), U.searches.prev), spark(c.done(U.searches.series)))}
+    ${kpi('Card scans', n(sum(U.scans.series)), change(sum(U.scans.series), U.scans.prev), spark(c.done(U.scans.series)))}
+    ${kpi('Downloads', c.anyStore ? n(sum(c.dl)) : '–', c.anyStore ? change(sum(c.dl), c.S.prev) : '', c.anyStore ? spark(c.reported(c.dl)) : '', c.anyStore ? '' : 'Not connected')}
+  </div>
+  <div class="row r-2-1">
+    ${panel('Phones using Pencil', phonesChart(d), { aside: '<div class="legend"><span><i class="sw teal"></i>Looked up a course</span></div>' })}
+    ${panel('Needs a look', `<div class="big">${n(waiting.length)}</div><ul class="mini">${waiting.slice(0, 4).map(r => `<li><span>${esc(r.course)}</span><span class="dim">${r.type}</span></li>`).join('') || '<li class="dim">Nothing waiting</li>'}</ul><a class="more" href="${link(o, { view: 'courses', tab: 'waiting', page: 1 })}">Open courses</a>`, { aside: `${n(L.waiting)} new · ${n(L.queueFix.length)} fixes` })}
+  </div>
+  ${panel('The year', `<div class="cal-wrap">${calendar(d.calendar)}</div>`, { aside: calLegend })}
+  <div class="row r-2-1">
+    ${panel('Downloads', c.anyStore ? downloadsChart(d, c) : noStores, { aside: c.anyStore ? storesLegend(d, c) : '' })}
+    ${panel('Where', c.anyStore ? where(c) : '<div class="empty">–</div>', { aside: c.rangeName })}
   </div>`;
+}
 
-  // Downloads.
-  const storeNote = (label, s) => !s.on ? `<span class="note">${label} not connected</span>` : s.error ? `<span class="note bad" title="${esc(s.error)}">${label}: can’t read reports</span>` : '';
-  const apps = S.apps.slice().sort((a, b) => sum(b.series) - sum(a.series) || (b.ios + b.android) - (a.ios + a.android));
-  const topApp = Math.max(1, ...apps.map(a => sum(a.series)));
-  const placesMax = Math.max(1, ...S.places.map(p => p.apple + p.play));
-  const downloads = anyStore ? `
-  <section class="grid-2-1">
-    <div class="block">
-      <div class="b-head"><h2>Downloads</h2><div class="legend">${S.apple.on ? '<span><i class="sw ios"></i>iPhone</span>' : ''}${S.play.on ? '<span><i class="sw android"></i>Android</span>' : ''}${!d.byMonth && d.range >= 30 ? '<span><i class="sw line"></i>7-day average</span>' : ''}${storeNote('App Store', S.apple)}${storeNote('Google Play', S.play)}</div></div>
-      ${bars(d.buckets, [...(S.apple.on ? [{ name: 'iPhone', cls: 'ios', values: S.ios }] : []), ...(S.play.on ? [{ name: 'Android', cls: 'android', values: S.android }] : [])], !d.byMonth && d.range >= 30 ? { line: rolling(dl, 7).map((v, i) => (S.latest && d.buckets[i] > S.latest ? null : v)), lineName: '7-day average' } : {})}
-      <p class="fine">Per ${unit}. The stores report a day or two late${S.latest ? `; latest day in: ${esc(dayLabel(S.latest))}` : ''}.${S.play.on && S.uninstalls ? ` Android uninstalls in ${rangeName}: ${n(S.uninstalls)}.` : ''}</p>
-    </div>
-    <div class="block">
-      <div class="b-head"><h2>Where</h2><span class="aside">${rangeName}</span></div>
-      ${S.places.length ? `<ol class="bars">${S.places.map(p => `<li data-tip="${esc(country(p.country))}|iPhone\t${n(p.apple)}|Android\t${n(p.play)}"><span class="b-name">${esc(country(p.country))}</span><span class="b-num">${n(p.apple + p.play)}</span><span class="b-track"><span class="ios" style="width:${(100 * p.apple / placesMax).toFixed(1)}%"></span><span class="android" style="width:${(100 * p.play / placesMax).toFixed(1)}%"></span></span></li>`).join('')}</ol>` : '<div class="empty-note">No downloads in this range.</div>'}
-    </div>
+function players(d, o, c) {
+  const U = c.U;
+  const rows = d.buckets.map((b, i) => ({ b, phones: U.phones.series[i], searches: U.searches.series[i], scans: U.scans.series[i], sent: U.sent.series[i] })).reverse();
+  return `
+  <div class="kpis">
+    ${kpi('Phones a day', d.since ? f1(c.phonesAvg) : '–', d.since ? change(c.phonesAvg, c.phonesPrevAvg) : '', spark(c.done(U.phones.series), 'teal'))}
+    ${kpi('Course searches', n(sum(U.searches.series)), change(sum(U.searches.series), U.searches.prev), spark(c.done(U.searches.series)))}
+    ${kpi('Card scans', n(sum(U.scans.series)), change(sum(U.scans.series), U.scans.prev), spark(c.done(U.scans.series)))}
+    ${kpi('Courses sent', n(sum(U.sent.series)), change(sum(U.sent.series), U.sent.prev), spark(c.done(U.sent.series)))}
+  </div>
+  <div class="row r-2-1">
+    ${panel('Phones each ' + (d.byMonth ? 'month' : 'day'), phonesChart(d) + '<p class="fine">Rounds stay on the phone, so a course lookup is the closest sign of a round.</p>')}
+    ${panel('Week shape', weekShape(d), { aside: 'avg a day' })}
+  </div>
+  ${panel('The year', `<div class="cal-wrap">${calendar(d.calendar)}</div>`, { aside: calLegend })}
+  ${panel('By ' + (d.byMonth ? 'month' : 'day'), `<table class="tbl"><thead><tr><th>${d.byMonth ? 'Month' : 'Day'}</th><th class="num">Phones</th><th class="num">Searches</th><th class="num">Scans</th><th class="num">Courses sent</th></tr></thead>
+    <tbody>${pageOf(rows, o).map(r => `<tr><td>${esc(r.b.length === 7 ? new Date(r.b + '-15T12:00:00Z').toLocaleDateString('en-AU', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : new Date(r.b + 'T12:00:00Z').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }))}</td><td class="num">${n(r.phones)}</td><td class="num">${n(r.searches)}</td><td class="num">${n(r.scans)}</td><td class="num">${n(r.sent)}</td></tr>`).join('')}</tbody></table>${pager(o, rows.length)}`, { cls: 'flush' })}`;
+}
+
+function courses(d, o, c) {
+  const L = d.library;
+  const lists = {
+    waiting: d.log.filter(r => r.status === 'waiting'),
+    sent: d.log,
+    scanned: d.log.filter(r => r.scanned),
+    approved: d.log.filter(r => r.status === 'live'),
+    declined: d.log.filter(r => r.status === 'declined'),
+    history: d.changes,
+  };
+  const names = { waiting: 'Waiting', sent: 'Sent', scanned: 'Scanned', approved: 'Approved', declined: 'Turned down', history: 'Library changes' };
+  const rows = lists[o.tab];
+  const srcOf = k => (L.sources.find(s => s.src === k) || {}).n || 0, srcTotal = Math.max(1, sum(L.sources.map(s => s.n)));
+  const table = o.tab === 'history'
+    ? `<table class="tbl"><thead><tr><th>Course</th><th>Change</th><th class="num">When</th><th class="num">Now</th></tr></thead>
+      <tbody>${pageOf(rows, o).map(r => `<tr><td><span class="nm">${esc(r.course)}</span>${r.place ? `<span class="sub">${esc(r.place)}</span>` : ''}</td><td>${esc(r.type)}</td><td class="num">${esc(when(r.at))}</td><td class="num">${statusCell(r.status)}</td></tr>`).join('')}</tbody></table>`
+    : `<table class="tbl"><thead><tr><th>Course</th><th>Type</th><th>How</th><th class="num">Sent</th><th class="num c-wait">Waiting</th><th class="c-from">From</th><th class="num">Status</th></tr></thead>
+      <tbody>${pageOf(rows, o).map(r => `<tr><td><span class="nm">${esc(r.course)}</span>${r.place ? `<span class="sub">${esc(r.place)}</span>` : ''}</td><td>${r.type}${r.votes > 1 ? `<span class="dim"> · ${r.votes} votes</span>` : ''}</td><td>${r.scanned ? 'Scanned' : 'Typed'}</td><td class="num">${esc(when(r.at))}</td><td class="num c-wait">${r.status === 'waiting' ? ageDays(r.at) + 'd' : '<span class="dim">–</span>'}</td><td class="c-from mono">${r.sender ? '#' + esc(String(r.sender).slice(0, 4)) : '<span class="dim">–</span>'}</td><td class="num">${statusCell(r.status)}</td></tr>`).join('')}</tbody></table>`;
+  return `
+  <div class="kpis">
+    ${kpi('Courses live', n(L.live))}
+    ${kpi('With a card', n(L.carded), `<span class="chg">${L.live ? Math.round(100 * L.carded / L.live) : 0}%</span>`)}
+    ${kpi('Sent by players', n(d.log.length), `<span class="chg">${n(d.log.filter(r => r.scanned).length)} scanned</span>`)}
+    ${kpi('Waiting', n(lists.waiting.length), lists.waiting.length ? `<span class="chg">oldest ${ageDays(lists.waiting[lists.waiting.length - 1].at)}d</span>` : '')}
+  </div>
+  <section class="panel flush">
+    <div class="tabs" role="tablist">${Object.keys(names).map(k => `<a role="tab" href="${link(o, { tab: k, page: 1 })}"${k === o.tab ? ' aria-selected="true"' : ''}>${names[k]}<span class="cnt">${n(lists[k].length)}</span></a>`).join('')}</div>
+    ${rows.length ? table + pager(o, rows.length) : '<div class="empty pad">Nothing here.</div>'}
   </section>
-  ${apps.length ? `<section class="block flush">
-    <table class="ledger">
-      <thead><tr><th>App</th><th class="num">${esc(rangeName)}</th><th class="num">Change</th><th class="trend">Trend</th><th class="num">iPhone, all time</th><th class="num">Android, all time</th><th class="num">On Android phones</th><th class="num">All time</th></tr></thead>
-      <tbody>${apps.map(a => `<tr${a.name === 'Pencil' ? ' class="me"' : ''}>
-        <td><span class="app">${esc(a.name)}</span><span class="share"><span style="width:${(100 * sum(a.series) / topApp).toFixed(1)}%"></span></span></td>
-        <td class="num">${n(sum(a.series))}</td><td class="num">${change(sum(a.series), a.prev)}</td><td class="trend">${spark(reported(a.series), 'ink', 120, 22)}</td>
-        <td class="num">${a.hasIos ? n(a.ios) : '<span class="dim">–</span>'}</td><td class="num">${a.hasAndroid ? n(a.android) : '<span class="dim">–</span>'}</td>
-        <td class="num">${a.active != null ? n(a.active) : '<span class="dim">–</span>'}</td><td class="num strong">${n(a.ios + a.android)}</td></tr>`).join('')}
-      </tbody>
-      <tfoot><tr><td>All apps</td><td class="num">${n(sum(dl))}</td><td class="num">${change(sum(dl), S.prev)}</td><td class="trend"></td><td class="num">${n(sum(apps.map(a => a.ios)))}</td><td class="num">${n(sum(apps.map(a => a.android)))}</td><td class="num">${n(sum(apps.map(a => a.active || 0)))}</td><td class="num strong">${n(S.total)}</td></tr></tfoot>
-    </table>
-  </section>` : ''}` : `
-  <section class="block">
-    <div class="b-head"><h2>Downloads</h2></div>
-    <p class="lede">Downloads for every app, iPhone and Android, show here once the App Store and Google Play keys are in. Steps: docs/dashboard.md.</p>
-  </section>`;
-
-  // Playing: phones each day.
-  const weekday = [0, 1, 2, 3, 4, 5, 6].map(k => { const c = d.calendar.filter((x, i) => i % 7 === k && x.counted); return c.length ? sum(c.map(x => x.v)) / c.length : 0; });
-  const wdMax = Math.max(1, ...weekday);
-  const playing = `
-  <section class="grid-2-1">
-    <div class="block">
-      <div class="b-head"><h2>Phones using Pencil</h2><div class="legend"><span><i class="sw teal"></i>Phones that looked up a course</span></div></div>
-      ${d.since ? bars(d.buckets, [{ name: 'Phones', cls: 'teal', values: U.phones.series }]) : '<div class="empty-note tall">Counting starts the day this goes live. The first full day shows the morning after.</div>'}
-      <p class="fine">Rounds stay on the phone, so a phone looking up a course is the nearest thing to a round started.${d.byMonth ? ' A month adds up each day’s phones.' : ''}</p>
-    </div>
-    <div class="block">
-      <div class="b-head"><h2>Week shape</h2><span class="aside">average a day</span></div>
-      <ol class="bars week">${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((w, k) => `<li><span class="b-name">${w.slice(0, 3)}</span><span class="b-num">${f1(weekday[k])}</span><span class="b-track"><span class="teal" style="width:${(100 * weekday[k] / wdMax).toFixed(1)}%"></span></span></li>`).join('')}</ol>
-    </div>
-  </section>
-  <section class="block">
-    <div class="b-head"><h2>The year</h2><div class="legend scale"><span>Fewer</span><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h5"></i><span>More phones</span></div></div>
-    <div class="cal-wrap">${calendar(d.calendar)}</div>
-  </section>`;
-
-  // The library.
-  const srcTotal = Math.max(1, sum(L.sources.map(s => s.n)));
-  const srcOf = k => (L.sources.find(s => s.src === k) || {}).n || 0;
-  const queue = [...L.queueNew.map(q => ({ ...q, kind: 'New course' })), ...L.queueFix.map(q => ({ ...q, kind: 'Correction' }))].sort((a, b) => String(a.created).localeCompare(String(b.created)));
-  const library = `
-  <section class="grid-2-1">
-    <div class="block">
-      <div class="b-head"><h2>The library</h2><div class="legend"><span><i class="dot"></i>Course</span><span><i class="dot mine"></i>Added or filled in by a player</span></div></div>
-      ${map(L.points)}
-    </div>
-    <div class="block">
-      <dl class="facts">
-        <div><dt>Courses live</dt><dd>${n(L.live)}</dd></div>
-        <div><dt>With a card</dt><dd>${n(L.carded)} <span class="dim">${L.live ? Math.round(100 * L.carded / L.live) + '%' : ''}</span></dd></div>
-        <div><dt>Added by players</dt><dd>${n(L.added)}</dd></div>
-        <div><dt>Cards filled in</dt><dd>${n(L.filled)}</dd></div>
-      </dl>
-      <h3>Where cards come from</h3>
-      <div class="stack" role="img" aria-label="Where cards come from">${SOURCES.map(([k, label]) => srcOf(k) ? `<span class="src-${k}" style="flex:${srcOf(k)}" data-tip="${esc(label)}|Courses\t${n(srcOf(k))}"></span>` : '').join('')}</div>
+  <div class="row r-2-1">
+    ${panel('The library', map(L.points), { aside: '<div class="legend"><span><i class="dot"></i>Course</span><span><i class="dot mine"></i>From a player</span></div>' })}
+    ${panel('Cards', `<div class="stack">${SOURCES.map(([k, label]) => srcOf(k) ? `<span class="src-${k}" style="flex:${srcOf(k)}" data-tip="${esc(label)}|Courses\t${n(srcOf(k))}"></span>` : '').join('')}</div>
       <ul class="keys">${SOURCES.map(([k, label]) => `<li><span class="k-name"><i class="src-${k}"></i>${esc(label)}</span><span>${n(srcOf(k))}</span><span class="dim">${Math.round(100 * srcOf(k) / srcTotal)}%</span></li>`).join('')}</ul>
       <h3>By country</h3>
-      <ul class="keys countries">${L.countries.slice(0, 6).map(c => `<li><span class="k-name">${esc(country(c.cc))}</span><span>${n(c.n)}</span><span class="dim">${c.n ? Math.round(100 * c.carded / c.n) : 0}% carded</span></li>`).join('')}</ul>
-    </div>
-  </section>
-  <section class="block flush">
-    <div class="b-head pad"><h2>Waiting</h2><span class="aside">${n(L.waiting)} new course${L.waiting === 1 ? '' : 's'} · ${n(L.queueFix.length)} course${L.queueFix.length === 1 ? '' : 's'} with corrections</span></div>
-    ${queue.length ? `<table class="ledger queue">
-      <thead><tr><th>Course</th><th class="kind-col">Kind</th><th class="num">Sent</th><th class="num">Waiting</th><th class="num">Votes</th><th>From</th></tr></thead>
-      <tbody>${queue.map(q => `<tr><td><span class="app">${esc(q.name || 'A removed course')}</span><span class="sub">${esc([q.place, q.cc].filter(Boolean).join(', '))}<span class="s-kind">${q.place || q.cc ? ' · ' : ''}${q.kind}</span></span></td><td class="kind-col">${q.kind}</td><td class="num">${esc(dayLabel(q.created))}</td><td class="num">${ageDays(q.created)} d</td><td class="num">${q.kind === 'Correction' ? `${n(q.votes)}<span class="dim"> / ${n(q.senders)} sender${q.senders === 1 ? '' : 's'}</span>` : '<span class="dim">–</span>'}</td><td>${q.proof ? 'Clean scan' : q.src === 'scan' ? 'Scan' : 'Typed'}</td></tr>`).join('')}</tbody>
-    </table>` : '<div class="empty-note">Nothing waiting.</div>'}
-  </section>`;
+      <ul class="keys">${L.countries.slice(0, 6).map(x => `<li><span class="k-name">${esc(country(x.cc))}</span><span>${n(x.n)}</span><span class="dim">${x.n ? Math.round(100 * x.carded / x.n) : 0}% carded</span></li>`).join('')}</ul>`)}
+  </div>`;
+}
 
-  // What happened.
-  const feed = `
-  <section class="block flush">
-    <div class="b-head pad"><h2>Activity</h2><div class="tabs" role="tablist">${[['all', 'All'], ['courses', 'Courses'], ['cards', 'Cards'], ['library', 'Library']].map(([k, l], i) => `<button type="button" data-filter="${k}"${i ? '' : ' aria-pressed="true"'}>${l}</button>`).join('')}</div></div>
-    ${d.events.length ? `<ol class="feed">${d.events.map(e => {
-      const st = STATE[e.status] || ['', ''];
-      return `<li data-group="${e.group}"><time>${esc(when(e.at))}</time><span class="what"><b>${esc(KINDS[e.kind] || e.kind)}</b> ${esc(e.course)}${e.place ? `<span class="dim">, ${esc(e.place)}</span>` : ''}${e.how ? `<span class="how"> · ${e.how}</span>` : ''}</span><span class="who">${e.sender ? `#${esc(String(e.sender).slice(0, 4))}` : ''}</span><span class="state ${st[1]}">${st[0]}</span></li>`;
-    }).join('')}</ol>` : '<div class="empty-note">Nothing yet.</div>'}
-  </section>`;
+function downloads(d, o, c) {
+  const S = c.S;
+  if (!c.anyStore) return panel('Downloads', '<p class="lede">Downloads for every app, iPhone and Android, show here once the App Store and Google Play keys are in. Steps: docs/dashboard.md.</p>');
+  const apps = S.apps.slice().sort((a, b) => sum(b.series) - sum(a.series) || (b.ios + b.android) - (a.ios + a.android));
+  const top = Math.max(1, ...apps.map(a => sum(a.series)));
+  const note = (label, s) => (!s.on ? `<span class="note">${label} not connected</span>` : s.error ? `<span class="note bad" title="${esc(s.error)}">${label} reports failed</span>` : '');
+  return `
+  <div class="kpis">
+    ${kpi('Downloads', n(sum(c.dl)), change(sum(c.dl), S.prev), spark(c.reported(c.dl)))}
+    ${kpi('iPhone', S.apple.on ? n(sum(S.ios)) : '–', '', S.apple.on ? spark(c.reported(S.ios), 'ios') : '', note('App Store', S.apple))}
+    ${kpi('Android', S.play.on ? n(sum(S.android)) : '–', '', S.play.on ? spark(c.reported(S.android), 'android') : '', note('Google Play', S.play))}
+    ${kpi('All time', n(S.total), '', '', S.play.on ? n(S.uninstalls) + ' Android uninstalls in range' : '')}
+  </div>
+  <div class="row r-2-1">
+    ${panel('Each ' + (d.byMonth ? 'month' : 'day'), downloadsChart(d, c) + `<p class="fine">Stores report a day or two late${S.latest ? `. Latest: ${esc(dayLabel(S.latest))}` : ''}.</p>`, { aside: storesLegend(d, c) })}
+    ${panel('Where', where(c), { aside: c.rangeName })}
+  </div>
+  ${panel('Apps', `<table class="tbl"><thead><tr><th>App</th><th class="num">${esc(c.rangeName)}</th><th class="num">Change</th><th class="c-trend">Trend</th><th class="num c-x">iPhone</th><th class="num c-x">Android</th><th class="num c-x">Active Android</th><th class="num">All time</th></tr></thead>
+    <tbody>${apps.map(a => `<tr${a.name === 'Pencil' ? ' class="me"' : ''}><td><span class="nm">${esc(a.name)}</span><span class="share"><span style="width:${(100 * sum(a.series) / top).toFixed(1)}%"></span></span></td><td class="num">${n(sum(a.series))}</td><td class="num">${change(sum(a.series), a.prev)}</td><td class="c-trend">${spark(c.reported(a.series), 'ink', 120, 22)}</td><td class="num c-x">${a.hasIos ? n(a.ios) : '<span class="dim">–</span>'}</td><td class="num c-x">${a.hasAndroid ? n(a.android) : '<span class="dim">–</span>'}</td><td class="num c-x">${a.active != null ? n(a.active) : '<span class="dim">–</span>'}</td><td class="num strong">${n(a.ios + a.android)}</td></tr>`).join('')}</tbody></table>`, { cls: 'flush' })}`;
+}
 
-  const updated = [S.apple.ok, S.play.ok].filter(Boolean).sort().pop();
-  const nav = [7, 30, 90, 365].map(r => `<a href="/admin?days=${r}"${r === d.range ? ' aria-current="page"' : ''}>${{ 7: '7D', 30: '30D', 90: '90D', 365: '1Y' }[r]}</a>`).join('');
-  const dateLine = new Date(d.now).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ });
+export function render(d, o = { view: 'overview', days: d.range, tab: 'waiting', page: 1 }) {
+  const c = context(d);
+  const views = { overview: ['Overview', overview], players: ['Players', players], courses: ['Courses', courses], downloads: ['Downloads', downloads] };
+  const [title, page] = views[o.view] || views.overview;
+  const waiting = d.log.filter(r => r.status === 'waiting').length;
+  const updated = [c.S.apple.ok, c.S.play.ok].filter(Boolean).sort().pop();
+  const nav = Object.entries(views).map(([k, [label]]) => `<a href="${link(o, { view: k, page: 1, tab: 'waiting' })}"${k === o.view ? ' aria-current="page"' : ''}>${icon(k)}<span>${label}</span>${k === 'courses' && waiting ? `<b class="badge">${n(waiting)}</b>` : ''}</a>`).join('');
+  const range = o.view === 'courses' ? '' : `<nav class="range" aria-label="Range">${RANGES.map(r => `<a href="${link(o, { days: r, page: 1 })}"${r === d.range ? ' aria-current="page"' : ''}>${{ 7: '7D', 30: '30D', 90: '90D', 365: '1Y' }[r]}</a>`).join('')}</nav>`;
+  const sub = o.view === 'courses' ? 'The shared course library' : `Last ${c.rangeName}, against the ${c.rangeName} before`;
   return `<!doctype html>
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Admin · icant.golf</title>
+<title>${title} · Pencil admin</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/admin/app.css">
 </head>
 <body>
-<main class="wrap">
-  <header class="top">
-    <div class="title"><img src="/icon.svg" alt="" width="28" height="28"><div><h1>Pencil</h1><p>${esc(dateLine)}</p></div></div>
-    <div class="controls">
-      <nav class="range" aria-label="Range">${nav}</nav>
-      <form method="post" action="/admin/refresh?days=${d.range}"><button type="submit" title="${updated ? 'Stores last read ' + esc(when(updated)) : 'Read the stores now'}">Refresh</button></form>
-    </div>
-  </header>
-  <p class="compare">Last ${rangeName}, compared with ${prevName}.</p>
-  ${kpis}
-  ${playing}
-  ${library}
-  ${feed}
-  ${downloads}
-  <footer>icant.golf · only you can see this page${updated ? ' · stores read ' + esc(when(updated)) : ''}</footer>
-</main>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><img src="/icon.svg" alt="" width="26" height="26"><div><b>Pencil</b><span>Admin</span></div></div>
+    <nav class="menu" aria-label="Pages">${nav}</nav>
+    <form class="side-foot" method="post" action="${link(o).replace('/admin', '/admin/refresh')}"><button type="submit">Refresh stores</button><span>${updated ? 'Read ' + esc(when(updated)) : 'Stores not read yet'}</span></form>
+  </aside>
+  <main class="main">
+    <header class="top"><div><h1>${title}</h1><p>${esc(sub)}</p></div>${range}</header>
+    ${page(d, o, c)}
+  </main>
+</div>
 <div id="tip" hidden></div>
 <script src="/admin/app.js"></script>
 </body>
@@ -481,170 +540,174 @@ const CSS = `@font-face { font-family: "Hanken Grotesk"; src: url("/fonts/hanken
 @font-face { font-family: "Source Serif 4"; src: url("/fonts/source-serif-4-latin.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
 :root {
   color-scheme: dark;
-  --bg: #141415; --rule: #2A2A2D; --rule2: #38383C; --text: #ECEBE7; --text2: #A8A7A2; --muted: #7E7E80;
+  --bg: #111112; --side: #161618; --panel: #19191B; --rule: #262629; --rule2: #333337; --hover: #202023;
+  --text: #ECEBE7; --text2: #A8A7A2; --muted: #7C7C7F;
   --ios: #338CED; --android: #E76624; --teal: #00A888; --mine: #F2C14E; --up: #5CC28F; --down: #EB6263; --accent: #FF8C4A;
   --num: "Source Serif 4", Georgia, serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Hanken Grotesk", system-ui, sans-serif; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
-a { color: inherit; }
-.wrap { max-width: 1180px; margin: 0 auto; padding: 28px 32px 56px; }
-.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 18px; border-bottom: 1px solid var(--rule); }
-.title { display: flex; align-items: center; gap: 12px; }
-.title img { border-radius: 7px; }
-h1 { margin: 0; font: 500 19px/1.1 var(--num); letter-spacing: .005em; }
-.title p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
-.controls { display: flex; align-items: center; gap: 10px; }
-.range { display: flex; border: 1px solid var(--rule2); border-radius: 8px; overflow: hidden; }
-.range a { padding: 5px 11px; font-size: 12.5px; color: var(--text2); text-decoration: none; letter-spacing: .02em; }
-.range a + a { border-left: 1px solid var(--rule2); }
-.range a[aria-current] { background: var(--text); color: var(--bg); font-weight: 600; }
-.range a:hover:not([aria-current]) { color: var(--text); }
-button { font: inherit; font-size: 12.5px; color: var(--text2); background: none; border: 1px solid var(--rule2); border-radius: 8px; padding: 5px 11px; cursor: pointer; }
-button:hover { color: var(--text); }
+a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.compare { margin: 14px 0 0; color: var(--muted); font-size: 12.5px; }
+.shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; background: linear-gradient(to right, var(--side) 231px, var(--rule) 231px, var(--rule) 232px, var(--bg) 232px); }
 
-.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 10px; border-bottom: 1px solid var(--rule); }
-.kpi { padding: 14px 18px 16px; border-left: 1px solid var(--rule); }
-.kpi:first-child { border-left: 0; padding-left: 0; }
+.side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 20px 14px; background: var(--side); border-right: 1px solid var(--rule); }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 22px; }
+.brand img { border-radius: 7px; }
+.brand b { display: block; font: 500 16px/1.1 var(--num); }
+.brand span { color: var(--muted); font-size: 12px; }
+.menu { display: grid; gap: 2px; }
+.menu a { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 9px; color: var(--text2); font-size: 14px; }
+.menu a:hover { background: var(--hover); color: var(--text); }
+.menu a[aria-current] { background: #242427; color: var(--text); box-shadow: inset 0 0 0 1px var(--rule2); }
+.menu a[aria-current] .ico { stroke: var(--accent); }
+.ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.badge { margin-left: auto; font-size: 11.5px; font-weight: 600; color: #1A1408; background: var(--mine); border-radius: 999px; padding: 1px 7px; }
+.side-foot { margin-top: auto; display: grid; gap: 6px; padding: 0 8px; }
+.side-foot span { color: var(--muted); font-size: 12px; }
+button { font: inherit; font-size: 12.5px; color: var(--text2); background: none; border: 1px solid var(--rule2); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+button:hover { color: var(--text); background: var(--hover); }
+
+.main { padding: 26px 32px 48px; min-width: 0; max-width: 1240px; }
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+h1 { margin: 0; font: 400 30px/1.1 var(--num); letter-spacing: -.01em; }
+.top p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.range { display: flex; padding: 3px; gap: 2px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; }
+.range a { padding: 4px 11px; font-size: 12.5px; color: var(--text2); border-radius: 7px; }
+.range a[aria-current] { background: #2A2A2E; color: var(--text); }
+.range a:hover:not([aria-current]) { color: var(--text); }
+
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.kpi, .panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; }
+.kpi { padding: 14px 16px 12px; min-width: 0; }
 .k-label { color: var(--text2); font-size: 12.5px; }
-.k-row { display: flex; align-items: baseline; gap: 10px; margin-top: 2px; }
-.k-value { font: 400 34px/1.15 var(--num); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.01em; }
-.k-foot { color: var(--muted); font-size: 12px; margin-top: 2px; }
-.chg { font-size: 12.5px; color: var(--muted); }
-.chg.up { color: var(--up); } .chg.down { color: var(--down); }
-.spark { display: block; width: 100%; height: 30px; margin-top: 8px; overflow: visible; }
+.k-row { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; }
+.k-value { font: 400 30px/1.15 var(--num); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.01em; }
+.k-foot { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.chg { font-size: 12.5px; color: var(--muted); } .chg.up { color: var(--up); } .chg.down { color: var(--down); }
+.spark { display: block; width: 100%; height: 28px; margin-top: 8px; overflow: visible; }
 .spark path { fill: none; stroke: var(--text2); stroke-width: 1.5; stroke-linejoin: round; }
 .spark circle { fill: var(--text); }
 .spark.teal path { stroke: var(--teal); } .spark.teal circle { fill: var(--teal); }
+.spark.ios path { stroke: var(--ios); } .spark.ios circle { fill: var(--ios); }
+.spark.android path { stroke: var(--android); } .spark.android circle { fill: var(--android); }
 td .spark { height: 22px; margin: 0; width: 120px; }
 
-section { margin-top: 0; }
-.block { padding: 22px 0 22px; border-bottom: 1px solid var(--rule); min-width: 0; }
-.block.flush { padding-bottom: 6px; }
-.grid-2-1 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); border-bottom: 1px solid var(--rule); }
-.grid-2-1 > .block { border-bottom: 0; }
-.grid-2-1 > .block + .block { border-left: 1px solid var(--rule); padding-left: 24px; }
-.grid-2-1 > .block:first-child { padding-right: 24px; }
-.b-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.b-head.pad { margin-bottom: 4px; }
-h2 { margin: 0; font: 500 17px/1.25 var(--num); }
-h3 { margin: 20px 0 8px; font-size: 12.5px; font-weight: 500; color: var(--text2); }
+.row { display: grid; gap: 12px; margin-bottom: 12px; }
+.r-2-1 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.row > .panel { margin: 0; }
+.panel { padding: 16px 18px; margin-bottom: 12px; min-width: 0; }
+.panel.flush { padding: 0; overflow: hidden; }
+.p-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.flush .p-head { padding: 14px 18px 0; }
+h2 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: .005em; }
+h3 { margin: 18px 0 6px; font-size: 12.5px; font-weight: 500; color: var(--text2); }
 .aside { color: var(--muted); font-size: 12.5px; }
-.legend { display: flex; gap: 6px 16px; color: var(--text2); font-size: 12.5px; flex-wrap: wrap; align-items: center; }
-.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.legend { display: flex; gap: 4px 14px; color: var(--text2); font-size: 12.5px; flex-wrap: wrap; align-items: center; }
+.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
 .sw.ios { background: var(--ios); } .sw.android { background: var(--android); } .sw.teal { background: var(--teal); }
-.sw.line { width: 14px; height: 2px; border-radius: 1px; background: var(--text); vertical-align: 3px; }
+.sw.line { width: 14px; height: 2px; background: var(--text); vertical-align: 3px; }
 .note { color: var(--muted); } .note.bad { color: var(--down); }
 .fine { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
-.lede { margin: 0; color: var(--text2); max-width: 60ch; }
+.lede { margin: 0; color: var(--text2); }
 .dim { color: var(--muted); }
-.empty-note { color: var(--muted); font-size: 13px; padding: 18px 0; }
-.empty-note.tall { min-height: 160px; display: grid; place-items: center; border: 1px dashed var(--rule2); border-radius: 10px; }
+.mono { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+.empty { color: var(--muted); font-size: 13px; padding: 10px 0; }
+.empty.pad { padding: 22px 18px; }
+.empty.tall { min-height: 170px; display: grid; place-items: center; text-align: center; border: 1px dashed var(--rule2); border-radius: 10px; }
+
+.big { font: 400 44px/1 var(--num); font-variant-numeric: lining-nums; margin: 2px 0 12px; }
+.mini { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.mini li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--rule); }
+.mini li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.more { display: inline-block; margin-top: 12px; font-size: 13px; color: var(--accent); }
+.more::after { content: " →"; }
 
 .chart { display: block; width: 100%; height: auto; }
 .chart.narrow { display: none; }
 .chart .grid { stroke: var(--rule); } .chart .grid.base { stroke: var(--rule2); }
 .tick { fill: var(--muted); font-size: 10.5px; font-family: "Hanken Grotesk", system-ui, sans-serif; }
 .chart .ios { fill: var(--ios); } .chart .android { fill: var(--android); } .chart .teal { fill: var(--teal); }
-.chart .hit { fill: transparent; }
-.chart .col:hover .hit { fill: rgba(255, 255, 255, .05); }
+.chart .hit { fill: transparent; } .chart .col:hover .hit { fill: rgba(255, 255, 255, .05); }
 .chart .avg { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
 
-.bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
-.bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; font-size: 13px; }
-.b-num { text-align: right; color: var(--text2); }
-.b-track { grid-column: 1 / -1; display: flex; gap: 2px; height: 6px; }
-.b-track span { display: block; height: 100%; border-radius: 2px; min-width: 0; }
-.b-track .ios { background: var(--ios); } .b-track .android { background: var(--android); } .b-track .teal { background: var(--teal); }
-.bars.week li { grid-template-columns: 34px minmax(0, 1fr) 40px; align-items: center; column-gap: 10px; }
-.bars.week .b-track { grid-column: 2; grid-row: 1; height: 10px; }
-.bars.week .b-num { grid-column: 3; }
+.hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.hbars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 5px; font-size: 13px; }
+.hb-num { text-align: right; color: var(--text2); }
+.hb-track { grid-column: 1 / -1; display: flex; gap: 2px; height: 6px; }
+.hb-track span { display: block; height: 100%; border-radius: 2px; }
+.hb-track .ios { background: var(--ios); } .hb-track .android { background: var(--android); } .hb-track .teal { background: var(--teal); }
+.hbars.week li { grid-template-columns: 34px minmax(0, 1fr) 38px; align-items: center; column-gap: 10px; }
+.hbars.week .hb-track { grid-column: 2; height: 10px; }
 
 .cal-wrap { overflow-x: auto; }
 .cal { display: block; width: 100%; min-width: 720px; height: auto; }
-.cal .h0 { fill: transparent; stroke: var(--rule); } .cal .h1 { fill: #1F2A27; }
+.cal .h0 { fill: transparent; stroke: var(--rule2); } .cal .h1 { fill: #1E2826; }
 .cal .h2 { fill: rgba(0, 168, 136, .30); } .cal .h3 { fill: rgba(0, 168, 136, .52); } .cal .h4 { fill: rgba(0, 168, 136, .76); } .cal .h5 { fill: #00B894; }
-.legend.scale i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; }
 .legend.scale { gap: 4px; } .legend.scale span { margin: 0 6px; }
-.legend.scale .h1 { background: #1F2A27; } .legend.scale .h2 { background: rgba(0, 168, 136, .30); } .legend.scale .h3 { background: rgba(0, 168, 136, .52); } .legend.scale .h4 { background: rgba(0, 168, 136, .76); } .legend.scale .h5 { background: #00B894; }
+.legend.scale i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; }
+.legend.scale .h1 { background: #1E2826; } .legend.scale .h2 { background: rgba(0, 168, 136, .30); } .legend.scale .h3 { background: rgba(0, 168, 136, .52); } .legend.scale .h4 { background: rgba(0, 168, 136, .76); } .legend.scale .h5 { background: #00B894; }
 
-.map { display: block; width: 100%; height: auto; max-height: 460px; }
-.map .dots circle { fill: #5A5A5E; }
-.map .mine { fill: var(--mine); stroke: var(--bg); stroke-width: 1.5; }
-.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #5A5A5E; margin-right: 6px; }
+.map { display: block; width: 100%; height: auto; max-height: 430px; }
+.map .dots circle { fill: #57575B; }
+.map .mine { fill: var(--mine); stroke: var(--panel); stroke-width: 1.5; }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #57575B; margin-right: 6px; }
 .dot.mine { background: var(--mine); width: 9px; height: 9px; vertical-align: -1px; }
-.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; margin: 0; }
-.facts dt { color: var(--text2); font-size: 12.5px; }
-.facts dd { margin: 0; font: 400 26px/1.2 var(--num); font-variant-numeric: lining-nums tabular-nums; }
-.facts dd .dim { font: 13px "Hanken Grotesk", system-ui, sans-serif; }
 .stack { display: flex; gap: 2px; height: 10px; }
 .stack span { border-radius: 2px; min-width: 3px; }
-.src-club { background: #D9D7D0; } .src-osm { background: #8C8B87; } .src-user { background: var(--mine); } .src-scan { background: #C99A2E; } .src-none { background: #3A3A3E; }
+.src-club { background: #D9D7D0; } .src-osm { background: #8C8B87; } .src-user { background: var(--mine); } .src-scan { background: #C99A2E; } .src-none { background: #333336; }
 .keys { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13px; }
-.keys li { display: grid; grid-template-columns: minmax(0, 1fr) auto 76px; gap: 10px; padding: 3px 0; align-items: center; }
-.keys li span { text-align: right; } .keys li .k-name { text-align: left; }
+.keys li { display: grid; grid-template-columns: minmax(0, 1fr) auto 84px; gap: 10px; padding: 3px 0; align-items: center; }
+.keys li span { text-align: right; } .keys .k-name { text-align: left; }
 .keys i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 8px; }
-.keys.countries li { grid-template-columns: minmax(0, 1fr) auto 92px; }
 
-.ledger { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-.ledger th, .ledger td { padding: 9px 12px; text-align: left; border-top: 1px solid var(--rule); vertical-align: middle; }
-.ledger th:first-child, .ledger td:first-child { padding-left: 0; } .ledger th:last-child, .ledger td:last-child { padding-right: 0; }
-.ledger thead th { border-top: 0; color: var(--muted); font-weight: 400; font-size: 12px; padding-top: 4px; }
-.ledger tfoot td { color: var(--text2); border-top: 1px solid var(--rule2); }
-.ledger .num { text-align: right; } .ledger .strong { font-weight: 600; }
-.ledger .trend { width: 140px; }
-.ledger .app { display: block; } .ledger .sub { display: block; color: var(--muted); font-size: 12px; }
-.ledger tr.me .app { font-weight: 600; }
-.ledger td { white-space: nowrap; } .ledger td:first-child { white-space: normal; }
-.s-kind { display: none; }
-.share { display: block; height: 3px; margin-top: 5px; max-width: 160px; background: var(--rule); border-radius: 2px; }
+.tabs { display: flex; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid var(--rule); overflow-x: auto; }
+.tabs a { display: flex; align-items: center; gap: 7px; padding: 9px 10px 10px; color: var(--text2); font-size: 13.5px; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs a:hover { color: var(--text); }
+.tabs a[aria-selected] { color: var(--text); border-bottom-color: var(--accent); }
+.cnt { font-size: 11.5px; color: var(--muted); background: #232326; border-radius: 999px; padding: 0 7px; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.tbl th, .tbl td { padding: 10px 12px; text-align: left; border-top: 1px solid var(--rule); vertical-align: middle; white-space: nowrap; }
+.tbl th:first-child, .tbl td:first-child { padding-left: 18px; white-space: normal; } .tbl th:last-child, .tbl td:last-child { padding-right: 18px; }
+.tbl thead th { border-top: 0; color: var(--muted); font-weight: 400; font-size: 12px; padding-top: 12px; }
+.tbl tbody tr:hover { background: var(--hover); }
+.tbl .num { text-align: right; } .tbl .strong { font-weight: 600; }
+.tbl .nm { display: block; } .tbl .sub { display: block; color: var(--muted); font-size: 12px; }
+.tbl tr.me .nm { font-weight: 600; }
+.share { display: block; height: 3px; margin-top: 5px; max-width: 150px; background: var(--rule); border-radius: 2px; }
 .share span { display: block; height: 100%; background: var(--text2); border-radius: 2px; }
+.st { font-size: 12.5px; color: var(--text2); }
+.st::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: var(--muted); }
+.st.live::before { background: var(--up); } .st.waiting::before { background: var(--mine); } .st.declined { color: var(--muted); }
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 12.5px; }
+.pgs { display: flex; align-items: center; gap: 4px; }
+.pg { min-width: 28px; height: 28px; display: grid; place-items: center; padding: 0 8px; border-radius: 7px; border: 1px solid var(--rule2); color: var(--text2); }
+a.pg:hover { color: var(--text); background: var(--hover); }
+.pg.off { opacity: .35; } .pg.now { border-color: transparent; color: var(--text2); }
 
-.tabs { display: flex; gap: 4px; }
-.tabs button { border-color: transparent; padding: 3px 9px; }
-.tabs button[aria-pressed="true"] { border-color: var(--rule2); color: var(--text); }
-.feed { list-style: none; margin: 0; padding: 0; max-height: 520px; overflow-y: auto; }
-.feed li { display: grid; grid-template-columns: 116px minmax(0, 1fr) 60px 70px; gap: 14px; padding: 8px 0; border-top: 1px solid var(--rule); align-items: baseline; font-size: 13.5px; }
-.feed li[hidden] { display: none; }
-.feed time { color: var(--muted); font-size: 12.5px; }
-.feed .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.feed .what b { font-weight: 600; }
-.feed .how { color: var(--muted); }
-.feed .who { color: var(--muted); font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
-.state { text-align: right; font-size: 12.5px; color: var(--muted); }
-.state::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: var(--muted); }
-.state.ok { color: var(--text2); } .state.ok::before { background: var(--up); }
-.state.wait { color: var(--text2); } .state.wait::before { background: var(--mine); }
-
-footer { margin-top: 22px; color: var(--muted); font-size: 12px; }
-#tip { position: fixed; z-index: 9; pointer-events: none; background: #222225; border: 1px solid var(--rule2); border-radius: 8px; padding: 7px 10px; font-size: 12.5px; line-height: 1.5; min-width: 130px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+#tip { position: fixed; z-index: 9; pointer-events: none; background: #232326; border: 1px solid var(--rule2); border-radius: 8px; padding: 7px 10px; font-size: 12.5px; line-height: 1.5; min-width: 130px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
 #tip b { display: block; font-weight: 600; margin-bottom: 2px; }
 #tip div { display: flex; justify-content: space-between; gap: 16px; color: var(--text2); }
 #tip div span:last-child { color: var(--text); }
 
-@media (max-width: 900px) {
-  .wrap { padding: 20px 16px 40px; }
-  .top { flex-wrap: wrap; }
-  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .kpi, .kpi:first-child { border-left: 0; padding: 14px 0 14px; border-top: 1px solid var(--rule); }
-  .kpi:nth-child(even) { padding-left: 16px; border-left: 1px solid var(--rule); }
-  .kpi:nth-child(-n+2) { border-top: 0; }
-  .k-value { font-size: 28px; }
-  .grid-2-1 { grid-template-columns: minmax(0, 1fr); }
-  .grid-2-1 > .block + .block { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); }
-  .grid-2-1 > .block:first-child { padding-right: 0; }
+@media (max-width: 1000px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .r-2-1 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .shell { grid-template-columns: minmax(0, 1fr); background: var(--bg); }
+  .side { position: sticky; z-index: 5; height: auto; background: var(--side); padding: 10px 12px 0; flex-direction: column; border-right: 0; border-bottom: 1px solid var(--rule); }
+  .brand { padding: 2px 4px 10px; } .side-foot { display: none; }
+  .menu { display: flex; gap: 2px; overflow-x: auto; }
+  .menu a { flex: 1; justify-content: center; flex-direction: column; gap: 2px; padding: 6px 4px 8px; font-size: 11.5px; border-radius: 0; background: none !important; box-shadow: none !important; border-bottom: 2px solid transparent; }
+  .menu a[aria-current] { border-bottom-color: var(--accent); }
+  .badge { position: absolute; margin: -2px 0 0 18px; font-size: 10px; padding: 0 5px; }
+  .menu a { position: relative; }
+  .main { padding: 16px 12px 36px; }
+  .top { flex-direction: column; align-items: flex-start; gap: 10px; }
+  h1 { font-size: 26px; }
+  .kpis { gap: 8px; } .kpi { padding: 12px 12px 10px; } .k-value { font-size: 24px; }
   .chart.wide { display: none; } .chart.narrow { display: block; }
-  .ledger .hide-s, .ledger th:nth-child(n+5):not(:last-child), .ledger td:nth-child(n+5):not(:last-child) { display: none; }
-  .ledger .trend { display: none; }
-  .ledger.queue th, .ledger.queue td { display: table-cell; }
-  .ledger.queue .kind-col, .ledger.queue th:last-child, .ledger.queue td:last-child, .ledger.queue th:nth-child(5), .ledger.queue td:nth-child(5) { display: none; }
-  .ledger.queue th:nth-child(4), .ledger.queue td:nth-child(4) { padding-right: 0; }
-  .s-kind { display: inline; }
-  .kpi:nth-child(5) { grid-column: 1 / -1; padding-left: 0; border-left: 0; }
-  .feed li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "what state" "time who"; row-gap: 0; }
-  .feed .what { grid-area: what; white-space: normal; } .feed .state { grid-area: state; } .feed time { grid-area: time; } .feed .who { grid-area: who; text-align: right; }
+  .tbl th, .tbl td { padding: 9px 8px; } .tbl th:first-child, .tbl td:first-child { padding-left: 14px; } .tbl th:last-child, .tbl td:last-child { padding-right: 14px; }
+  .tbl th:nth-child(2), .tbl td:nth-child(2), .tbl th:nth-child(3), .tbl td:nth-child(3), .c-from, .c-wait, .c-trend, .c-x { display: none; }
+  .panel:has(.tbl[data-keep]) th { display: table-cell; }
 }`;
 
 const JS = `(function () {
@@ -667,11 +730,4 @@ const JS = `(function () {
   document.addEventListener('mousemove', show);
   document.addEventListener('mouseleave', function () { tip.hidden = true; });
   document.querySelectorAll('.cal-wrap').forEach(function (w) { w.scrollLeft = w.scrollWidth; });
-  document.querySelectorAll('[data-filter]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var f = btn.getAttribute('data-filter');
-      document.querySelectorAll('[data-filter]').forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
-      document.querySelectorAll('.feed li').forEach(function (li) { li.hidden = f !== 'all' && li.getAttribute('data-group') !== f; });
-    });
-  });
 })();`;

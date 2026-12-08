@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { rollUp } from '../worker/worker.mjs';
-import { verifyAccess, gather, render } from '../worker/admin.mjs';
+import { verifyAccess, gather, render, options } from '../worker/admin.mjs';
 import { readAppleReport, readPlayCsv, windowDays, windowMonths, shortName } from '../worker/stores.mjs';
 import { memoryDb, seed, DEMO_COURSES } from '../scripts/d1.mjs';
 
@@ -61,11 +61,14 @@ test('the page shows the library and the activity, with nothing about the caller
   const d = await gather(e);
   assert.equal(d.library.waiting, 1);
   assert.equal(d.library.live, DEMO_COURSES.filter(c => !c.status || c.status === 'ok').length);
-  const html = render(d);
-  assert.match(html, /Pine &lt;b&gt;Valley&lt;\/b&gt;/);
-  assert.match(html, /#abcd/);
-  assert.match(html, /once the App Store and Google Play keys are in/);
-  for (const r of [7, 90, 365]) assert.match(render(await gather(e, r)), /aria-current="page">\w+</);
+  const page = q => render(d, options(new URL('https://icant.golf/admin' + q)));
+  assert.match(page(''), /Needs a look/);
+  assert.match(page(''), /Pine &lt;b&gt;Valley&lt;\/b&gt;/);
+  assert.match(page('?view=courses'), /#abcd/);
+  assert.match(page('?view=courses&tab=approved'), /Nothing here/);
+  assert.match(page('?view=downloads'), /once the App Store and Google Play keys are in/);
+  assert.match(page('?view=nope&tab=nope&page=-4'), /<h1>Overview<\/h1>/);
+  for (const r of [7, 90, 365]) for (const v of ['overview', 'players', 'downloads']) assert.match(render(await gather(e, r), options(new URL(`https://icant.golf/admin?view=${v}&days=${r}`))), /aria-current="page">\w+</);
 });
 
 test('Apple’s summary report: first downloads, downloads again and updates, without in-app purchases', () => {

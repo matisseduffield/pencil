@@ -55,11 +55,19 @@ db.prepare("INSERT INTO fixes (id, course, data, created, who, proof) VALUES ('f
 db.prepare("UPDATE courses SET src = 'osm+user', card_src = 'scan', card_at = ? WHERE id = 'highfield0000000'").run(day(-2));
 db.prepare("INSERT INTO history (course, at, name, holes, data, status, src) VALUES ('ws00000000000002', ?, 'Woodlands Golf Club', 18, '{}', 'new', 'scan')").run(day(-2) + ' 06:41:10');
 
+// More made-up player courses, so the lists have pages.
+const NAMES = ['Bayside Links', 'Kooralbyn Valley', 'Red Gum Park', 'Shoal Bay', 'Wattle Creek', 'Mount Lofty', 'Saltwater Dunes', 'Blackwood Hills', 'Port Willunga', 'Echo Point', 'Riverbend North', 'Granite Island', 'Ironbark', 'Silverwater', 'Tea Tree Gully', 'Two Wells', 'Kangaroo Flat', 'Seacliff', 'Barossa Vines', 'Coorong Links'];
+NAMES.forEach((name, i) => {
+  const st = i % 5 === 0 ? 'new' : i % 7 === 3 ? 'no' : 'ok';
+  db.prepare("INSERT INTO courses (id, name, name_lc, holes, data, status, src, created, place, cc, who, card_src, card_at) VALUES (?, ?, ?, 18, '{}', ?, ?, ?, ?, 'AU', ?, ?, ?)")
+    .run('dm' + String(i).padStart(14, '0'), name, name.toLowerCase(), st, i % 3 ? 'user' : 'scan', day(-8 - i * 2), ['Adelaide', 'Gold Coast', 'Hobart', 'Perth', 'Geelong'][i % 5], st === 'new' ? 'ab' + i + 'cd9911' : null, i % 3 ? 'user' : 'scan', day(-8 - i * 2));
+});
+
 const TYPES = { woff2: 'font/woff2', svg: 'image/svg+xml' };
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/api/')) {
-    const o = await worker.fetch(new Request('http://localhost' + url.pathname, { method: req.method }), env);
+    const o = await worker.fetch(new Request('http://localhost' + url.pathname + url.search, { method: req.method }), env);
     res.writeHead(o.status, Object.fromEntries(o.headers)); res.end(Buffer.from(await o.arrayBuffer())); return;
   }
   const f = path.join(here, '../site', path.normalize(url.pathname));
@@ -74,11 +82,12 @@ try { pw = req('playwright'); } catch (e) { pw = req(path.join(execSync('npm roo
 const { chromium } = pw;
 const browser = await chromium.launch();
 fs.mkdirSync(out, { recursive: true });
-for (const [name, opts] of [['desktop', { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 }], ['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }]]) {
+const VIEWS = [['overview', ''], ['players', '?view=players'], ['courses', '?view=courses'], ['downloads', '?view=downloads']];
+for (const [view, q] of VIEWS) for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }], ['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }]]) {
   const page = await browser.newPage(opts);
-  await page.goto(`http://localhost:${port}/admin`);
+  await page.goto(`http://localhost:${port}/admin${q}`);
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: path.join(out, name + '.png'), fullPage: true });
+  await page.screenshot({ path: path.join(out, view + '-' + name + '.png'), fullPage: true });
   await page.close();
 }
 await browser.close();
