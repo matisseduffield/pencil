@@ -1,2 +1,2 @@
-New: an optional account. Sign in with Apple, Google or your email to keep your rounds, handicap and courses, and get them back on a new phone. It saves by itself, and two phones' rounds are joined, never overwritten.
-No account? Nothing changes. Skip it, and Pencil works just as before.
+New: a recap card to share after a round. Your score, each hole at a glance and your best holes, ready for your group chat or feed.
+The course library now covers the UK, Ireland, Canada and South Africa. Distances start in yards in the US, UK and Canada.
