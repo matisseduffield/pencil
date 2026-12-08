@@ -1,7 +1,7 @@
 -- Pencil's course library. One Cloudflare D1 database, binding DB.
 -- Nothing about a person is kept here: no accounts, no rounds, no scores, no names of players.
 -- A database made before 30 November 2026 needs worker/migrate-2.sql run once before this file, one made before
--- 2 December 2026 worker/migrate-3.sql, and one made before 3 December 2026 worker/migrate-4.sql.
+-- 2 December 2026 worker/migrate-3.sql, one made before 3 December 2026 worker/migrate-4.sql, and one made before 9 December 2026 worker/migrate-5.sql.
 
 -- A golf course. `data` is JSON: { name, par[], si[]|null, tees[{ name, dot, m[]|null, rating, slope }] }.
 -- status: 'ok' is shown to everyone; 'new' was added by a player and waits to be confirmed (worker/agree.mjs:
@@ -115,3 +115,43 @@ CREATE TABLE IF NOT EXISTS spots (
   par TEXT
 );
 CREATE INDEX IF NOT EXISTS spots_where ON spots (lat, lng);
+
+-- For the owner's dashboard (icant.golf/admin, worker/admin.mjs). Counts only: nothing here is about a person.
+-- How many phones made each kind of request on a day, and how many requests: the nightly run adds up a finished
+-- day's `limits` rows (whose scrambled codes are then deleted as before) into one row a kind.
+CREATE TABLE IF NOT EXISTS daily (
+  day TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  callers INTEGER NOT NULL,
+  requests INTEGER NOT NULL,
+  PRIMARY KEY (day, kind)
+);
+-- Downloads from the App Store ('apple') and Google Play ('play'), one row an app a day (worker/stores.mjs).
+-- period is a day (YYYY-MM-DD), or for Apple's older months a whole month (YYYY-MM).
+CREATE TABLE IF NOT EXISTS store_daily (
+  store TEXT NOT NULL,
+  app TEXT NOT NULL,
+  name TEXT NOT NULL,
+  period TEXT NOT NULL,
+  installs INTEGER NOT NULL DEFAULT 0,
+  redownloads INTEGER NOT NULL DEFAULT 0,
+  updates INTEGER NOT NULL DEFAULT 0,
+  uninstalls INTEGER NOT NULL DEFAULT 0,
+  active INTEGER,
+  PRIMARY KEY (store, app, period)
+);
+-- First downloads by country, from the same reports (Apple: one row an app, country and day or month; Play: a day).
+CREATE TABLE IF NOT EXISTS store_country (
+  store TEXT NOT NULL,
+  app TEXT NOT NULL,
+  name TEXT NOT NULL,
+  country TEXT NOT NULL,
+  period TEXT NOT NULL,
+  installs INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (store, app, country, period)
+);
+-- Which store reports have been read (and when each store last worked, or why it did not).
+CREATE TABLE IF NOT EXISTS store_seen (
+  k TEXT PRIMARY KEY,
+  v TEXT NOT NULL
+);
