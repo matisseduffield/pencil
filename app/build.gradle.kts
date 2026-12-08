@@ -18,6 +18,11 @@ android {
         // — a mismatch would make the app see itself as perpetually outdated.
         versionCode = (System.getenv("VERSION_CODE") ?: "10000").toInt()
         versionName = System.getenv("VERSION_NAME") ?: "1.0.0"
+        // Continue with Google (GoogleSignIn.kt): the Telo One OAuth web client, which Google's ID tokens are
+        // made out to (Google Cloud project telo-one, shared with Dailies). Not a secret. Google lets this app
+        // ask for it through an Android client for com.matisseduffield.pencil and its signing keys' SHA-1s.
+        // Empty: the app offers email only.
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"444826735044-u1nsuqr3l4gk21u8iqrjdevq1iftma5i.apps.googleusercontent.com\"")
     }
 
     // The app is the web page in ../web, bundled as app assets so the website
@@ -90,4 +95,7 @@ dependencies {
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.webkit)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
 }

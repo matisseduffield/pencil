@@ -1,4 +1,4 @@
-Pencil is a golf scorecard. No account is needed. To try it: tap Get started, type any name and tap Next. Tap "I don't have one yet". If Pencil asks about courses near you, tap Not now. Tap Start scoring.
+Pencil is a golf scorecard. No account is needed. To try it: tap Get started, then Skip at the top right of the optional sign-in screen, type any name and tap Next. Tap "I don't have one yet". If Pencil asks about courses near you, tap Not now. Tap Start scoring.
 
 The course library covers Australia and New Zealand, so the list of nearby courses will be empty elsewhere. Search by name instead: tap the round + button, type Royal Adelaide in Search courses, tap Royal Adelaide Golf Course, then Start round. Tap a score for each player on each hole.
 
@@ -9,3 +9,5 @@ To see round history and statistics without playing 18 holes: after scoring a fe
 To see the handicap: the worked-out figure and its chart appear on Home and on the Handicap tab after three finished 18-hole rounds (two finished nine-hole rounds count as one until then). With one player a hole is one tap for the score and one for the next hole, then Finish round on the last. Until then the Handicap tab shows how many rounds are still needed. To see a figure straight away, type a handicap such as 18 at "Do you have a handicap?" on the welcome screens instead of tapping "I don't have one yet"; Home then shows it as "Your starting handicap".
 
 The handicap is a guide worked out on the phone. The app says it is unofficial.
+
+Accounts are optional (new in 1.1.0). Sign in with Apple, Sign in with Google or a 6-digit email code keeps a copy of the rounds so they come back on another phone; it is offered once with Skip and then at the top of Settings. Signed in, Settings > the account at the top > Delete account (tap again to confirm) deletes the account and its saved copy from our server at once. Deletion is also described at https://icant.golf/delete-account/.

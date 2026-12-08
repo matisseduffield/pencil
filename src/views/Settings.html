@@ -7,6 +7,18 @@
     <h1 style="margin: 0; font-size: 17px; font-weight: 400; color: #A0A0A3">Settings</h1>
   </header>
 
+  <a href="{{account.href}}" style="margin-top: 6px; min-height: 64px; display: flex; align-items: center; gap: 14px; text-decoration: none; color: #EAEAEA">
+    <span aria-hidden="true" style="flex: none; width: 44px; height: 44px; border-radius: 13px; background: rgba(255,140,74,.12); color: #FF8C4A; display: flex; align-items: center; justify-content: center">
+      <sc-if value="{{account.on}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 9.6 4.5 4.5 0 0 0 7 18.5Z"></path><path d="m9.5 13.5 2 2 3.5-3.5"></path></svg></sc-if>
+      <sc-if value="{{account.off}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.1 9.6 4.5 4.5 0 0 0 7 18.5Z"></path><path d="M12 16v-5M9.8 13.2 12 11l2.2 2.2"></path></svg></sc-if>
+    </span>
+    <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+      <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{account.label}}</span>
+      <span style="font-size: 14px; color: #8D8F96">{{account.sub}}</span>
+    </span>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E6E72" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M9 5l7 7-7 7"></path></svg>
+  </a>
+
   <section aria-labelledby="style-label" style="margin-top: 10px">
     <div style="height: 26px; padding-bottom: 6px; display: flex; align-items: end; border-bottom: 1px solid #BDBDC0">
       <span id="style-label" style="font-size: 15px; color: #A0A0A3">Scores</span>

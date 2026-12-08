@@ -11,7 +11,7 @@
   // ---- saved state ----
 
   function fresh() {
-    return { v: 1, me: null, settings: Object.assign({}, DEFAULTS), rounds: [], courses: {}, friends: [], hcps: {}, current: null, seen: null };
+    return { v: 1, me: null, settings: Object.assign({}, DEFAULTS), rounds: [], courses: {}, friends: [], hcps: {}, current: null, seen: null, gone: [] };
   }
   // Make sure every part is there and is the right kind of thing, whatever saved it: this phone, an older
   // version, or a backup file that may have been damaged or made by hand. Null if it is not Pencil's.
@@ -43,6 +43,8 @@
     Object.keys(had).forEach(function (name) { if (typeof had[name] === 'number') hcps[name] = had[name]; });
     s.hcps = hcps;
     if (!s.rounds.some(function (r) { return r.id === s.current && !r.done; })) s.current = null;
+    // Rounds deleted here, so a signed-in phone's saved copy can't bring them back (src/app/50-account.js).
+    s.gone = Array.isArray(s.gone) ? s.gone.filter(function (id) { return typeof id === 'string'; }).slice(-500) : [];
     return s;
   }
   function load() {
@@ -58,6 +60,7 @@
   // If the phone has no room, let go of library courses nobody has played here and try once more.
   // If that fails too, say so: the app keeps going in memory, but nothing new is being kept.
   function save() {
+    if (P.onSave) { try { P.onSave(); } catch (e) { /* never stops saving */ } }
     var ok = store();
     if (!ok && P.S && P.S.prune) { P.S.prune(0); ok = store(); }
     var w = document.getElementById('warn');
@@ -213,7 +216,7 @@
     drawing = true;
     try {
       var next = parse();
-      if (!P.state.me && next.name !== 'welcome') { drawing = false; go('#/welcome', true); return; }
+      if (!P.state.me && next.name !== 'welcome' && next.name !== 'signin') { drawing = false; go('#/welcome', true); return; }
       // An address that names no screen goes Home, and says so, instead of showing Home under the wrong address.
       if (!P.views[next.name]) { drawing = false; go('#/', true); return; }
       // A step of history that only led to what is now done (choosing the course for a round since started)
@@ -307,6 +310,15 @@
     // What a backup file holds, read back: null if it is not one. `restore` puts it in place of everything here.
     read: function (text) { try { var f = JSON.parse(text); return f && f.app === 'pencil' ? tidy(f.state) : null; } catch (e) { return null; } },
     restore: function (state) { P.state = state; save(); if (P.lib) P.lib.forget(); go(state.me ? '#/' : '#/welcome'); render(); },
+    // An account's saved copy, joined with what is here (L.joinStates). Gives whether anything changed.
+    join: function (saved) {
+      var them = tidy(saved), before = JSON.stringify(P.state);
+      if (!them) return false;
+      var both = tidy(window.L.joinStates(P.state, them));
+      if (!both || JSON.stringify(both) === before) return false;
+      P.state = both; save(); render();
+      return true;
+    },
     tabs: function () { return []; }
   };
 

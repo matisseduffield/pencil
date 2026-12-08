@@ -1,3 +1,2 @@
-Starting on the 10th: the scorecard puts the back nine on top, and Home says how far round you are.
-Your score on the lock screen appears as soon as you turn on Live Activities, not after the next hole.
-Small fixes: Stableford's Pick up, and "Doubles+" on your round summary and shared card.
+New: an optional account. Sign in with Apple, Google or your email to keep your rounds, handicap and courses, and get them back on a new phone. It saves by itself, and two phones' rounds are joined, never overwritten.
+No account? Nothing changes. Skip it, and Pencil works just as before.

@@ -1,6 +1,6 @@
 // Builds the privacy, terms and not-found pages of icant.golf, and the site's headers.
 //   node scripts/site.mjs
-// The policies are written in APPS/play-store/pencil/ (privacy-policy.md, terms.md) in the house format:
+// The policies are written in APPS/play-store/pencil/ (privacy-policy.md, terms.md, delete-account.md) in the house format:
 // "# Title", a date line, "## Heading", paragraphs, "- " lists, **bold** and [links](url). Anything from a
 // "## Unconfirmed" heading to the end of a file is notes for us and is never published.
 // This script only lays the words out. It never changes them, with one exception: a "**Name**" line followed
@@ -195,7 +195,7 @@ const HEADERS = `/*
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = p => path.join(root, 'site', p);
-  for (const [md, dir] of [['privacy-policy.md', 'privacy'], ['terms.md', 'terms']]) {
+  for (const [md, dir] of [['privacy-policy.md', 'privacy'], ['terms.md', 'terms'], ['delete-account.md', 'delete-account']]) {
     const src = path.join(policies, md);
     if (!fs.existsSync(src)) { console.log('missing', md, '(page not built)'); continue; }
     fs.mkdirSync(out(dir), { recursive: true });
