@@ -491,6 +491,56 @@
     return out;
   }
 
+  // ---- an account's saved copy coming back (src/app/50-account.js) ----
+  // Two phones' Pencil joined so that nothing played on either is lost: every round from both, a round both
+  // have keeping the copy changed last (`at`), else the finished one, else the one with more scores; the
+  // courses, friends and handicaps of both, this phone's winning a tie. This phone's name and settings stay,
+  // unless it has no player yet (a new phone): then it takes the saved ones. A round deleted on either phone
+  // (its id in `gone`) stays deleted. Neither state is changed.
+  var GONE_KEPT = 500;
+  function scoresIn(r) {
+    var n = 0;
+    (r.players || []).forEach(function (p) { (p.s || []).forEach(function (v) { if (v != null) n++; }); });
+    return n;
+  }
+  function laterRound(a, b) {
+    if ((a.at || 0) !== (b.at || 0)) return (b.at || 0) > (a.at || 0) ? b : a;
+    if (!a.done !== !b.done) return b.done ? b : a;
+    return scoresIn(b) > scoresIn(a) ? b : a;
+  }
+  function joinStates(here, saved) {
+    if (!saved || typeof saved !== 'object') return here;
+    if (!here || typeof here !== 'object') return saved;
+    var gone = [], goneSet = {};
+    (here.gone || []).concat(saved.gone || []).forEach(function (id) { if (typeof id === 'string' && !goneSet[id]) { goneSet[id] = 1; gone.push(id); } });
+    var byId = {}, order = [];
+    [here.rounds || [], saved.rounds || []].forEach(function (list, i) {
+      list.forEach(function (r) {
+        if (!r || typeof r.id !== 'string' || goneSet[r.id]) return;
+        if (!byId[r.id]) { byId[r.id] = r; order.push(r.id); } else if (i === 1) byId[r.id] = laterRound(byId[r.id], r);
+      });
+    });
+    // Oldest first, as rounds are kept; a day's rounds keep the order they came in.
+    var rounds = order.map(function (id, i) { return { r: byId[id], i: i }; })
+      .sort(function (a, b) { return a.r.date < b.r.date ? -1 : a.r.date > b.r.date ? 1 : a.i - b.i; })
+      .map(function (x) { return x.r; });
+    var fresh = !here.me, friends = [];
+    (here.friends || []).concat(saved.friends || []).forEach(function (f) { if (friends.indexOf(f) < 0) friends.push(f); });
+    var open = function (id) { return id && byId[id] && !byId[id].done ? id : null; };
+    return {
+      v: 1,
+      me: fresh ? saved.me || null : here.me,
+      settings: fresh ? Object.assign({}, here.settings, saved.settings) : here.settings,
+      rounds: rounds,
+      courses: Object.assign({}, saved.courses, here.courses),
+      friends: friends,
+      hcps: Object.assign({}, saved.hcps, here.hcps),
+      current: open(here.current) || open(saved.current),
+      seen: fresh ? saved.seen || here.seen || null : here.seen,
+      gone: gone.slice(-GONE_KEPT)
+    };
+  }
+
   return {
     COLORS: COLORS, MONTHS: MONTHS,
     colorFor: colorFor, markFor: markFor, wordFor: wordFor, vsPar: vsPar,
@@ -502,6 +552,6 @@
     indexFrom: indexFrom, handicap: handicap, indexBefore: indexBefore, ratingOf: ratingOf,
     courseHandicap: courseHandicap, shotsFor: shotsFor, points: points, stableford: stableford, liveCard: liveCard,
     totalMetres: totalMetres, toYards: toYards, fromYards: fromYards, parseHcp: parseHcp, fmtHcp: fmtHcp, km: km, kmLabel: kmLabel, cleanCourse: cleanCourse, searchKey: searchKey, found: found,
-    isoDate: isoDate, parseDate: parseDate, fmtDate: fmtDate, fmtInt: fmtInt, newId: newId, round1: round1
+    joinStates: joinStates, isoDate: isoDate, parseDate: parseDate, fmtDate: fmtDate, fmtInt: fmtInt, newId: newId, round1: round1
   };
 });

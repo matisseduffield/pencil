@@ -3,7 +3,8 @@
 // It began as the file my apps share (APPS/app-store/shell/Shell.swift) and has been cut down to what
 // Pencil does. It shows the bundled screens in a web view, lends them the share sheet, a tick on score
 // keys, the camera for the scan screen's frame and the phone's position for nearby courses, keeps the
-// screen on while scoring, shows the round on the lock screen, opens links in Safari or Mail, and keeps a copy of what the screens have saved.
+// screen on while scoring, shows the round on the lock screen, opens links in Safari or Mail, signs in with Apple or Google for
+// the optional account (SignIn.swift), and keeps a copy of what the screens have saved.
 // A screen can ask it for nothing else.
 import UIKit
 import WebKit
@@ -38,6 +39,8 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         return manager
     }()
     private var asking: [Int] = []
+    /// Continue with Apple or Google, while it is under way (SignIn.swift).
+    private var signingIn: SignIn?
 
     init(config: ShellConfig) {
         self.config = config
@@ -206,6 +209,8 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
             "location": placeAllowed,
             "camera": AVCaptureDevice.authorizationStatus(for: .video) == .authorized,
+            // The ways into an account the app can do itself (email is always there).
+            "signIn": SignIn.providers,
         ])
     }
 
@@ -237,6 +242,14 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             LiveRound.show(msg["round"] as? [String: Any])
         case "locate":
             if let id = (msg["id"] as? NSNumber)?.intValue { locate(id) }
+        case "signIn":
+            // Continue with Apple or Google: the provider's token goes back to the page, which sends it to the server.
+            let signIn = SignIn(window: view.window)
+            signingIn = signIn
+            signIn.start(msg["provider"] as? String ?? "") { [weak self] answer in
+                self?.send(answer)
+                self?.signingIn = nil
+            }
         default:
             break
         }

@@ -38,7 +38,15 @@ stored again and that list updated. Privacy and Terms are far too long for a boa
 ## Decisions worth knowing
 
 - Dark only. No light mode.
-- No accounts. One person keeps score for the group; their card is the one stats and handicap use.
+- One person keeps score for the group; their card is the one stats and handicap use.
+- Accounts are optional (since 1.1.0, `src/app/50-account.js`): the Telo One account Dailies has, on the same server
+  (dailies repo, `worker/worker.js` and `docs/accounts.md`), with Pencil's copy under "pencil". Email code, Apple
+  (iPhone, `ios/Shell/SignIn.swift`) or Google (both; Android through `GoogleSignIn.kt`; OAuth clients in Google Cloud project telo-one: "Pencil iPhone" and three "Pencil Android" for the Play signing keys and the APK key). Shown once
+  (`account.intro`): to a new phone after the welcome's first screen, to a phone with a player on its next launch;
+  then Settings' first row. Signed in, the whole of `pencil.v1` (less unplayed library courses) is kept, saved 15
+  seconds after a change and when the app leaves the front, read back on launch and return. Two phones are joined,
+  never overwritten (`L.joinStates`): a round edited is stamped `at`, a deleted one's id goes in `gone`.
+  Erase signs the phone out.
 - Handicap is World Handicap System arithmetic (best 8 of the last 20 differentials, net double bogey cap,
   the short-record table from 3 rounds). It is a guide for a group, not an official handicap. A course with no
   rating or slope counts as rated at its par with slope 113. Finished rounds count, nines as the World Handicap
@@ -74,7 +82,8 @@ stored again and that list updated. Privacy and Terms are far too long for a boa
 - If a screen fails to draw, the engine shows "That screen didn't open" with a way home; saved data is not touched.
 - `scripts/shots.mjs` takes `SIZE=360x640` to check small phones.
 - Privacy rules the code keeps, and new code must keep too:
-  - The server never sends anything about the caller back, and the app saves only a course's own details.
+  - The course server never sends anything about the caller back, and the app saves only a course's own details.
+    The account server is the one exception, and only for someone who signs in.
   - The phone's position leaves the phone rounded to two decimal places.
   - A scorecard photo is redrawn through a canvas before it is sent (`shrink()` in `src/app/40-scan.js`: at most
     1568 px on the long edge, JPEG). That strips the camera's hidden location, time and phone model, and keeps
@@ -318,8 +327,8 @@ number that passes every check would slip through.
 
 ## The course library
 
-One Cloudflare D1 database (`worker/schema.sql`). About 1,850 courses in Australia and New Zealand take
-0.4 MB; the whole world would be about 15 MB, so nothing about its size needs care. Each course is one row:
+One Cloudflare D1 database (`worker/schema.sql`). About 7,100 courses in Australia, New Zealand, the UK,
+Ireland, Canada and South Africa take about 2 MB; the whole world would be about 15 MB, so nothing about its size needs care. Each course is one row:
 its name, place, website and other names in columns, and its card as JSON (`par`, `si`, `tees` with lengths,
 rating and slope, and `women` where a club prints its own par for women; a tee's `wr` and `ws` are the
 women's rating and slope). The app does not use the women's figures yet; they are kept because clubs print them.
@@ -352,6 +361,23 @@ holds exactly what was typed.
     node scripts/osm-import.mjs AU NZ           # writes worker/seed/osm-AU.sql and osm-NZ.sql, and a summary
     npx.cmd --yes wrangler@4 d1 export pencil --remote --output backups\pencil-<date>.sql --config worker\wrangler.toml
     npx.cmd --yes wrangler@4 d1 execute pencil --remote --yes --file worker\seed\osm-AU.sql --config worker\wrangler.toml
+
+**Countries the cloud cannot reach the map from.** Claude's cloud sessions cannot reach the map's servers, so
+`.github/workflows/course-fetch.yml` asks for them: change `.github/course-fetch.txt` on a `claude/` branch to
+the country codes wanted (`GB IE ZA CA US`) and push. Each answer comes back gzipped in `raw/` on that branch;
+unzip it into `.cache/osm-<code>.json` and build as above. `raw/` is deleted before the branch is merged. The US
+and Canada are asked state by state (`BY_STATE` in `scripts/osm-import.mjs`).
+
+**How far the map's cards can be trusted** (spot checks, 8 December 2026). Agents checked 143 sampled courses
+in the UK, Ireland, South Africa and Canada against the clubs' own websites. About 97% were real, open courses
+in the right place. Cards were the weak part: pars put on the wrong holes, a few stroke indexes given and
+wrong, and nine holes of an eighteen-hole course. So a card from the map is now kept only when each hole's
+drawn length (tee to green) suits its par, stroke indexes only when every hole has one, and never nine holes
+of a course the map says has eighteen. Of the cards the length check turned away in Canada, most were wrong.
+Closed courses ("(closed)", `disused=yes`), practice grounds and driving ranges stay out, and a course the map
+calls only "Old Course" takes its venue's or owner's name ("St Andrews Links (Old Course)").
+OpenGolfAPI (US) was looked at and not used for cards: its bulk list has only names and total pars, and its
+hole data showed stroke indexes that were simply 1 to 18 in order.
 
 The map's answer is kept for a week in `.cache/` (not committed), so adding a club's card and building again
 does not ask the map each time; `--fresh` asks again. `backups/` is not committed either: a backup holds the

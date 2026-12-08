@@ -381,3 +381,38 @@ test('best holes in Stableford go by points', () => {
   r.players[0].hcp = 0;
   assert.deepEqual(L.bestHoles(r, 0), [0, 6]);
 });
+
+test('an account copy joins with this phone: nothing played on either is lost', () => {
+  const r = (id, date, s, extra = {}) => ({ id, date, course: { name: 'C', par: [4, 4] }, players: [{ name: 'Sam', me: true, s }], ...extra });
+  const here = {
+    v: 1, me: { name: 'Sam', hcp: 10 }, settings: { units: 'yd' }, friends: ['Jo'], hcps: { Jo: 12 }, courses: { a: { name: 'A' } },
+    rounds: [r('1', '2026-11-01', [4, 5], { done: true }), r('3', '2026-12-01', [4, null]), r('5', '2026-12-02', [3, 3], { done: true })],
+    current: '3', gone: ['9'], seen: '1.0.17',
+  };
+  const saved = {
+    v: 1, me: { name: 'Samuel', hcp: 9 }, settings: { units: 'm' }, friends: ['Al', 'Jo'], hcps: { Jo: 14, Al: 20 }, courses: { a: { name: 'Old A' }, b: { name: 'B' } },
+    rounds: [r('2', '2026-11-15', [4, 4], { done: true }), r('3', '2026-12-01', [4, 4]), r('9', '2026-10-01', [5, 5], { done: true })],
+    current: '3', gone: ['5'], seen: '1.0.16',
+  };
+  const out = L.joinStates(here, saved);
+  assert.deepEqual(out.rounds.map(x => x.id), ['1', '2', '3']);          // in date order; 9 and 5 were deleted
+  assert.deepEqual(out.rounds[2].players[0].s, [4, 4]);                  // the copy with more scores
+  assert.equal(out.me.name, 'Sam');
+  assert.equal(out.settings.units, 'yd');
+  assert.deepEqual(out.friends, ['Jo', 'Al']);
+  assert.deepEqual(out.hcps, { Jo: 12, Al: 20 });
+  assert.equal(out.courses.a.name, 'A');
+  assert.ok(out.courses.b);
+  assert.equal(out.current, '3');
+  assert.deepEqual(out.gone.sort(), ['5', '9']);
+  // The copy changed last wins, even with fewer scores.
+  const later = L.joinStates({ ...here, rounds: [r('3', '2026-12-01', [4, null], { at: 20 })] }, { ...saved, rounds: [r('3', '2026-12-01', [4, 4], { at: 10 })] });
+  assert.deepEqual(later.rounds[0].players[0].s, [4, null]);
+  // A new phone (no player yet) takes the saved name and settings.
+  const fresh = L.joinStates({ v: 1, me: null, settings: { units: 'm', tee: 0 }, rounds: [], courses: {}, friends: [], hcps: {}, current: null }, saved);
+  assert.equal(fresh.me.name, 'Samuel');
+  assert.equal(fresh.settings.units, 'm');
+  assert.deepEqual(fresh.rounds.map(x => x.id), ['9', '2', '3']);
+  // Nothing saved: this phone as it is.
+  assert.equal(L.joinStates(here, null), here);
+});

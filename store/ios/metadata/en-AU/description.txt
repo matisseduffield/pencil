@@ -8,7 +8,7 @@ Scores are coloured by result: blue under par, green for par, amber for a bogey,
 
 Play in strokes or in Stableford points. For Stableford, type a handicap for the day for each player. Each score key then shows the points it's worth, and Pick up records a hole that earns nothing.
 
-Courses come from a shared library of more than 1,800 golf courses in Australia and New Zealand, taken from OpenStreetMap. More than 700 already have their card. Search by name, or let Pencil use your location to list the nearest first. Allowing that is optional, and your position is rounded to about a kilometre before it is sent.
+Courses come from a shared library of about 7,000 golf courses in Australia, New Zealand, the UK, Ireland, Canada and South Africa, taken from OpenStreetMap. About 2,000 already have their card. Search by name, or let Pencil use your location to list the nearest first. Allowing that is optional, and your position is rounded to about a kilometre before it is sent.
 
 To add a card, photograph the scorecard or type it in. A photo is sent to our server and read by Anthropic's AI. Numbers that look doubtful are marked in amber for you to check before you save. What you add is saved on your phone and, with a connection, sent to the library. The first card for a course that's listed without one is used for everyone straight away. A new course is shown to other players once it's confirmed. You can correct any course's card later, by typing it or scanning the scorecard, and add each tee's rating and slope. A correction reaches other players once it's confirmed.
 

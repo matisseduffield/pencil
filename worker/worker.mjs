@@ -96,17 +96,22 @@ async function search(url, request, env) {
   if ((lat == null || lng == null) && request.cf && request.cf.latitude != null) { lat = num(request.cf.latitude); lng = num(request.cf.longitude); }
   const from = lat != null && lng != null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
 
+  // With tens of thousands of courses in many countries, the database itself puts the nearest first (roughly:
+  // degrees, with longitude narrowed by latitude), so a common word like "pines" still finds the ones close by.
+  const cos = from ? Math.max(0.2, Math.cos(from.lat * Math.PI / 180)) : 1;
+  const nearest = from ? ' ORDER BY lat IS NULL, (lat - ?) * (lat - ?) + (lng - ?) * (lng - ?) * ? ' : ' ';
+  const near = from ? [from.lat, from.lat, from.lng, from.lng, cos * cos] : [];
   let rows = [];
   if (q.length) {
-    rows = (await env.DB.prepare("SELECT id, data, lat, lng FROM courses WHERE status = 'ok'" + ' AND find LIKE ?'.repeat(q.length) + ' LIMIT 300').bind(...q.map(w => '%' + w + '%')).all()).results;
+    rows = (await env.DB.prepare("SELECT id, data, lat, lng FROM courses WHERE status = 'ok'" + ' AND find LIKE ?'.repeat(q.length) + nearest + 'LIMIT 300').bind(...q.map(w => '%' + w + '%'), ...near).all()).results;
   } else if ((url.searchParams.get('q') || '').trim()) {
     rows = [];                                        // something was typed, but nothing a name could hold
   } else if (from) {
     // Widen the box until there are enough: about 65 km, then 280 km, then 900 km.
     for (const deg of [0.6, 2.5, 8]) {
       const wide = deg / Math.max(0.2, Math.cos(from.lat * Math.PI / 180));
-      rows = (await env.DB.prepare("SELECT id, data, lat, lng FROM courses WHERE status = 'ok' AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? LIMIT 500")
-        .bind(from.lat - deg, from.lat + deg, from.lng - wide, from.lng + wide).all()).results;
+      rows = (await env.DB.prepare("SELECT id, data, lat, lng FROM courses WHERE status = 'ok' AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ?" + nearest + 'LIMIT 500')
+        .bind(from.lat - deg, from.lat + deg, from.lng - wide, from.lng + wide, ...near).all()).results;
       if (rows.length >= limit) break;
     }
   }
