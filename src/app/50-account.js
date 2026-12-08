@@ -55,27 +55,41 @@
     keep({ token: data.token, email: data.email || '', via: data.via || 'email', saved: 0 });
     return pull().then(push);
   }
+  // A reply is used only while the phone is still signed in with the session that asked: not after a sign out,
+  // an erase or a switch to another account.
+  function same(token) { var m = me(); return !!(m && m.token === token); }
   function pull() {
     var m = me();
     if (!m) return Promise.resolve(false);
-    return call('/data/' + APP, { token: m.token }).then(function (r) {
+    var token = m.token;
+    return call('/data/' + APP, { token: token }).then(function (r) {
+      if (!same(token)) return false;
       if (!r.ok) { if (r.why === 'signed-out') { keep(null); P.render(); } return false; }
       var text = r.data.data && r.data.data[STATE];
-      if (typeof text === 'string') { try { P.join(JSON.parse(text)); } catch (e) { /* unreadable: keep what is here */ } }
+      if (typeof text === 'string') {
+        // What comes from the account is not a change made here, so it keeps its own times (see mark).
+        joining = true;
+        try { P.join(JSON.parse(text)); } catch (e) { /* unreadable: keep what is here */ } finally { joining = false; }
+      }
       return true;
     });
   }
-  var pushing = null, timer = 0;
+  // One save at a time. A change made while one is on its way is sent straight after it.
+  var pushing = null, again = false, timer = 0;
   function push() {
     var m = me();
     clearTimeout(timer);
     if (!m) return Promise.resolve(false);
-    if (pushing) return pushing;
-    pushing = call('/data/' + APP, { method: 'PUT', token: m.token, body: { data: snapshot() } }).then(function (r) {
+    if (pushing) { again = true; return pushing; }
+    var token = m.token;
+    again = false;
+    pushing = call('/data/' + APP, { method: 'PUT', token: token, body: { data: snapshot() } }).then(function (r) {
       pushing = null;
+      if (!same(token)) return false;
       if (r.ok) { var now = me(); if (now) keep(Object.assign(now, { saved: Date.now() })); }
-      else if (r.why === 'signed-out') keep(null);
+      else if (r.why === 'signed-out') { keep(null); again = false; }
       if (/^#\/account/.test(location.hash)) P.render();
+      if (again) push();
       return r.ok;
     });
     return pushing;
@@ -83,6 +97,7 @@
   function signOut() {
     var m = me();
     keep(null);
+    clearTimeout(timer); again = false;
     if (m) call('/signout', { method: 'POST', token: m.token });
   }
   function remove() {
@@ -96,14 +111,14 @@
 
   // A change to a round marks it with when (`at`), so of two phones' copies the one changed last wins.
   // Saves itself a little after each change, and straight away when the app goes to the background.
-  var marks = null;
+  var marks = null, joining = false;
   function mark(st) {
     var next = {};
     st.rounds.forEach(function (r) {
       var copy = Object.assign({}, r);
       delete copy.at;
       var sig = JSON.stringify(copy);
-      if (marks && marks[r.id] !== sig) r.at = Date.now();
+      if (marks && !joining && marks[r.id] !== sig) r.at = Date.now();
       next[r.id] = sig;
     });
     marks = next;
