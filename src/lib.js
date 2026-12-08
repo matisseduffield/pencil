@@ -121,6 +121,25 @@
     return out;
   }
 
+  // The holes worth showing off: at par or better (in Stableford, two points or more), best first, at most n,
+  // given back in the order they were played on the card. Ties go to the harder hole: the lower stroke index,
+  // or with no index the longer par.
+  function bestHoles(round, p, n) {
+    var s = round.players[p].s, par = round.course.par, si = round.course.si || [], stb = round.fmt === 'stableford';
+    var each = stb ? stableford(round, p).each : null;
+    var good = holesIn(round).filter(function (i) {
+      if (s[i] == null || !par[i]) return false;
+      return stb ? each[i] >= 2 : s[i] <= par[i];
+    });
+    good.sort(function (a, b) {
+      var d = stb ? each[b] - each[a] : (s[a] - par[a]) - (s[b] - par[b]);
+      if (d) return d;
+      if (si[a] && si[b] && si[a] !== si[b]) return si[a] - si[b];
+      return par[b] - par[a] || a - b;
+    });
+    return good.slice(0, n || 3).sort(function (a, b) { return a - b; });
+  }
+
   // ---- my rounds ----
 
   // Finished, full rounds of mine, oldest first. A nine is kept apart: it isn't a score to compare.
@@ -476,7 +495,7 @@
     COLORS: COLORS, MONTHS: MONTHS,
     colorFor: colorFor, markFor: markFor, wordFor: wordFor, vsPar: vsPar,
     holesIn: holesIn, playOrder: playOrder, parOf: parOf, totals: totals, isComplete: isComplete, meIndex: meIndex,
-    holesPlayed: holesPlayed, nextPlayer: nextPlayer, counts: counts,
+    holesPlayed: holesPlayed, nextPlayer: nextPlayer, counts: counts, bestHoles: bestHoles,
     myRounds: myRounds, myScore: myScore, average: average, byPar: byPar,
     countRule: countRule, strokesGiven: strokesGiven, adjustedGross: adjustedGross, differential: differential,
     expectedNine: expectedNine, pairedDifferential: pairedDifferential, isNine: isNine,

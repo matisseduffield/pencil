@@ -64,7 +64,8 @@ stored again and that list updated. Privacy and Terms are far too long for a boa
   input (the phone's own camera screen, no live viewfinder), redraws it smaller, and sends it; `#/scan/check`
   shows what was read with doubtful numbers in amber; tapping a hole opens the type-it-in screen to fix it.
   Add a course opens on Scan, with a switch to Type it in.
-- Sharing a card offers "My card" or "Everyone". The picture is drawn on the phone.
+- Sharing offers "Recap" (the default: the score large, a coloured block a hole, up to three best holes from
+  `L.bestHoles`, 1080 x 1350 for a feed), "My card" or "Everyone". The picture is drawn on the phone.
 - An 18-hole round can start on the 10th (New round, Start: Hole 10). It is stored as `round.start` 9;
   `L.playOrder` gives the holes as played (10 to 18, then 1 to 9), and only the hole screen's back and next
   buttons and its first hole use it. The card, totals and stats keep card order.
