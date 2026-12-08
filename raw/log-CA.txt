@@ -1,0 +1,21 @@
+CA-AB: 2273
+CA-BC: 2454
+CA-MB: 610
+CA-NB: 498
+CA-NL: 141
+CA-NS: 747
+CA-NT: 33
+CA-NU: 1
+CA-ON: 7814
+<anonymous_script>:1
+<?xml version="1.0" encoding="UTF-8"?>
+^
+
+SyntaxError: Unexpected token '<', "<?xml vers"... is not valid JSON
+    at JSON.parse (<anonymous>)
+    at IncomingMessage.<anonymous> (file:///home/runner/work/pencil/pencil/scripts/osm-import.mjs:32:28)
+    at IncomingMessage.emit (node:events:526:24)
+    at endReadableNT (node:internal/streams/readable:1783:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+
+Node.js v24.22.3
