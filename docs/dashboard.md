@@ -12,7 +12,7 @@ icant.golf/admin shows, for the owner only:
 It only reads. Code: `worker/admin.mjs` (page), `worker/stores.mjs` (store reports), tables `daily`,
 `store_daily`, `store_seen` (`worker/migrate-5.sql`). Pictures with made-up numbers: `node scripts/admin-shots.mjs` (set COURSES_FIXTURE to a JSON list of `[lat, lng, cc, status, src, holes, card_src]` to draw the real map).
 
-Pages (left sidebar; a bar along the top on a phone): Overview, Players (phones, week shape, year calendar, a paged table by day), Courses (tabs for waiting, sent, scanned, approved, turned down and library changes, 12 a page; map; where cards come from) and Downloads (per day with a 7-day average, by country, per app). Ranges 7 days to a year, each against the period before.
+Pages (a floating dock along the bottom: tiles grow as the pointer passes, like the macOS dock): Overview, Players (phones, week shape, year calendar, a paged table by day), Courses (tabs for waiting, sent, scanned, approved, turned down and library changes, 12 a page; map; where cards come from) and Downloads (per day with a 7-day average, by country, per app). Ranges 7 days to a year, each against the period before.
 
 ## Who can open it
 

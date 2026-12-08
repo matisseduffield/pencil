@@ -342,8 +342,9 @@ const SOURCES = [['club', 'Club website'], ['osm', 'Map data'], ['user', 'Typed 
 const PER_PAGE = 12;
 const sum = a => a.reduce((x, y) => x + y, 0);
 
-// Line icons for the sidebar, drawn on a 20 x 20 grid.
+// Line icons for the dock, drawn on a 20 x 20 grid.
 const ICON = {
+  refresh: '<path d="M16 10a6 6 0 1 1-1.8-4.3"/><path d="M16 3.5v3.2h-3.2"/>',
   overview: '<rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/>',
   players: '<path d="M2.5 10h3l2-5 4 10 2-5h4"/>',
   courses: '<path d="M6 17V3l8 3.2L6 9.5"/><path d="M3 17h11"/>',
@@ -505,7 +506,9 @@ export function render(d, o = { view: 'overview', days: d.range, tab: 'waiting',
   const [title, page] = views[o.view] || views.overview;
   const waiting = d.log.filter(r => r.status === 'waiting').length;
   const updated = [c.S.apple.ok, c.S.play.ok].filter(Boolean).sort().pop();
-  const nav = Object.entries(views).map(([k, [label]]) => `<a href="${link(o, { view: k, page: 1, tab: 'waiting' })}"${k === o.view ? ' aria-current="page"' : ''}>${icon(k)}<span>${label}</span>${k === 'courses' && waiting ? `<b class="badge">${n(waiting)}</b>` : ''}</a>`).join('');
+  const tile = (inner, label, extra = '') => `<span class="tile">${inner}</span><span class="lbl" role="tooltip">${label}</span>${extra}`;
+  const dock = Object.entries(views).map(([k, [label]]) => `<a class="di" href="${link(o, { view: k, page: 1, tab: 'waiting' })}" aria-label="${label}"${k === o.view ? ' aria-current="page"' : ''}>${tile(icon(k), label, k === 'courses' && waiting ? `<b class="badge">${n(waiting)}</b>` : '')}</a>`).join('')
+    + `<span class="sep" aria-hidden="true"></span><form method="post" action="${link(o).replace('/admin', '/admin/refresh')}"><button class="di" type="submit" aria-label="Refresh stores">${tile(icon('refresh'), updated ? 'Refresh · read ' + esc(when(updated)) : 'Refresh stores')}</button></form>`;
   const range = o.view === 'courses' ? '' : `<nav class="range" aria-label="Range">${RANGES.map(r => `<a href="${link(o, { days: r, page: 1 })}"${r === d.range ? ' aria-current="page"' : ''}>${{ 7: '7D', 30: '30D', 90: '90D', 365: '1Y' }[r]}</a>`).join('')}</nav>`;
   const sub = o.view === 'courses' ? 'The shared course library' : `Last ${c.rangeName}, against the ${c.rangeName} before`;
   return `<!doctype html>
@@ -519,17 +522,12 @@ export function render(d, o = { view: 'overview', days: d.range, tab: 'waiting',
 <link rel="stylesheet" href="/admin/app.css">
 </head>
 <body>
-<div class="shell">
-  <aside class="side">
-    <div class="brand"><img src="/icon.svg" alt="" width="26" height="26"><div><b>Pencil</b><span>Admin</span></div></div>
-    <nav class="menu" aria-label="Pages">${nav}</nav>
-    <form class="side-foot" method="post" action="${link(o).replace('/admin', '/admin/refresh')}"><button type="submit">Refresh stores</button><span>${updated ? 'Read ' + esc(when(updated)) : 'Stores not read yet'}</span></form>
-  </aside>
-  <main class="main">
-    <header class="top"><div><h1>${title}</h1><p>${esc(sub)}</p></div>${range}</header>
-    ${page(d, o, c)}
-  </main>
-</div>
+<main class="main">
+  <div class="brand"><img src="/icon.svg" alt="" width="20" height="20"><b>Pencil</b><span>Admin</span></div>
+  <header class="top"><div><h1>${title}</h1><p>${esc(sub)}</p></div>${range}</header>
+  ${page(d, o, c)}
+</main>
+<nav class="dock" aria-label="Pages"><div class="dock-bar">${dock}</div></nav>
 <div id="tip" hidden></div>
 <script src="/admin/app.js"></script>
 </body>
@@ -549,26 +547,41 @@ const CSS = `@font-face { font-family: "Hanken Grotesk"; src: url("/fonts/hanken
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Hanken Grotesk", system-ui, sans-serif; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; background: linear-gradient(to right, var(--side) 231px, var(--rule) 231px, var(--rule) 232px, var(--bg) 232px); }
-
-.side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 20px 14px; background: var(--side); border-right: 1px solid var(--rule); }
-.brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 22px; }
-.brand img { border-radius: 7px; }
-.brand b { display: block; font: 500 16px/1.1 var(--num); }
-.brand span { color: var(--muted); font-size: 12px; }
-.menu { display: grid; gap: 2px; }
-.menu a { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 9px; color: var(--text2); font-size: 14px; }
-.menu a:hover { background: var(--hover); color: var(--text); }
-.menu a[aria-current] { background: #242427; color: var(--text); box-shadow: inset 0 0 0 1px var(--rule2); }
-.menu a[aria-current] .ico { stroke: var(--accent); }
-.ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.badge { margin-left: auto; font-size: 11.5px; font-weight: 600; color: #1A1408; background: var(--mine); border-radius: 999px; padding: 1px 7px; }
-.side-foot { margin-top: auto; display: grid; gap: 6px; padding: 0 8px; }
-.side-foot span { color: var(--muted); font-size: 12px; }
+.brand { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; color: var(--muted); font-size: 12.5px; }
+.brand img { border-radius: 5px; }
+.brand b { color: var(--text); font: 500 14px/1 var(--num); }
+.brand span::before { content: "/"; margin-right: 8px; color: var(--rule2); }
 button { font: inherit; font-size: 12.5px; color: var(--text2); background: none; border: 1px solid var(--rule2); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
-button:hover { color: var(--text); background: var(--hover); }
+.ico { flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
-.main { padding: 26px 32px 48px; min-width: 0; max-width: 1240px; }
+/* The dock: a floating bar of square tiles along the bottom. On a computer the tiles under the pointer grow
+   (app.js sets --s on each, 1 to 1.5, by its distance from the pointer) and push their neighbours aside; the
+   page's name shows above the one pointed at; the page you are on has a lit tile and a dot under it. */
+.dock { position: fixed; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 20; display: flex; justify-content: center; pointer-events: none; }
+.dock-bar { pointer-events: auto; display: flex; align-items: flex-end; gap: 10px; padding: 9px 10px 10px; border-radius: 22px;
+  background: linear-gradient(180deg, rgba(42, 42, 46, .78), rgba(24, 24, 27, .82)); border: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 18px 50px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .4);
+  -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%); }
+.dock form { display: contents; }
+.di { --s: 1; position: relative; display: block; width: calc(46px * var(--s)); height: calc(46px * var(--s)); padding: 0; border: 0; background: none; border-radius: 0; cursor: pointer; color: var(--text2); flex: none; }
+.di .tile { position: absolute; inset: 0; display: grid; place-items: center; border-radius: calc(13px * var(--s));
+  background: linear-gradient(180deg, #303034 0%, #222225 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 0 0 1px rgba(255, 255, 255, .04), 0 4px 10px rgba(0, 0, 0, .35);
+  transition: background .2s, box-shadow .2s, color .2s; }
+.di .ico { width: calc(21px * var(--s)); height: calc(21px * var(--s)); stroke-width: 1.7; }
+.di:hover .tile, .di:focus-visible .tile { color: var(--text); background: linear-gradient(180deg, #3A3A3F 0%, #28282C 100%); }
+.di[aria-current] .tile { color: #fff; background: linear-gradient(180deg, #FF9F66 0%, #E86A2C 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 18px rgba(255, 140, 74, .35); }
+.di[aria-current] .ico { stroke: #fff; }
+.di[aria-current]::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--text); }
+.di:focus-visible { outline: none; } .di:focus-visible .tile { box-shadow: 0 0 0 2px var(--accent); }
+.lbl { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translate(-50%, 4px); opacity: 0; pointer-events: none; white-space: nowrap;
+  font-size: 12px; color: var(--text); background: rgba(30, 30, 33, .92); border: 1px solid rgba(255, 255, 255, .09); border-radius: 7px; padding: 4px 9px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .4); transition: opacity .15s, transform .15s; }
+.di:hover .lbl, .di:focus-visible .lbl { opacity: 1; transform: translate(-50%, 0); }
+.dock .badge { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; display: grid; place-items: center; padding: 0 5px; font-size: 10.5px; font-weight: 600; color: #1A1408; background: var(--mine); border-radius: 999px; box-shadow: 0 0 0 2px #1E1E21; }
+.sep { width: 1px; height: 34px; margin: 0 2px 6px; background: rgba(255, 255, 255, .1); align-self: flex-end; }
+@media (prefers-reduced-motion: reduce) { .di .tile, .lbl { transition: none; } }
+
+.main { padding: 22px 32px 120px; min-width: 0; max-width: 1280px; margin: 0 auto; }
 .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
 h1 { margin: 0; font: 400 30px/1.1 var(--num); letter-spacing: -.01em; }
 .top p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
@@ -692,15 +705,10 @@ a.pg:hover { color: var(--text); background: var(--hover); }
 
 @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .r-2-1 { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
-  .shell { grid-template-columns: minmax(0, 1fr); background: var(--bg); }
-  .side { position: sticky; z-index: 5; height: auto; background: var(--side); padding: 10px 12px 0; flex-direction: column; border-right: 0; border-bottom: 1px solid var(--rule); }
-  .brand { padding: 2px 4px 10px; } .side-foot { display: none; }
-  .menu { display: flex; gap: 2px; overflow-x: auto; }
-  .menu a { flex: 1; justify-content: center; flex-direction: column; gap: 2px; padding: 6px 4px 8px; font-size: 11.5px; border-radius: 0; background: none !important; box-shadow: none !important; border-bottom: 2px solid transparent; }
-  .menu a[aria-current] { border-bottom-color: var(--accent); }
-  .badge { position: absolute; margin: -2px 0 0 18px; font-size: 10px; padding: 0 5px; }
-  .menu a { position: relative; }
-  .main { padding: 16px 12px 36px; }
+  .dock { bottom: max(10px, env(safe-area-inset-bottom)); }
+  .dock-bar { gap: 8px; padding: 8px 9px 9px; border-radius: 20px; }
+  .lbl { display: none; }
+  .main { padding: 14px 12px 110px; }
   .top { flex-direction: column; align-items: flex-start; gap: 10px; }
   h1 { font-size: 26px; }
   .kpis { gap: 8px; } .kpi { padding: 12px 12px 10px; } .k-value { font-size: 24px; }
@@ -730,4 +738,30 @@ const JS = `(function () {
   document.addEventListener('mousemove', show);
   document.addEventListener('mouseleave', function () { tip.hidden = true; });
   document.querySelectorAll('.cal-wrap').forEach(function (w) { w.scrollLeft = w.scrollWidth; });
+
+  // The dock: tiles near the pointer grow, the nearest most, easing toward their size each frame.
+  var bar = document.querySelector('.dock-bar');
+  if (!bar || !window.matchMedia('(hover: hover) and (pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var items = Array.prototype.slice.call(bar.querySelectorAll('.di')), MAX = 0.55, REACH = 70;
+  var cur = items.map(function () { return 1; }), goal = cur.slice(), px = null, running = false;
+  function aim() {
+    items.forEach(function (el, i) {
+      if (px == null) { goal[i] = 1; return; }
+      var r = el.getBoundingClientRect(), d = px - (r.left + r.width / 2);
+      goal[i] = 1 + MAX * Math.exp(-(d * d) / (2 * REACH * REACH));
+    });
+  }
+  function frame() {
+    aim();
+    var moving = false;
+    items.forEach(function (el, i) {
+      var next = cur[i] + (goal[i] - cur[i]) * 0.22;
+      if (Math.abs(goal[i] - next) < 0.002) next = goal[i]; else moving = true;
+      if (next !== cur[i]) { cur[i] = next; el.style.setProperty('--s', next.toFixed(3)); }
+    });
+    if (moving) requestAnimationFrame(frame); else running = false;
+  }
+  function kick() { if (!running) { running = true; requestAnimationFrame(frame); } }
+  bar.addEventListener('mousemove', function (e) { px = e.clientX; kick(); });
+  bar.addEventListener('mouseleave', function () { px = null; kick(); });
 })();`;

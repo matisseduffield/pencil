@@ -87,7 +87,19 @@ for (const [view, q] of VIEWS) for (const [name, opts] of [['desktop', { viewpor
   const page = await browser.newPage(opts);
   await page.goto(`http://localhost:${port}/admin${q}`);
   await page.evaluate(() => document.fonts.ready);
+  // A whole-page picture: the dock sits at the bottom of the page rather than of the window.
+  await page.addStyleTag({ content: 'html.pin { position: relative; } html.pin .dock { position: absolute; }' });
+  await page.evaluate(() => document.documentElement.classList.add('pin'));
   await page.screenshot({ path: path.join(out, view + '-' + name + '.png'), fullPage: true });
+  await page.evaluate(() => document.documentElement.classList.toggle('pin', false));
+  if (view === 'overview' && name === 'desktop') {
+    // The dock as the pointer passes over it.
+    const box = await (await page.$$('.dock .di'))[1].boundingBox();
+    await page.mouse.move(box.x + box.width / 2 + 8, box.y + box.height / 2);
+    await page.waitForTimeout(700);
+    const b = await (await page.$('.dock-bar')).boundingBox();
+    await page.screenshot({ path: path.join(out, 'dock-hover.png'), clip: { x: b.x - 70, y: b.y - 80, width: b.width + 140, height: b.height + 100 } });
+  }
   await page.close();
 }
 await browser.close();
