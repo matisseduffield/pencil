@@ -29,7 +29,9 @@ function post(url, body) {
       res.on('data', d => parts.push(d));
       res.on('end', () => {
         if (res.statusCode !== 200) return reject(new Error(url + ' answered ' + res.statusCode));
-        try { resolve(JSON.parse(Buffer.concat(parts).toString('utf8'))); } catch (e) { reject(e); }
+        const text = Buffer.concat(parts).toString('utf8');
+        // A busy map answers 200 with an XML page saying why: pass the reason on.
+        try { resolve(JSON.parse(text)); } catch (e) { reject(new Error(url + ': ' + ((/<remark>([^<]*)/.exec(text) || /<p>([^<]*)/.exec(text) || [])[1] || text.slice(0, 200)).trim())); }
       });
     });
     req.setTimeout(15 * 60000, () => req.destroy(new Error(url + ' took too long')));
@@ -40,11 +42,13 @@ function post(url, body) {
 
 async function overpass(query) {
   let last;
-  for (const url of SERVERS) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try { return await post(url, 'data=' + encodeURIComponent(query)); } catch (e) { last = e; }
+  // Round the servers, waiting longer each time: a busy one is usually free again in a minute or two.
+  for (let round = 0; round < 4; round++) {
+    for (const url of SERVERS) {
+      try { return await post(url, 'data=' + encodeURIComponent(query)); } catch (e) { last = e; console.error(String(e.message || e).slice(0, 300)); }
       await new Promise(r => setTimeout(r, 8000));
     }
+    await new Promise(r => setTimeout(r, 60000 * (round + 1)));
   }
   throw last;
 }
@@ -70,6 +74,7 @@ async function fetchCountry(code) {
     if (!part.elements.some(e => e.type === 'area')) { missing.push(st); console.error(`${code}-${st}: the map has no such state`); continue; }
     for (const e of part.elements) { if (e.type === 'area') continue; const k = e.type + e.id; if (!seen.has(k)) { seen.add(k); elements.push(e); } }
     console.error(`${code}-${st}: ${part.elements.length}`);
+    await new Promise(r => setTimeout(r, 5000));
   }
   if (missing.length > BY_STATE[code].length / 10) throw new Error(`${code}: the map has no ${missing.join(', ')}`);
   return { elements, missing };
