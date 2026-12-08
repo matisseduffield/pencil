@@ -3,7 +3,7 @@
 import L from '../src/lib.js';
 import { DOTS, LENGTHS, fullIndex, checkCard } from '../worker/rules.mjs';
 
-const NOT_A_COURSE = /driving range|mini.?golf|minigolf|putt.?putt|disc golf|frisbee|foot.?golf|pitch.?(and|&|n).?putt?|pitch.?(and|&|n).?kick|golf games|simulator|adventure golf|crazy golf|putting green|\btopgolf\b|practice (ground|area|range|facility)|golf range\b/i;
+const NOT_A_COURSE = /driving range|mini.?golf|minigolf|putt.?putt|disc golf|frisbee|foot.?golf|pitch.?(and|&|n).?putt?|pitch.?(and|&|n).?kick|golf games|simulator|adventure golf|crazy golf|putting green|\btopgolf\b|practice (ground|area|range|facility)|champ de pratique|golf range\b/i;
 // A course the map says has closed: by its name, or by the tags mappers use for a place that is gone.
 // A name made only of words every course at a venue might have.
 const GENERIC = /^(\s|the|short|par|3|three|wee|main|new|old|academy|nine|9|18|hole|holes|executive|championship|practice|course|east|west|north|south|red|blue|white|yellow|green|-)*$/i;
