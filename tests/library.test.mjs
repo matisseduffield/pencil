@@ -106,6 +106,24 @@ test('the map becomes rows: cards, named courses at one venue, twins folded, a f
   assert.deepEqual(after, [{ clear: 'osmw2', name: 'Twin Lakes Golf Club' }, { clear: 'osmw5', name: 'Hilltop Golf Club' }, { hide: 'osmw3' }]);
 });
 
+test('closed courses and practice areas stay out; a course named only "Old Course" takes its venue\'s or owner\'s name', () => {
+  const big = { type: 'way', id: 60, bounds: { minlat: -37.02, maxlat: -36.98, minlon: 141.98, maxlon: 142.02 }, tags: { leisure: 'golf_course', name: 'Seaside Golf Club' } };
+  const MAP2 = { elements: [big,
+    way(61, 'Jubilee Course', -37.0, 142.0),                                        // inside Seaside's outline
+    way(62, 'Old Course', -38.0, 143.0, { operator: 'Links Trust' }),             // on its own, but its owner is known
+    way(63, 'Par 3 Course', -39.0, 144.0),                                        // on its own, nothing to say where
+    way(64, 'Hilltop Golf Club', -40.0, 145.0),                                   // "top golf" inside a word is a name
+    way(65, 'Lakes Golf Course (closed)', -41.0, 146.0),
+    way(66, 'Brook Golf Club', -42.0, 147.0, { disused: 'yes' }),
+    way(67, 'Seaton Pitch and Put', -43.0, 148.0),
+    way(68, 'Topgolf Leeds', -44.0, 149.0)] };
+  const { rows, report } = build(MAP2, 'GB', [], '2026-12-08');
+  const names = Object.fromEntries(rows.map(r => [r.id, r.name]));
+  assert.deepEqual(names, { osmw60: 'Seaside Golf Club', osmw61: 'Seaside Golf Club (Jubilee Course)', osmw62: 'Links (Old Course)', osmw64: 'Hilltop Golf Club' });
+  assert.equal(rows.find(r => r.id === 'osmw61').aka, 'Jubilee Course');
+  assert.equal(report.turnedAway.length, 1);
+});
+
 const CLUB = [
   { id: 'osmw1', url: 'https://riverside.example/card', read: '2026-11-30', par: PAR, tees: [{ name: 'Blue', colour: 'blue', m: M, rating: 71.2, slope: 128 }], printed: { par: [36, 36], Blue: [3174, 3187] } },
   { id: 'osmw1cshort', at: 'osmw1', name: 'Riverside Golf Club (Short)', url: 'https://riverside.example/short', read: '2026-11-30', par: PAR.map(() => 3), printed: { par: [27, 27] } },

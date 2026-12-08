@@ -3,8 +3,10 @@
 import L from '../src/lib.js';
 import { DOTS, LENGTHS, fullIndex, checkCard } from '../worker/rules.mjs';
 
-const NOT_A_COURSE = /driving range|mini.?golf|minigolf|putt.?putt|disc golf|frisbee|foot.?golf|pitch.?(and|&|n).?putt|simulator|adventure golf|crazy golf|putting green|\btopgolf\b|practice (ground|area|range|facility)|golf range\b/i;
+const NOT_A_COURSE = /driving range|mini.?golf|minigolf|putt.?putt|disc golf|frisbee|foot.?golf|pitch.?(and|&|n).?putt?|pitch.?(and|&|n).?kick|golf games|simulator|adventure golf|crazy golf|putting green|\btopgolf\b|practice (ground|area|range|facility)|golf range\b/i;
 // A course the map says has closed: by its name, or by the tags mappers use for a place that is gone.
+// A name made only of words every course at a venue might have.
+const GENERIC = /^(\s|the|short|par|3|three|wee|main|new|old|academy|nine|9|18|hole|holes|executive|championship|practice|course|east|west|north|south|red|blue|white|yellow|green|-)*$/i;
 const CLOSED_NAME = /\b(closed|former|abandoned|disused|defunct)\b|\(old\)/i;
 export const closed = tags => CLOSED_NAME.test(tags.name || '') || ['disused', 'abandoned'].some(k => tags[k] === 'yes')
   || /^closed$/i.test(tags.opening_hours || '') || (/^\d{4}/.test(tags.end_date || '') && tags.end_date.slice(0, 4) <= String(new Date().getFullYear()));
@@ -129,18 +131,40 @@ export function build(data, code, cards = [], today) {
       place: tidy(e.tags['addr:suburb'] || e.tags['addr:city'] || e.tags['addr:town'] || e.tags['addr:village'] || e.tags['addr:hamlet'], 40) || null,
     });
   }
+  const report = { code, courses: 0, spots: 0, spotsWithPars: 0, withCard: 0, withIndex: 0, withLengths: 0, rated: 0, withWebsite: 0, withOtherNames: 0, split: 0, fromClubs: 0, indexFromMap: 0, parTagDisagrees: [], turnedAway: [] };
   // The same course is sometimes mapped twice (an outline and a point): keep the bigger one, and anything
   // only the smaller one knew.
   places.sort((a, b) => b.area - a.area || a.id.localeCompare(b.id));
   const venues = [], twins = [];
   for (const p of places) {
-    const twin = venues.find(c => (c.name.toLowerCase() === p.name.toLowerCase() && km(c.at, p.at) < 2) || (core(p.name) && core(c.name) === core(p.name) && km(c.at, p.at) < 0.3));
+    const twin = venues.find(c => (c.name.toLowerCase() === p.name.toLowerCase() && km(c.at, p.at) < 2) || (core(p.name) && core(c.name) === core(p.name) && km(c.at, p.at) < 1));
     if (!twin) { venues.push(p); continue; }
     twins.push(p.id);
     twin.website = twin.website || p.website;
     twin.place = twin.place || p.place;
     for (const a of p.aka) if (twin.aka.length < 4 && !twin.aka.some(o => o.toLowerCase() === a.toLowerCase())) twin.aka.push(a);
   }
+  // A course whose name says only which course it is ("Jubilee Course", "Par 3 Course"), with no word like golf or
+  // club, is one of the courses at the venue whose outline it sits in: it is named after the venue, so a search
+  // for the venue finds it and nobody mistakes it for another "New Course". One that sits in no venue and whose
+  // name says nothing of where it is cannot be told apart, and is left out.
+  // The venue is the smallest one whose outline holds all of the course's; failing that, for a name that says
+  // nothing else, the nearest venue within a kilometre (the course is drawn beside the club's own outline).
+  const holds = (v, p) => p.b.minlat >= v.b.minlat && p.b.maxlat <= v.b.maxlat && p.b.minlon >= v.b.minlon && p.b.maxlon <= v.b.maxlon;
+  const clubby = n => /\b(golf|club|links|clubhouse)\b/i.test(n);
+  const renames = [];
+  for (const p of venues) {
+    if (clubby(p.name)) continue;
+    let around = venues.filter(v => v !== p && clubby(v.name) && v.area > p.area * 1.5 && holds(v, p)).sort((a, b) => a.area - b.area)[0];
+    // Who runs it, or the town, says where a course called only "Old Course" is: "Royal Troon Golf Club (Old Course)".
+    const owner = tidy(String(p.tags.operator || '').replace(/,? *\b(trust|ltd|limited|plc|llc|inc)\.?$/i, ''), 50);
+    if (!around && GENERIC.test(p.name) && (owner.length >= 3 || p.place)) { renames.push([p, owner.length >= 3 ? owner : p.place]); continue; }
+    if (!around && GENERIC.test(p.name)) around = venues.filter(v => v !== p && clubby(v.name) && km(v.at, p.at) < 1).sort((a, b) => km(a.at, p.at) - km(b.at, p.at))[0];
+    if (around) renames.push([p, around.name]); else if (GENERIC.test(p.name)) p.drop = true;
+  }
+  for (const [p, venue] of renames) { p.aka.unshift(p.name); p.aka = p.aka.slice(0, 4); p.name = tidy(venue + ' (' + p.name + ')', 60); }
+  for (let i = venues.length - 1; i >= 0; i--) if (venues[i].drop) { report.turnedAway.push(venues[i].id + ' ' + venues[i].name + ': a course name that says nothing of where it is'); venues.splice(i, 1); }
+
   // A hole belongs to the smallest course outline it sits inside.
   for (const h of holes) {
     const inside = venues.filter(c => c.area > 0 && h.at.lat >= c.b.minlat && h.at.lat <= c.b.maxlat && h.at.lng >= c.b.minlon && h.at.lng <= c.b.maxlon);
@@ -157,8 +181,8 @@ export function build(data, code, cards = [], today) {
     const card = u.area > 0 ? cardOf(holes.filter(h => inBox(h.at, u))) : null;
     spots.push({ id: u.id, at: u.at, par: card ? card.par : null });
   }
+  report.spots = spots.length; report.spotsWithPars = spots.filter(o => o.par).length;
 
-  const report = { code, courses: 0, spots: spots.length, spotsWithPars: spots.filter(o => o.par).length, withCard: 0, withIndex: 0, withLengths: 0, rated: 0, withWebsite: 0, withOtherNames: 0, split: 0, fromClubs: 0, indexFromMap: 0, parTagDisagrees: [], turnedAway: [] };
   const rows = new Map(), cleared = [];
   const row = (v, extra) => ({
     id: v.id, name: v.name, lat: v.at.lat, lng: v.at.lng, cc: code, place: v.place, website: v.website, aka: v.aka.join(' | ') || null,
