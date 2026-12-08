@@ -457,8 +457,8 @@ function courses(d, o, c) {
   const table = o.tab === 'history'
     ? `<table class="tbl"><thead><tr><th>Course</th><th>Change</th><th class="num">When</th><th class="num">Now</th></tr></thead>
       <tbody>${pageOf(rows, o).map(r => `<tr><td><span class="nm">${esc(r.course)}</span>${r.place ? `<span class="sub">${esc(r.place)}</span>` : ''}</td><td>${esc(r.type)}</td><td class="num">${esc(when(r.at))}</td><td class="num">${statusCell(r.status)}</td></tr>`).join('')}</tbody></table>`
-    : `<table class="tbl"><thead><tr><th>Course</th><th>Type</th><th>How</th><th class="num">Sent</th><th class="num c-wait">Waiting</th><th class="c-from">From</th><th class="num">Status</th></tr></thead>
-      <tbody>${pageOf(rows, o).map(r => `<tr><td><span class="nm">${esc(r.course)}</span>${r.place ? `<span class="sub">${esc(r.place)}</span>` : ''}</td><td>${r.type}${r.votes > 1 ? `<span class="dim"> · ${r.votes} votes</span>` : ''}</td><td>${r.scanned ? 'Scanned' : 'Typed'}</td><td class="num">${esc(when(r.at))}</td><td class="num c-wait">${r.status === 'waiting' ? ageDays(r.at) + 'd' : '<span class="dim">–</span>'}</td><td class="c-from mono">${r.sender ? '#' + esc(String(r.sender).slice(0, 4)) : '<span class="dim">–</span>'}</td><td class="num">${statusCell(r.status)}</td></tr>`).join('')}</tbody></table>`;
+    : `<table class="tbl cl"><thead><tr><th>Course</th><th>Type</th><th>How</th><th class="num">Sent</th><th class="num c-wait">Waiting</th><th class="c-from">From</th><th class="num">Status</th></tr></thead>
+      <tbody>${pageOf(rows, o).map(r => `<tr><td><span class="nm">${esc(r.course)}</span><span class="sub">${esc(r.place)}<span class="s-kind">${r.place ? ' · ' : ''}${r.type}</span></span></td><td>${r.type}${r.votes > 1 ? `<span class="dim"> · ${r.votes} votes</span>` : ''}</td><td>${r.scanned ? 'Scanned' : 'Typed'}</td><td class="num">${esc(when(r.at))}</td><td class="num c-wait">${r.status === 'waiting' ? ageDays(r.at) + 'd' : '<span class="dim">–</span>'}</td><td class="c-from mono">${r.sender ? '#' + esc(String(r.sender).slice(0, 4)) : '<span class="dim">–</span>'}</td><td class="num">${statusCell(r.status)}</td></tr>`).join('')}</tbody></table>`;
   return `
   <div class="kpis">
     ${kpi('Courses live', n(L.live))}
@@ -515,7 +515,8 @@ export function render(d, o = { view: 'overview', days: d.range, tab: 'waiting',
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111112">
 <meta name="robots" content="noindex, nofollow">
 <title>${title} · Pencil admin</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -544,6 +545,7 @@ const CSS = `@font-face { font-family: "Hanken Grotesk"; src: url("/fonts/hanken
   --num: "Source Serif 4", Georgia, serif;
 }
 * { box-sizing: border-box; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Hanken Grotesk", system-ui, sans-serif; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -687,6 +689,7 @@ h3 { margin: 18px 0 6px; font-size: 12.5px; font-weight: 500; color: var(--text2
 .tbl .num { text-align: right; } .tbl .strong { font-weight: 600; }
 .tbl .nm { display: block; } .tbl .sub { display: block; color: var(--muted); font-size: 12px; }
 .tbl tr.me .nm { font-weight: 600; }
+.s-kind { display: none; }
 .share { display: block; height: 3px; margin-top: 5px; max-width: 150px; background: var(--rule); border-radius: 2px; }
 .share span { display: block; height: 100%; background: var(--text2); border-radius: 2px; }
 .st { font-size: 12.5px; color: var(--text2); }
@@ -706,15 +709,24 @@ a.pg:hover { color: var(--text); background: var(--hover); }
 @media (max-width: 1000px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .r-2-1 { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
   .dock { bottom: max(10px, env(safe-area-inset-bottom)); }
-  .dock-bar { gap: 8px; padding: 8px 9px 9px; border-radius: 20px; }
+  .dock-bar { gap: 8px; padding: 8px 9px 9px; border-radius: 20px; background: linear-gradient(180deg, rgba(40, 40, 44, .94), rgba(22, 22, 25, .96)); }
   .lbl { display: none; }
-  .main { padding: 14px 12px 110px; }
+  .main { padding: 14px 12px calc(112px + env(safe-area-inset-bottom)); }
+  .range { width: 100%; } .range a { flex: 1; text-align: center; padding: 9px 0; font-size: 13px; }
+  .pg { min-width: 40px; height: 40px; }
+  .more { padding: 10px 0 4px; }
+  .tabs a { padding: 12px 10px; }
+  .tabs { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  .di { width: 50px; height: 50px; } .di .tile { border-radius: 14px; } .di .ico { width: 22px; height: 22px; }
+  .di:active .tile { transform: scale(.92); }
+  .di .tile { transition: transform .12s, background .2s, box-shadow .2s; }
   .top { flex-direction: column; align-items: flex-start; gap: 10px; }
   h1 { font-size: 26px; }
   .kpis { gap: 8px; } .kpi { padding: 12px 12px 10px; } .k-value { font-size: 24px; }
   .chart.wide { display: none; } .chart.narrow { display: block; }
   .tbl th, .tbl td { padding: 9px 8px; } .tbl th:first-child, .tbl td:first-child { padding-left: 14px; } .tbl th:last-child, .tbl td:last-child { padding-right: 14px; }
-  .tbl th:nth-child(2), .tbl td:nth-child(2), .tbl th:nth-child(3), .tbl td:nth-child(3), .c-from, .c-wait, .c-trend, .c-x { display: none; }
+  .tbl.cl th:nth-child(2), .tbl.cl td:nth-child(2), .tbl.cl th:nth-child(3), .tbl.cl td:nth-child(3), .c-from, .c-wait, .c-trend, .c-x { display: none; }
+  .tbl { font-size: 13px; } .s-kind { display: inline; }
   .panel:has(.tbl[data-keep]) th { display: table-cell; }
 }`;
 
@@ -732,11 +744,16 @@ const JS = `(function () {
       tip.appendChild(row);
     }
     tip.hidden = false;
-    var x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8), y = e.clientY - tip.offsetHeight - 12;
+    var vw = document.documentElement.clientWidth, x = Math.min(e.clientX + 14, vw - tip.offsetWidth - 12), y = e.clientY - tip.offsetHeight - 12;
     tip.style.left = Math.max(8, x) + 'px'; tip.style.top = (y < 8 ? e.clientY + 16 : y) + 'px';
   }
   document.addEventListener('mousemove', show);
   document.addEventListener('mouseleave', function () { tip.hidden = true; });
+  // On a phone there is no pointer: a tap on a bar or a square shows its numbers, a tap anywhere else or a scroll hides them.
+  if (window.matchMedia('(hover: none)').matches) {
+    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-tip]')) show(e); else tip.hidden = true; });
+    window.addEventListener('scroll', function () { tip.hidden = true; }, { passive: true });
+  }
   document.querySelectorAll('.cal-wrap').forEach(function (w) { w.scrollLeft = w.scrollWidth; });
 
   // The dock: tiles near the pointer grow, the nearest most, easing toward their size each frame.

@@ -73,8 +73,10 @@ const server = http.createServer(async (req, res) => {
   const f = path.join(here, '../site', path.normalize(url.pathname));
   if (!f.startsWith(path.join(here, '../site')) || !fs.existsSync(f)) { res.writeHead(404); res.end(); return; }
   res.writeHead(200, { 'content-type': TYPES[path.extname(f).slice(1)] || 'application/octet-stream' }); res.end(fs.readFileSync(f));
-}).listen(0);
+}).listen(Number(process.env.SERVE) || 0);
 const port = server.address().port;
+// SERVE=5300 keeps the made-up dashboard running at http://localhost:5300/admin instead of taking pictures.
+if (process.env.SERVE) { console.log('http://localhost:' + port + '/admin'); await new Promise(() => {}); }
 // Playwright from this folder if it is installed here, otherwise the one installed for everyone.
 const req = createRequire(import.meta.url);
 let pw;
