@@ -64,11 +64,12 @@ jobs:
           ref: ${{ github.ref_name }}
       - uses: actions/download-artifact@v4
         with:
-          path: raw
+          path: incoming
           merge-multiple: true
       - name: Commit
         run: |
-          ls -la raw || exit 0
+          ls -la incoming || exit 0
+          mkdir -p raw && cp -f incoming/* raw/ && rm -rf incoming
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add raw
