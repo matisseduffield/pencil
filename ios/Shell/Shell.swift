@@ -232,6 +232,9 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             UIApplication.shared.isIdleTimerDisabled = msg["on"] as? Bool ?? false
         case "haptic":
             tick.selectionChanged()
+        case "review":
+            // The page has seen real use: the App Store's own review sheet, if iOS shows it.
+            StoreReview.ask(from: self)
         case "forget":
             // Settings, Erase: the last file handed to the share sheet goes too, and so does the copy of
             // what the screens had saved (a fresh one is written when the app next leaves the front).
