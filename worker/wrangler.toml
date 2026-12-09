@@ -32,7 +32,7 @@ AUTO_FROM = "2026-12-17"
 PLACE_FROM = "2026-12-04"
 # The owner's dashboard at /admin (worker/admin.mjs) opens only with a token from this Cloudflare Access team and
 # application (docs/dashboard.md). Neither is a secret. Store keys are secrets: see worker/stores.mjs.
-ACCESS_TEAM = "broken-mode-578b.cloudflareaccess.com"
+ACCESS_TEAM = "teloone.cloudflareaccess.com"
 ACCESS_AUD = "ae0991691a6a2b78f10db31b73d9f0297c1b9090bd190dc7b79009f878244454"
 
 [assets]
