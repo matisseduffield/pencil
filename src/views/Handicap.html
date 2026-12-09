@@ -1,3 +1,8 @@
+<style>
+.v-Handicap { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+.v-Handicap .best li { flex: 0 1 36px; min-height: 26px; display: flex; flex-direction: column; justify-content: center; }
+.v-Handicap .best li a { height: auto !important; flex: 1; }
+</style>
 <div class="screen v-Handicap" style="--px: 20px; --pb: calc(var(--tabh) + 34px - var(--sab)); position: relative; display: flex; flex-direction: column">
 
   <header style="display: flex; align-items: center; height: 48px; flex: none">
@@ -38,11 +43,11 @@
     </div>
   </section>
 
-  <section aria-labelledby="count-label" style="margin-top: 22px; font-variant-numeric: lining-nums tabular-nums">
+  <section aria-labelledby="count-label" style="margin-top: 22px; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; font-variant-numeric: lining-nums tabular-nums">
     <div style="height: 28px; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0; font-size: 15px; color: #A0A0A3">
       <span id="count-label">{{countTitle}}</span>
     </div>
-    <ol aria-labelledby="count-label" style="list-style: none; margin: 0; padding: 0">
+    <ol class="best" aria-labelledby="count-label" style="list-style: none; margin: 0; padding: 0; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden">
       <sc-for list="{{counting}}" as="r">
         <li>
           <a href="{{r.href}}" aria-label="{{r.aria}}" style="display: grid; grid-template-columns: 22px minmax(0, auto) minmax(20px, 1fr) 46px; column-gap: 8px; height: 36px; align-items: center; color: #EAEAEA; text-decoration: none">
