@@ -46,18 +46,7 @@
       for (var i = 0; i < steps.length && root.scrollHeight > window.innerHeight + 1; i++) el.classList.add(steps[i]);
     });
   }
-  window.addEventListener('resize', function () { if (document.querySelector('.v-HomeEmpty')) fitHome(); if (document.querySelector('.v-HomeIdle')) fitIdle(); });
-
-  // Home between rounds never scrolls: on a short phone the scoring mix goes, so the rounds chart keeps its room.
-  function fitIdle() {
-    var frame = window.requestAnimationFrame || function (f) { return setTimeout(f, 0); };
-    frame(function () {
-      var el = document.querySelector('.v-HomeIdle'), bars = el && el.querySelector('.bars');
-      if (!el) return;
-      el.classList.remove('fit1');
-      if (bars && bars.getBoundingClientRect().height < 120) el.classList.add('fit1');
-    });
-  }
+  window.addEventListener('resize', function () { if (document.querySelector('.v-HomeEmpty')) fitHome(); });
 
   P.views.home = {
     tab: 'home',
@@ -68,7 +57,7 @@
     vals: function (ctx) {
       var st = ctx.state, mine = L.myRounds(st.rounds), now = S.current(st), h = S.hcp(st);
       // Scores and the form chart come from full 18-hole rounds, so a nine's 38 never sits beside an 80. The
-      // handicap counts nines too, as the World Handicap System does. The scoring mix takes in shorter rounds too.
+      // handicap counts nines too, as the World Handicap System does. 
       var done = S.doneRounds(st), scores = mine.map(L.myScore), ten = mine.slice(-10), lately = done.slice(-10);
       var v = {
         title: 'Home',
@@ -139,22 +128,39 @@
       v.hasSteps = h.index == null && h.toGo > 0;
       v.steps = [0, 1, 2].map(function (i) { return i < 3 - h.toGo ? '#EAEAEA' : '#333336'; });
 
-      // The last ten 18-hole rounds, oldest first; each bar opens its round.
-      var form = ten.map(L.myScore), best = form.length ? Math.min.apply(null, form) : 0, low = best - 4;
-      // The highest score reaches near the top, so the chart has no empty band above it.
-      var span = Math.max(4, Math.max.apply(null, form.concat([low])) - low);
+      // The last ten 18-hole rounds, oldest first, as a line across ten places; each point opens its round.
+      // A lower score sits higher. Places still to fill are small dots along the bottom.
+      var form = ten.map(L.myScore), best = form.length ? Math.min.apply(null, form) : 0;
+      // At least twenty shots top to bottom, so a few shots' difference doesn't look like a cliff.
+      var lo = Math.min.apply(null, form.concat([best])), hi = Math.max.apply(null, form.concat([best])), pad = Math.max(3, (20 - (hi - lo)) / 2);
+      lo -= pad; hi += pad;
+      function px(i) { return (i / 9 * 100).toFixed(2); }
+      function py(sc) { return form.length < 2 ? 50 : ((sc - lo) / (hi - lo) * 100); }
       v.formTitle = form.length < 2 ? 'Your rounds' : 'Last ' + form.length + ' rounds';
-      v.formLabel = form.length ? 'Your last ' + form.length + ' scores, oldest to newest' : 'No full rounds yet';
+      v.formLabel = form.length ? 'Your last ' + form.length + ' scores, oldest to newest: ' + form.join(', ') : 'No full rounds yet';
       v.form = ten.map(function (r, i) {
-        var s = form[i], latest = i === form.length - 1;
+        var sc = form[i], latest = i === form.length - 1, top = sc === best && form.length > 1;
         return {
-          score: s, h: (0.3 + 0.62 * (s - low) / span).toFixed(3), href: '#/summary/' + r.id, tab: 0, pe: 'auto',
-          aria: r.course.name + ', ' + L.fmtDate(r.date, 'wshort') + ', ' + s,
-          color: latest ? '#EAEAEA' : (s === best && form.length > 1 ? '#4DBB7F' : '#45454A'), label: latest ? '#EAEAEA' : '#8D8F96', o: 'transparent', op: 1
+          score: sc, x: px(i), y: py(sc).toFixed(2), href: '#/summary/' + r.id, aria: r.course.name + ', ' + L.fmtDate(r.date, 'wshort') + ', ' + sc,
+          d: latest ? 12 : 9, fs: latest ? 15 : 12, lab: py(sc) > 70 ? 'below' : 'above',
+          color: latest ? '#EAEAEA' : top ? '#4DBB7F' : '#6E6E72', label: latest ? '#EAEAEA' : top ? '#4DBB7F' : '#8D8F96'
         };
       });
-      // Fewer than ten rounds: the rest of the chart is boxes waiting for them, fading as they go.
-      for (var g = 0; v.form.length < 10; g++) v.form.push({ score: '', h: 0.3, href: '#/rounds', tab: -1, pe: 'none', aria: '', color: 'transparent', label: 'transparent', o: '#48484C', op: Math.max(0.25, 1 - g * 0.12) });
+      // A smooth curve through the points (Catmull-Rom, drawn as cubic Béziers).
+      var P2 = v.form.map(function (f) { return [Number(f.x), Number(f.y)]; });
+      v.line = form.length > 1 ? 'M' + P2[0].join(' ') + P2.slice(1).map(function (p, k) {
+        var a = P2[k - 1] || P2[k], b = P2[k], c = p, d = P2[k + 2] || p;
+        var c1 = [b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6], c2 = [c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6];
+        return ' C' + c1.map(function (n) { return n.toFixed(2); }).join(' ') + ' ' + c2.map(function (n) { return n.toFixed(2); }).join(' ') + ' ' + c.join(' ');
+      }).join('') : '';
+      v.area = form.length > 1 ? v.line + ' L' + v.form[v.form.length - 1].x + ' 100 L0 100 Z' : '';
+      v.slots = [];
+      // Places still to fill sit level with the latest score, as rings waiting for a round.
+      var slotY = form.length ? py(form[form.length - 1]).toFixed(2) : 50;
+      for (var g = form.length; g < 10; g++) v.slots.push({ x: px(g), y: slotY, op: Math.max(0.3, 1 - (g - form.length) * 0.1) });
+      v.hasAvgLine = form.length > 1;
+      v.avg = S.num(L.average(form));
+      v.avgTop = form.length > 1 ? py(L.average(form)).toFixed(2) : 0;
 
       var year = S.today().slice(0, 4);
       v.stats = [
@@ -163,21 +169,6 @@
         { v: done.filter(function (r) { return r.date.slice(0, 4) === year; }).length, label: 'Rounds in ' + year }
       ].map(function (x, i) { x.rule = i ? '1px solid #3A3A3D' : '0'; return x; });
 
-      // How the holes went over the last ten rounds: birdies or better, pars, bogeys, doubles or worse.
-      var mix = { under: 0, par: 0, bogey: 0, worse: 0 };
-      lately.forEach(function (r) { var c = L.counts(r, L.meIndex(r)); for (var k in mix) mix[k] += c[k]; });
-      var holes = mix.under + mix.par + mix.bogey + mix.worse;
-      v.hasMix = holes >= 9;
-      v.mix = [['under', 'Birdies', 3], ['par', 'Pars', 4], ['bogey', 'Bogeys', 5], ['worse', 'Double+', 6]].map(function (x) {
-        return { n: mix[x[0]], pct: Math.round(mix[x[0]] / (holes || 1) * 100) + '%', word: x[1], c: L.colorFor(x[2], 4) };
-      });
-      // Inside the bar each colour carries its own label; a sliver too narrow for words keeps just its share.
-      v.mixBar = v.mix.filter(function (m) { return m.n > 0; }).map(function (m) {
-        var share = m.n / holes;
-        return { n: m.n, c: m.c, text: share >= 0.22 ? m.pct + ' ' + m.word.toLowerCase() : share >= 0.08 ? m.pct : '' };
-      });
-      v.mixLabel = 'Last ' + lately.length + (lately.length === 1 ? ' round: ' : ' rounds: ') + v.mix.map(function (m) { return m.pct + ' ' + m.word; }).join(', ');
-      fitIdle();
       return v;
     }
   };

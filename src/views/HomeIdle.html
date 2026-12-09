@@ -1,10 +1,11 @@
 <style>
 /* Home between rounds fits the phone: nothing scrolls. The rounds chart takes whatever height is left. */
 .v-HomeIdle { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: calc(var(--tabh) + 14px); }
-.v-HomeIdle .bars { flex: 1 1 0; min-height: 96px; border-bottom: 1px solid #3A3A3D; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; padding-top: 12px; }
-.v-HomeIdle .bar { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-height: 0; text-decoration: none; }
-.v-HomeIdle .bar i { display: block; width: 100%; flex: none; border-radius: 3px 3px 0 0; }
-.v-HomeIdle.fit1 .mix { display: none; }
+.v-HomeIdle .chart { position: relative; flex: 1 1 0; min-height: 120px; margin: 34px 14px 30px; }
+.v-HomeIdle .pt { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-decoration: none; }
+.v-HomeIdle .pt span { position: absolute; bottom: calc(50% + 10px); line-height: 1; }
+.v-HomeIdle .pt.below span { bottom: auto; top: calc(50% + 10px); }
+.v-HomeIdle .pt i { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); border-radius: 50%; display: block; }
 </style>
 <div class="screen v-HomeIdle" style="--px: 20px; position: relative; display: flex; flex-direction: column">
 
@@ -41,12 +42,24 @@
       <span id="form-label">{{formTitle}}</span>
       <a href="#/rounds" style="color: #A0A0A3; text-decoration: none">All rounds &#8250;</a>
     </div>
-    <div class="bars" role="list" aria-label="{{formLabel}}">
+    <div class="chart" role="img" aria-label="{{formLabel}}">
+      <sc-if value="{{hasAvgLine}}">
+        <div style="position: absolute; left: 0; right: 0; top: {{avgTop}}%; border-top: 1px dashed #4A4A4D"></div>
+        <span style="position: absolute; left: -14px; top: {{avgTop}}%; transform: translateY(-50%); padding-right: 4px; background: #171719; font-size: 11px; color: #8D8F96">avg</span>
+      </sc-if>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible">
+        <defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAEAEA" stop-opacity=".09"></stop><stop offset="1" stop-color="#EAEAEA" stop-opacity="0"></stop></linearGradient></defs>
+        <path d="{{area}}" fill="url(#fade)"></path>
+        <path d="{{line}}" fill="none" stroke="#8D8F96" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+      </svg>
       <sc-for list="{{form}}" as="f">
-        <a class="bar" role="listitem" href="{{f.href}}" aria-label="{{f.aria}}" tabindex="{{f.tab}}" style="pointer-events: {{f.pe}}">
-          <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 13px; line-height: 1; color: {{f.label}}">{{f.score}}</span>
-          <i style="height: calc((100% - 17px) * {{f.h}}); background: {{f.color}}; box-shadow: inset 0 0 0 1px {{f.o}}; opacity: {{f.op}}"></i>
+        <a href="{{f.href}}" aria-label="{{f.aria}}" class="pt {{f.lab}}" style="left: {{f.x}}%; top: {{f.y}}%">
+          <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: {{f.fs}}px; color: {{f.label}}">{{f.score}}</span>
+          <i style="width: {{f.d}}px; height: {{f.d}}px; background: {{f.color}}; box-shadow: 0 0 0 3px #171719"></i>
         </a>
+      </sc-for>
+      <sc-for list="{{slots}}" as="x">
+        <span aria-hidden="true" style="position: absolute; left: {{x.x}}%; top: {{x.y}}%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #48484C; opacity: {{x.op}}"></span>
       </sc-for>
     </div>
     <div class="tiles" style="margin-top: 12px; flex: none">
@@ -59,13 +72,4 @@
     </div>
   </section>
 
-  <sc-if value="{{hasMix}}">
-  <section class="mix" aria-label="{{mixLabel}}" style="margin-top: 14px; flex: none">
-    <div aria-hidden="true" style="display: flex; gap: 2px; height: 34px; border-radius: 10px; overflow: hidden">
-      <sc-for list="{{mixBar}}" as="m">
-        <span style="flex: {{m.n}} 1 0; min-width: 0; background: {{m.c}}; color: #141416; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden">{{m.text}}</span>
-      </sc-for>
-    </div>
-  </section>
-  </sc-if>
 </div>
