@@ -538,6 +538,8 @@
     };
   }
 
+  P.runChart = runChart;
+
   // ---- Round summary: my own card ----
   P.views.summary = {
     tpl: 'Summary',

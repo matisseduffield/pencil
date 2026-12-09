@@ -157,6 +157,7 @@
           aria: 'Last round, ' + lr.course.name + ', ' + lt.strokes + '. Opens the round.',
           nines: [cells.slice(0, 9)].concat(cells.length > 9 ? [cells.slice(9)] : [])
         };
+        Object.assign(v, P.runChart(lr, me));
       }
 
       var year = S.today().slice(0, 4);
