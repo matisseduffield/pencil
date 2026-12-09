@@ -3,6 +3,16 @@
 /* The score keys and the hole buttons are always in reach: on a short phone the card scrolls behind them. */
 .v-Main .dock{position:sticky;bottom:0;z-index:1;flex:none;background:#171719;margin:0 -20px calc(-20px - var(--sab));padding:0 20px var(--sab)}
 .v-Main .row{scroll-margin:12px 0 280px}
+/* The score picker: a row of score tiles that swipes sideways, par first in the middle. */
+.v-Main .dial{position:relative;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;margin:10px -20px 0;padding:6px calc(50% - 31px) 4px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%)}
+.v-Main .dial::-webkit-scrollbar{display:none}
+.v-Main .key{flex:none;width:62px;border:0;padding:0;background:none;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;scroll-snap-align:center}
+.v-Main .key .disc{width:62px;height:62px;border-radius:18px;background:var(--t);color:var(--c);display:flex;align-items:center;justify-content:center;font-family:'Source Serif 4',Georgia,serif;font-variant-numeric:lining-nums;font-size:28px;transition:transform .12s ease,background .12s ease}
+.v-Main .key[data-mid="true"] .disc{box-shadow:inset 0 0 0 1.5px var(--c)}
+.v-Main .key[data-on="true"] .disc{background:var(--c);color:#141416;transform:scale(1.06)}
+.v-Main .key .word{font-size:12px;color:#A0A0A3;white-space:nowrap}
+.v-Main .key[data-on="true"] .word{color:#EAEAEA}
+.v-Main .key:active .disc{transform:scale(.94)}
 </style>
 <div class="screen v-Main" style="--px: 20px; --pb: 20px; display: flex; flex-direction: column; position: relative">
 
@@ -69,28 +79,17 @@
   <div class="dock">
   <section aria-labelledby="pick-label" style="border-top: 1px solid #BDBDC0; padding-top: 12px">
     <div style="display: flex; justify-content: space-between; align-items: baseline">
-      <span id="pick-label" style="font-size: 16px">{{pickLabel}} <span style="font-size: 15px; color: #A0A0A3">· {{pickTotal}}</span></span>
-      <button aria-expanded="{{moreOpen}}" onClick="{{toggleMore}}" style="height: 32px; margin: -6px -4px -6px 0; padding: 0 4px; border: 0; background: none; font: inherit; font-size: 15px; color: {{otherSub}}; cursor: pointer"><span class="mk {{otherCls}}" style="font-family: 'Source Serif 4', Georgia, serif; color: {{otherColor}}">{{otherN}}</span> Other</button>
+      <span id="pick-label" style="font-size: 16px">{{pickLabel}}</span>
+      <span style="font-size: 15px; color: #A0A0A3">{{pickTotal}}</span>
     </div>
-    <div role="group" aria-labelledby="pick-label" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 6px">
-      <sc-for list="{{keys}}" as="k">
-        <button aria-pressed="{{k.on}}" aria-label="{{k.aria}}" onClick="{{k.pick}}" style="height: 78px; border: 0; padding: 0; background: none; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px">
-          <span class="mk {{k.cls}}" style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 28px; color: {{k.color}}">{{k.n}}</span>
-          <span style="font-size: 12px; color: {{k.sub}}">{{k.word}}</span>
-          <span style="width: 22px; height: 2px; background: {{k.line}}"></span>
+    <div class="dial" role="group" aria-labelledby="pick-label">
+      <sc-for list="{{dial}}" as="k">
+        <button class="key" data-on="{{k.on}}" data-mid="{{k.mid}}" aria-pressed="{{k.on}}" aria-label="{{k.aria}}" onClick="{{k.pick}}" style="--c: {{k.color}}; --t: {{k.tint}}">
+          <span class="disc"><span class="mk {{k.cls}}">{{k.n}}</span></span>
+          <span class="word">{{k.word}}</span>
         </button>
       </sc-for>
     </div>
-    <sc-if value="{{moreOpen}}">
-      <div role="group" aria-label="Other scores" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid #333336">
-        <sc-for list="{{extra}}" as="k">
-          <button aria-pressed="{{k.on}}" aria-label="{{k.aria}}" onClick="{{k.pick}}" style="height: 66px; border: 0; padding: 0; background: none; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
-            <span class="mk {{k.cls}}" style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 24px; color: {{k.color}}">{{k.n}}</span>
-            <span style="font-size: 12px; color: {{k.sub}}">{{k.word}}</span>
-          </button>
-        </sc-for>
-      </div>
-    </sc-if>
   </section>
 
   <nav aria-label="Holes" style="flex: none; display: flex; justify-content: space-between; align-items: center; height: 66px; margin: 6px -10px 0; border-top: 1px solid #3A3A3D">

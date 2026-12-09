@@ -354,41 +354,38 @@
       });
 
       var current = r.players[sel].s[h], base = par || 4;
-      function key(v) {
-        var on = current === v, word = !par ? '' : stb ? pts(L.points(v, par, sf[sel].shots[h])) : L.wordFor(v, par);
+      // Every score from an ace to six over sits in one row, par in the middle and lit first. It swipes sideways,
+      // and opens on the score already given (or par), so the common scores are always under the thumb.
+      function key(v, word, aria, onPick, on) {
+        var col = par ? S.paint(st, v, par) : '#EAEAEA';
         return {
-          n: v, word: word, on: on ? 'true' : 'false', aria: v + (word ? ', ' + word : ''),
-          color: S.paint(st, v, par), cls: S.mark(st, v, par),
-          line: on ? '#EAEAEA' : 'transparent', sub: on ? '#EAEAEA' : '#A0A0A3',
-          pick: function () { pick(v); }
+          n: v, word: word, on: on ? 'true' : 'false', mid: v === base && !word.match(/^Pick|^More/) ? 'true' : 'false', aria: aria,
+          color: col, tint: col + '22', cls: S.mark(st, v, par), pick: onPick
         };
       }
-      // Five keys with par in the middle: eagle, birdie, par, bogey, double. Anything rarer sits under Other,
-      // and the last key there adds one more stroke at a time, for the hole nobody wants to talk about.
-      var keys = [], extra = [], v, top = base + 6;
-      for (v = base - 2; v <= base + 2; v++) keys.push(key(v));
-      for (v = Math.max(1, base - 4); v < base - 2; v++) extra.push(key(v));
-      for (v = base + 3; v <= top; v++) extra.push(key(v));
-      var past = current != null && current > top;
+      var dial = [], v, top = base + 6;
+      for (v = 1; v <= top; v++) (function (v) {
+        var word = !par ? '' : stb ? pts(L.points(v, par, sf[sel].shots[h])) : L.wordFor(v, par);
+        dial.push(key(v, word, v + (word ? ', ' + word : ''), function () { pick(v); }, current === v));
+      })(v);
       // In Stableford nobody counts past the score that earns nothing: picking up records exactly that score.
       var wipe = par ? par + 2 + (stb ? sf[sel].shots[h] : 0) : null;
-      // When that score has a key of its own, the key is the one lit, not both.
-      var pickedUp = current === wipe && !keys.concat(extra).some(function (k) { return k.n === wipe; });
-      if (stb && wipe != null) extra.push({
-        n: wipe, word: 'Pick up', on: pickedUp ? 'true' : 'false', aria: 'Pick up, no points',
-        color: '#A0A0A3', cls: '', line: pickedUp ? '#EAEAEA' : 'transparent', sub: pickedUp ? '#EAEAEA' : '#A0A0A3',
-        pick: function () { pick(wipe); }
-      });
-      else extra.push({
-        n: past ? current : '+', word: past ? 'Add one' : 'More', on: past ? 'true' : 'false', aria: 'One more stroke',
-        color: past ? S.paint(st, current, par) : '#A0A0A3', cls: '', line: 'transparent', sub: past ? '#EAEAEA' : '#A0A0A3',
-        pick: function () {
-          var row = r.players[sel].s;
-          P.app.tick();
-          ctx.update(function () { row[h] = Math.min(30, Math.max(top, row[h] || 0) + 1); });
-        }
-      });
-      var other = current != null && (current < base - 2 || current > base + 2);
+      if (stb && wipe != null && wipe > top) dial.push(key(wipe, 'Pick up', 'Pick up, no points', function () { pick(wipe); }, current === wipe));
+      var past = current != null && current > top && !(stb && current === wipe);
+      dial.push(Object.assign(key(past ? current : top + 1, past ? 'Add one' : 'More', 'One more stroke', function () {
+        var row = r.players[sel].s;
+        P.app.tick();
+        ctx.update(function () { row[h] = Math.min(30, Math.max(top, row[h] || 0) + 1); });
+      }, past), past ? {} : { n: '+', color: '#A0A0A3', tint: '#A0A0A322', cls: '' }));
+      var focus = current == null ? base : current;
+      // Keep the lit score in the middle of the row whenever the screen is drawn.
+      setTimeout(function () {
+        var row = document.querySelector('.v-Main .dial');
+        if (!row) return;
+        var keysEl = row.querySelectorAll('.key'), k = null;
+        for (var i = 0; i < keysEl.length; i++) if (dial[i] && dial[i].n === focus) { k = keysEl[i]; break; }
+        if (k) row.scrollLeft = k.offsetLeft - (row.clientWidth - k.offsetWidth) / 2;
+      }, 0);
       var t = L.totals(r, sel), at = order.indexOf(h);
       if (ui.shown !== h + ':' + sel) {
         ui.shown = h + ':' + sel;
@@ -403,12 +400,9 @@
         tableCls: st.settings.scores === 'classic' ? 'cl' : '',
         head: r.course.name + (r.course.tee && r.course.tee.name ? ' · ' + r.course.tee.name + ' tees' : ''),
         holeNo: h + 1, holeTitle: 'Hole ' + (h + 1), facts: facts(st, r, h),
-        nines: blocks, keys: keys, extra: extra,
+        nines: blocks, dial: dial,
         // Names get the room they need, up to a point: past that they are set a little smaller, then cut.
         nameW: nameW, nameSize: nameSize,
-        moreOpen: !!ui.more, toggleMore: function () { ctx.set({ more: !ui.more }); },
-        otherN: other ? current : '…', otherCls: other ? S.mark(st, current, par) : '',
-        otherColor: other ? S.paint(st, current, par) : '#A0A0A3', otherSub: other ? '#EAEAEA' : '#A0A0A3', otherLine: other ? '#EAEAEA' : 'transparent',
         pickLabel: r.players[sel].name + ' on hole ' + (h + 1) + (stb ? shotsWord(sf[sel].shots[h]) : ''),
         pickTotal: !t.thru ? 'Not started' : (stb ? pts(sf[sel].points) : t.over == null ? t.strokes : L.vsPar(t.over, 'Level')) + ' thru ' + t.thru,
         menuOpen: !!ui.menu, toggleMenu: function () { ctx.set({ menu: !ui.menu }); },
