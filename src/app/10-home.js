@@ -142,9 +142,9 @@
           color: latest ? '#EAEAEA' : (s === best && form.length > 1 ? '#4DBB7F' : '#45454A'), label: latest ? '#EAEAEA' : '#8D8F96', o: 'transparent', op: 1
         };
       });
-      // From the third full round the chart shows form. Before that, the last round is shown as a little card.
+      // With ten full rounds the chart shows form. Before that, the last round is shown as a little card.
       v.formCols = 10;
-      v.showBars = form.length >= 3; v.showCard = !v.showBars;
+      v.showBars = form.length >= 10; v.showCard = !v.showBars && done.length > 0;
       if (v.showCard) {
         var lr = done[done.length - 1], me = L.meIndex(lr), lt = L.totals(lr, me), lp = lr.course.par, ls = lr.players[me].s;
         var cells = L.holesIn(lr).map(function (h) {
