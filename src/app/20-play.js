@@ -354,7 +354,7 @@
       });
 
       var current = r.players[sel].s[h], base = par || 4;
-      // Every score from an ace to six over sits in one row, par in the middle and lit first. It swipes sideways,
+      // Every score from an ace to four over sits in one row, par in the middle and lit first. It swipes sideways,
       // and opens on the score already given (or par), so the common scores are always under the thumb.
       function key(v, word, aria, onPick, on) {
         var col = par ? S.paint(st, v, par) : '#EAEAEA';
@@ -363,7 +363,7 @@
           color: col, tint: col + '22', cls: S.mark(st, v, par), pick: onPick
         };
       }
-      var dial = [], v, top = base + 6;
+      var dial = [], v, top = base + 4;
       for (v = 1; v <= top; v++) (function (v) {
         var word = !par ? '' : stb ? pts(L.points(v, par, sf[sel].shots[h])) : L.wordFor(v, par);
         dial.push(key(v, word, v + (word ? ', ' + word : ''), function () { pick(v); }, current === v));
