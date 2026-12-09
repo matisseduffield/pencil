@@ -1,0 +1,1 @@
+handicap,scorekeeper,score,keeper,tracker,stats,strokes,birdie,par,course,round,golfer,card,yardage
