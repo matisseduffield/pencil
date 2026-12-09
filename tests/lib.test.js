@@ -362,6 +362,26 @@ test('the lock screen strip is your card in the order played', () => {
   assert.equal(c.at, 3);
 });
 
+test('best holes: under par first, then the harder par, in card order', () => {
+  const s = PAR.map(p => p + 1);
+  s[3] = 4;   // birdie on the 4th (index 3)
+  s[4] = 4;   // par on the 5th (index 1)
+  s[11] = 5;  // par on the 12th (index 2)
+  s[14] = 3;  // par on the 15th (index 18)
+  assert.deepEqual(L.bestHoles(round(s), 0), [3, 4, 11]);
+  assert.deepEqual(L.bestHoles(round(s), 0, 1), [3]);
+  assert.deepEqual(L.bestHoles(round(PAR.map(p => p + 1)), 0), []);
+});
+
+test('best holes in Stableford go by points', () => {
+  const s = PAR.map(p => p + 2);
+  s[6] = 2;   // 4 points on the par 3 7th
+  s[0] = 4;   // par on the 1st
+  const r = round(s, { fmt: 'stableford' });
+  r.players[0].hcp = 0;
+  assert.deepEqual(L.bestHoles(r, 0), [0, 6]);
+});
+
 test('an account copy joins with this phone: nothing played on either is lost', () => {
   const r = (id, date, s, extra = {}) => ({ id, date, course: { name: 'C', par: [4, 4] }, players: [{ name: 'Sam', me: true, s }], ...extra });
   const here = {

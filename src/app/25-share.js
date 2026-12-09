@@ -26,18 +26,18 @@
       },
       rule: function (x1, y1, x2, y2) { g.strokeStyle = '#BDBDC0'; g.lineWidth = 2; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); },
       // The mark at the foot: a pin with an orange flag, then the name.
-      brand: function () {
-        var by = H - 72;
+      brand: function (h) {
+        var by = (h || H) - 72;
         g.fillStyle = '#ECECEE'; g.fillRect(PAD, by - 44, 6, 48);
         g.fillStyle = '#FF8C4A'; g.fillRect(PAD + 6, by - 44, 28, 20);
         this.text('Pencil', PAD + 52, by, '400 44px ' + SERIF);
       }
     };
   }
-  function page() {
+  function page(h) {
     var cv = document.createElement('canvas'), g = cv.getContext('2d');
-    cv.width = W; cv.height = H;
-    g.fillStyle = '#0F0F10'; g.fillRect(0, 0, W, H);
+    cv.width = W; cv.height = h || H;
+    g.fillStyle = '#0F0F10'; g.fillRect(0, 0, W, cv.height);
     g.textBaseline = 'alphabetic';
     return { cv: cv, g: g, p: pen(g) };
   }
@@ -158,7 +158,63 @@
     return o.cv;
   }
 
-  P.cardImage = function (r, mode) { return mode === 'group' ? group(r) : mine(r, L.meIndex(r)); };
+  // The recap: the round at a glance, sized for a feed (4:5). The score large, each hole as a coloured
+  // block, the best holes, and the birdies, pars and bogeys.
+  var RH = 1350;
+  function recap(r, who) {
+    var o = page(RH), g = o.g, p = o.p, pl = r.players[who], s = pl.s, par = r.course.par, holes = L.holesIn(r);
+    var t = L.totals(r, who), c = L.counts(r, who), totalPar = L.parOf(r), stb = r.fmt === 'stableford', pts = stb ? L.stableford(r, who) : null;
+    p.fit(r.course.name, PAD, 176, '500', 84, SANS, W - PAD * 2);
+    p.text(L.fmtDate(r.date, 'long') + (totalPar ? ' · Par ' + totalPar : ''), PAD, 240, '400 42px ' + SANS, '#A0A0A3');
+
+    // The score, and beside it how it stands against par (or, in Stableford, the strokes).
+    var big = String(stb ? pts.points : t.strokes), hy = 560;
+    g.font = '400 300px ' + SERIF;
+    p.text(big, PAD - 10, hy, g.font, '#EAEAEA');
+    var bx = PAD - 10 + g.measureText(big).width + 36;
+    var side = stb ? 'points' : (t.over == null ? '' : (t.over === 0 ? 'Level' : L.vsPar(t.over)));
+    p.text(side, bx, hy - (stb ? 22 : 18), (stb ? '400 56px ' : '400 104px ') + (stb ? SANS : SERIF), '#A0A0A3');
+    var under = [pl.name];
+    if (stb) under.push(t.strokes + ' strokes');
+    if (t.thru < t.holes) under.push('Thru ' + t.thru);
+    p.fit(under.join(' · '), PAD, hy + 84, '400', 44, SANS, W - PAD * 2, '#A0A0A3');
+
+    // Each hole in order, coloured by result.
+    var sy = 730, gap = 10, n = holes.length, bw = Math.min(90, (W - PAD * 2 - gap * (n - 1)) / n), bh = 22;
+    S.strip(r, who).forEach(function (col, i) {
+      g.fillStyle = col; g.beginPath();
+      if (g.roundRect) g.roundRect(PAD + i * (bw + gap), sy, bw, bh, 5); else g.rect(PAD + i * (bw + gap), sy, bw, bh);
+      g.fill();
+    });
+
+    // The best holes: up to three, each a column.
+    var best = L.bestHoles(r, who, 3), ty = 880;
+    if (best.length) {
+      p.text('Best holes', PAD, ty, '400 40px ' + SANS, '#A0A0A3');
+      var cw = (W - PAD * 2) / 3;
+      best.forEach(function (h, i) {
+        var x = PAD + i * cw;
+        p.text('Hole ' + (h + 1) + ' · Par ' + par[h], x, ty + 82, '400 40px ' + SANS, '#A0A0A3');
+        var col = L.colorFor(s[h], par[h]);
+        p.text(s[h], x, ty + 206, '400 120px ' + SERIF, col);
+        g.font = '400 120px ' + SERIF;
+        p.text(stb ? S.pts(pts.each[h]) : L.wordFor(s[h], par[h]), x + g.measureText(String(s[h])).width + 20, ty + 180, '400 42px ' + SANS, col);
+      });
+    }
+
+    // Birdies, pars, bogeys and worse, in their colours, at the foot beside the mark.
+    var y = RH - 72, x = W - PAD, parts = [[c.under, 'birdie', 'birdies', '#6AA8F0'], [c.par, 'par', 'pars', '#4DBB7F'], [c.bogey, 'bogey', 'bogeys', '#E9B949'], [c.worse, 'double+', 'doubles+', '#EF8A4C']]
+      .filter(function (q) { return q[0]; }).map(function (q) { return [q[0] + ' ' + (q[0] === 1 ? q[1] : q[2]), q[3]]; });
+    g.font = '400 40px ' + SERIF;
+    for (var k = parts.length - 1; k >= 0; k--) {
+      x -= g.measureText(parts[k][0]).width; p.text(parts[k][0], x, y, g.font, parts[k][1], 'left');
+      if (k) { x -= g.measureText(' · ').width; p.text(' · ', x, y, g.font, '#5A5A5D', 'left'); }
+    }
+    p.brand(RH);
+    return o.cv;
+  }
+
+  P.cardImage = function (r, mode) { return mode === 'group' ? group(r) : mode === 'recap' ? recap(r, L.meIndex(r)) : mine(r, L.meIndex(r)); };
   // Every share button in the app comes here: pick whose card, see it, then send it.
   P.shareCard = function (st, r) { P.go('#/share/' + r.id); };
 
@@ -167,13 +223,14 @@
     vals: function (ctx) {
       var r = S.round(ctx.state, ctx.args[0]);
       if (!r) return { redirect: '#/' };
-      if (ctx.ui.mode == null) ctx.ui.mode = ctx.args[1] === 'group' ? 'group' : 'mine';   // '#/share/<id>/group' opens on everyone's card
-      var hasGroup = r.players.length > 1, mode = hasGroup && ctx.ui.mode === 'group' ? 'group' : 'mine';
+      // '#/share/<id>/group' or '/card' opens on that picture; otherwise the recap.
+      if (ctx.ui.mode == null) ctx.ui.mode = ctx.args[1] === 'group' ? 'group' : ctx.args[1] === 'card' ? 'mine' : 'recap';
+      var hasGroup = r.players.length > 1, mode = ctx.ui.mode === 'group' && !hasGroup ? 'mine' : ctx.ui.mode;
       var cv = P.cardImage(r, mode);
       return {
-        title: 'Share', hasGroup: hasGroup, src: cv.toDataURL('image/png'),
-        alt: mode === 'group' ? 'Everyone’s scorecard at ' + r.course.name : 'Your scorecard at ' + r.course.name,
-        modes: [['mine', 'My card'], ['group', 'Everyone']].map(function (m) {
+        title: 'Share', src: cv.toDataURL('image/png'),
+        alt: mode === 'group' ? 'Everyone’s scorecard at ' + r.course.name : mode === 'recap' ? 'Your round at ' + r.course.name : 'Your scorecard at ' + r.course.name,
+        modes: [['recap', 'Recap'], ['mine', 'My card'], ['group', 'Everyone']].filter(function (m) { return hasGroup || m[0] !== 'group'; }).map(function (m) {
           var on = m[0] === mode;
           return { label: m[1], on: on ? 'true' : 'false', fg: on ? '#EAEAEA' : '#8D8F96', line: on ? '#EAEAEA' : 'transparent', pick: function () { ctx.set({ mode: m[0] }); } };
         }),

@@ -31,6 +31,8 @@ stored again and that list updated. Privacy and Terms are far too long for a boa
 - `worker/rules.mjs`: what is always true of a scorecard (totals add up, each index once, a length suits its par),
   used by the photo reader and by the import. `worker/cards/<country>.json`: cards copied from clubs' own websites.
   `scripts/osm-import.mjs` and `scripts/osm.mjs`: build `worker/seed/osm-<country>.sql` from the map and those cards.
+- `worker/admin.mjs`, `worker/stores.mjs`: the owner's dashboard at icant.golf/admin (Cloudflare Access in front),
+  with library activity, phones using the library and both stores' downloads. See `docs/dashboard.md`.
 - `site/`: the website at icant.golf (one page, plus privacy and terms built by `scripts/site.mjs` from
   `APPS/play-store/pencil/*.md`). No scripts, no cookies, no analytics.
 - `scripts/import-design.mjs`: how `src/views/` was first made from `design/`. One-off; it refuses to run again.
@@ -72,7 +74,8 @@ stored again and that list updated. Privacy and Terms are far too long for a boa
   input (the phone's own camera screen, no live viewfinder), redraws it smaller, and sends it; `#/scan/check`
   shows what was read with doubtful numbers in amber; tapping a hole opens the type-it-in screen to fix it.
   Add a course opens on Scan, with a switch to Type it in.
-- Sharing a card offers "My card" or "Everyone". The picture is drawn on the phone.
+- Sharing offers "Recap" (the default: the score large, a coloured block a hole, up to three best holes from
+  `L.bestHoles`, 1080 x 1350 for a feed), "My card" or "Everyone". The picture is drawn on the phone.
 - An 18-hole round can start on the 10th (New round, Start: Hole 10). It is stored as `round.start` 9;
   `L.playOrder` gives the holes as played (10 to 18, then 1 to 9), and only the hole screen's back and next
   buttons and its first hole use it. The card, totals and stats keep card order.
