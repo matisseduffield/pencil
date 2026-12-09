@@ -95,6 +95,8 @@ dependencies {
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.webkit)
+    // Google Play's own review sheet, asked for by the page once Pencil is in real use (StoreReview.kt).
+    implementation(libs.play.review)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)

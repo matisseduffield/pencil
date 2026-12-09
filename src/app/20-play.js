@@ -281,6 +281,7 @@
   function finish(st, r) {
     r.done = true;
     if (st.current === r.id) st.current = null;
+    P.review(st);
   }
 
   P.views.round = {
