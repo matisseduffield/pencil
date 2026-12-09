@@ -51,7 +51,12 @@ export function labelOf(tags) {
 }
 
 // A length written on the map, in metres. Plain numbers are metres; "410 yd" is converted.
+// Where cards are printed in yards, a plain number on the map may be yards or metres (mappers write both, and
+// the two differ by only 9%), so there a length is taken only when its unit is written.
+const YARD_COUNTRIES = ['US', 'GB', 'CA'];
+let plainIsUnclear = false;
 function metres(v) {
+  if (plainIsUnclear && /^\s*\d+(\.\d+)?\s*$/.test(String(v))) return null;
   const n = parseFloat(v);
   if (!Number.isFinite(n)) return null;
   // Yards are kept to a tenth of a metre, so the app shows the yards the card has (src/lib.js, fromYards).
@@ -67,6 +72,27 @@ export function drawnLength(points) {
   let t = 0;
   for (let i = 1; i < points.length; i++) t += L.km(points[i - 1].lat, points[i - 1].lon, points[i].lat, points[i].lon);
   return Math.round(t * 1000);
+}
+
+// Places looked up by where they are, so a country of tens of thousands of courses and hundreds of thousands
+// of holes is quick: a tenth of a degree squares, each knowing what lies in or over it.
+function grid() {
+  const cells = new Map(), wide = [];
+  const k = (a, b) => a + ':' + b, c = v => Math.floor(v * 10);
+  return {
+    // Something with a box (`b`) goes in every square it covers; something huge is checked every time.
+    add(item, b) {
+      const la0 = c(b.minlat), la1 = c(b.maxlat), lo0 = c(b.minlon), lo1 = c(b.maxlon);
+      if ((la1 - la0 + 1) * (lo1 - lo0 + 1) > 64) { wide.push(item); return; }
+      for (let la = la0; la <= la1; la++) for (let lo = lo0; lo <= lo1; lo++) { const key = k(la, lo); if (!cells.has(key)) cells.set(key, []); cells.get(key).push(item); }
+    },
+    // What may be at a point, or within about a kilometre or two of it.
+    near(at, around = 0) {
+      const out = new Set(wide);
+      for (let la = c(at.lat) - around; la <= c(at.lat) + around; la++) for (let lo = c(at.lng) - around; lo <= c(at.lng) + around; lo++) for (const v of cells.get(k(la, lo)) || []) out.add(v);
+      return [...out];
+    },
+  };
 }
 
 // The card for holes 1..n if every one is there and they agree; otherwise nothing.
@@ -129,6 +155,7 @@ export function cardOf(holes, courseTags = {}) {
 //   data: the answer to QUERY (scripts/osm-import.mjs); code: the country; cards: worker/cards/<code>.json;
 //   today: 'YYYY-MM-DD'. Gives { rows, report }.
 export function build(data, code, cards = [], today) {
+  plainIsUnclear = YARD_COUNTRIES.includes(code);
   const places = [], holes = [], unnamed = [];
   // A course drawn on the map with no name is left out, unless a club's entry names that drawing.
   const named = new Map(cards.filter(c => c.id && c.name && !c.at).map(c => [c.id, c.name]));
@@ -153,10 +180,10 @@ export function build(data, code, cards = [], today) {
   // The same course is sometimes mapped twice (an outline and a point): keep the bigger one, and anything
   // only the smaller one knew.
   places.sort((a, b) => b.area - a.area || a.id.localeCompare(b.id));
-  const venues = [], twins = [];
+  const venues = [], twins = [], byPlace = grid();
   for (const p of places) {
-    const twin = venues.find(c => (c.name.toLowerCase() === p.name.toLowerCase() && km(c.at, p.at) < 2) || (core(p.name) && core(c.name) === core(p.name) && km(c.at, p.at) < 1));
-    if (!twin) { venues.push(p); continue; }
+    const twin = byPlace.near(p.at, 1).find(c => (c.name.toLowerCase() === p.name.toLowerCase() && km(c.at, p.at) < 2) || (core(p.name) && core(c.name) === core(p.name) && km(c.at, p.at) < 1));
+    if (!twin) { venues.push(p); byPlace.add(p, { minlat: p.at.lat, maxlat: p.at.lat, minlon: p.at.lng, maxlon: p.at.lng }); continue; }
     twins.push(p.id);
     twin.website = twin.website || p.website;
     twin.place = twin.place || p.place;
@@ -170,34 +197,39 @@ export function build(data, code, cards = [], today) {
   // nothing else, the nearest venue within a kilometre (the course is drawn beside the club's own outline).
   const holds = (v, p) => p.b.minlat >= v.b.minlat && p.b.maxlat <= v.b.maxlat && p.b.minlon >= v.b.minlon && p.b.maxlon <= v.b.maxlon;
   const clubby = n => /\b(golf|club|links|clubhouse)\b/i.test(n);
-  const renames = [];
+  const renames = [], byOutline = grid();
+  for (const v of venues) byOutline.add(v, v.b);
   for (const p of venues) {
     if (clubby(p.name)) continue;
-    let around = venues.filter(v => v !== p && clubby(v.name) && v.area > p.area * 1.5 && holds(v, p)).sort((a, b) => a.area - b.area)[0];
+    let around = byOutline.near(p.at).filter(v => v !== p && clubby(v.name) && v.area > p.area * 1.5 && holds(v, p)).sort((a, b) => a.area - b.area)[0];
     // Who runs it, or the town, says where a course called only "Old Course" is: "Royal Troon Golf Club (Old Course)".
     const owner = tidy(String(p.tags.operator || '').replace(/,? *\b(trust|ltd|limited|plc|llc|inc)\.?$/i, ''), 50);
     if (!around && GENERIC.test(p.name) && (owner.length >= 3 || p.place)) { renames.push([p, owner.length >= 3 ? owner : p.place]); continue; }
-    if (!around && GENERIC.test(p.name)) around = venues.filter(v => v !== p && clubby(v.name) && km(v.at, p.at) < 1).sort((a, b) => km(a.at, p.at) - km(b.at, p.at))[0];
+    if (!around && GENERIC.test(p.name)) around = byPlace.near(p.at, 1).filter(v => v !== p && clubby(v.name) && km(v.at, p.at) < 1).sort((a, b) => km(a.at, p.at) - km(b.at, p.at))[0];
     if (around) renames.push([p, around.name]); else if (GENERIC.test(p.name)) p.drop = true;
   }
   for (const [p, venue] of renames) { p.aka.unshift(p.name); p.aka = p.aka.slice(0, 4); p.name = tidy(venue + ' (' + p.name + ')', 60); }
   for (let i = venues.length - 1; i >= 0; i--) if (venues[i].drop) { report.turnedAway.push(venues[i].id + ' ' + venues[i].name + ': a course name that says nothing of where it is'); venues.splice(i, 1); }
 
+  const byBox = grid();
+  for (const v of venues) byBox.add(v, v.b);
   // A hole belongs to the smallest course outline it sits inside.
   for (const h of holes) {
-    const inside = venues.filter(c => c.area > 0 && h.at.lat >= c.b.minlat && h.at.lat <= c.b.maxlat && h.at.lng >= c.b.minlon && h.at.lng <= c.b.maxlon);
+    const inside = byBox.near(h.at).filter(c => c.area > 0 && h.at.lat >= c.b.minlat && h.at.lat <= c.b.maxlat && h.at.lng >= c.b.minlon && h.at.lng <= c.b.maxlon);
     if (inside.length) inside.sort((a, b) => a.area - b.area)[0].holes.push(h);
   }
 
   // The unnamed drawings: one per place (an outline and a point of the same course: the bigger), none inside a
   // named course's outline (that is part of a course the library has), each with its pars if the map has every hole.
   const inBox = (p, v) => p.lat >= v.b.minlat && p.lat <= v.b.maxlat && p.lng >= v.b.minlon && p.lng <= v.b.maxlon;
-  const spots = [];
+  const spots = [], bySpot = grid(), byHole = grid();
+  for (const h of holes) byHole.add(h, { minlat: h.at.lat, maxlat: h.at.lat, minlon: h.at.lng, maxlon: h.at.lng });
   unnamed.sort((a, b) => b.area - a.area || a.id.localeCompare(b.id));
   for (const u of unnamed) {
-    if (venues.some(v => v.area > 0 && inBox(u.at, v)) || spots.some(o => km(o.at, u.at) < 0.3)) continue;
-    const card = u.area > 0 ? cardOf(holes.filter(h => inBox(h.at, u))) : null;
+    if (byBox.near(u.at).some(v => v.area > 0 && inBox(u.at, v)) || bySpot.near(u.at, 1).some(o => km(o.at, u.at) < 0.3)) continue;
+    const card = u.area > 0 ? cardOf(byHole.near(u.at, 1).filter(h => inBox(h.at, u))) : null;
     spots.push({ id: u.id, at: u.at, par: card ? card.par : null });
+    bySpot.add(spots[spots.length - 1], { minlat: u.at.lat, maxlat: u.at.lat, minlon: u.at.lng, maxlon: u.at.lng });
   }
   report.spots = spots.length; report.spotsWithPars = spots.filter(o => o.par).length;
 
@@ -243,6 +275,9 @@ export function build(data, code, cards = [], today) {
     const own = rows.get(entry.id) || null, venue = !own && entry.at ? rows.get(entry.at) : null;
     // A course added at a venue starts with the venue's place and website, and no card.
     const base = own || (venue ? { ...venue, id: entry.id, aka: null, card: null, card_src: null, card_url: null, card_at: null } : null);
+    // `"nocard": true`: the club's own figures show the map's card is wrong, but the club does not publish one to
+    // take its place; the course stays, without a card.
+    if (entry.nocard && own && own.card) { rows.set(entry.id, { ...own, card: null, card_src: null, card_at: null }); if (!cleared.includes(entry.id)) cleared.push(entry.id); continue; }
     if (entry.hide) { if (own) rows.set(entry.id, { ...own, status: 'no' }); else report.turnedAway.push(entry.id + ': hide, but no such course'); continue; }
     // What an entry may say about the course itself, with or without a card: its name, website, town, other names.
     const about = from => {
