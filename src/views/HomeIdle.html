@@ -60,16 +60,10 @@
   </section>
 
   <sc-if value="{{hasMix}}">
-  <section class="mix" aria-label="{{mixLabel}}" style="margin-top: 28px; flex: none">
-    <div aria-hidden="true" style="display: flex; gap: 3px; height: 8px">
-      <sc-for list="{{mixBar}}" as="m"><span style="flex: {{m.n}} 1 0; border-radius: 2px; background: {{m.c}}"></span></sc-for>
-    </div>
-    <div aria-hidden="true" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 10px">
-      <sc-for list="{{mix}}" as="m">
-        <span style="display: flex; flex-direction: column; gap: 1px">
-          <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 20px; color: {{m.c}}">{{m.pct}}</span>
-          <span style="font-size: 13px; color: #A0A0A3">{{m.word}}</span>
-        </span>
+  <section class="mix" aria-label="{{mixLabel}}" style="margin-top: 14px; flex: none">
+    <div aria-hidden="true" style="display: flex; gap: 2px; height: 34px; border-radius: 10px; overflow: hidden">
+      <sc-for list="{{mixBar}}" as="m">
+        <span style="flex: {{m.n}} 1 0; min-width: 0; background: {{m.c}}; color: #141416; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden">{{m.text}}</span>
       </sc-for>
     </div>
   </section>

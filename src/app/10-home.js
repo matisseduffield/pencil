@@ -171,7 +171,11 @@
       v.mix = [['under', 'Birdies', 3], ['par', 'Pars', 4], ['bogey', 'Bogeys', 5], ['worse', 'Double+', 6]].map(function (x) {
         return { n: mix[x[0]], pct: Math.round(mix[x[0]] / (holes || 1) * 100) + '%', word: x[1], c: L.colorFor(x[2], 4) };
       });
-      v.mixBar = v.mix.filter(function (m) { return m.n > 0; });
+      // Inside the bar each colour carries its own label; a sliver too narrow for words keeps just its share.
+      v.mixBar = v.mix.filter(function (m) { return m.n > 0; }).map(function (m) {
+        var share = m.n / holes;
+        return { n: m.n, c: m.c, text: share >= 0.22 ? m.pct + ' ' + m.word.toLowerCase() : share >= 0.08 ? m.pct : '' };
+      });
       v.mixLabel = 'Last ' + lately.length + (lately.length === 1 ? ' round: ' : ' rounds: ') + v.mix.map(function (m) { return m.pct + ' ' + m.word; }).join(', ');
       fitIdle();
       return v;
