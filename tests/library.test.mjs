@@ -244,3 +244,19 @@ test('the upgrade file brings an old library up to the new shape without changin
   db.exec("UPDATE courses SET status = 'no' WHERE id = 'osmw2'");
   assert.equal(db.prepare('SELECT status FROM history').get().status, 'ok');
 });
+
+test('where cards are in yards, a length on the map counts only when its unit is written', () => {
+  const at = (id, lat, extra) => [way(id, 'Plain Golf Club ' + id, lat, 150.0), ...holes(lat, 150.0, i => ({ dist: extra(i) })).map((h, i) => ({ ...h, id: id * 100 + i }))];
+  const map = { elements: [...at(70, -30.0, i => String(M[i])), ...at(71, -31.0, i => M[i] + ' m')] };
+  const us = Object.fromEntries(build(map, 'US', [], '2026-12-09').rows.map(r => [r.id, r]));
+  assert.equal(us.osmw70.card.tees[0].m, null);                 // "350": yards or metres? left out
+  assert.deepEqual(us.osmw71.card.tees[0].m, M);                 // "350 m"
+  const au = Object.fromEntries(build(map, 'AU', [], '2026-12-09').rows.map(r => [r.id, r]));
+  assert.deepEqual(au.osmw70.card.tees[0].m, M);                 // metres where cards are in metres
+});
+
+test('a club entry can take away a card the club\'s own figures show is wrong', () => {
+  const { rows, after } = build(MAP, 'AU', [{ id: 'osmw1', nocard: true }], '2026-12-09');
+  assert.equal(rows.find(r => r.id === 'osmw1').card, null);
+  assert.ok(after.some(a => a.clear === 'osmw1'));
+});
