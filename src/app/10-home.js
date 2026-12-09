@@ -142,13 +142,22 @@
           color: latest ? '#EAEAEA' : (s === best && form.length > 1 ? '#4DBB7F' : '#45454A'), label: latest ? '#EAEAEA' : '#8D8F96', o: 'transparent', op: 1
         };
       });
-      // Bars keep one width from the first round to the tenth. With only a few, they stay lower and the space
-      // beside them says what will fill it.
+      // From the third full round the chart shows form. Before that, the last round is shown as a little card.
       v.formCols = 10;
-      if (form.length < 3) v.form.forEach(function (f) { f.h = (Number(f.h) * 0.7).toFixed(3); });
-      v.fewRounds = form.length < 4;
-      v.fewLeft = form.length * 10 + 4;
-      v.fewText = 'Your next rounds line up here';
+      v.showBars = form.length >= 3; v.showCard = !v.showBars;
+      if (v.showCard) {
+        var lr = done[done.length - 1], me = L.meIndex(lr), lt = L.totals(lr, me), lp = lr.course.par, ls = lr.players[me].s;
+        var cells = L.holesIn(lr).map(function (h) {
+          var x = ls[h], col = x == null ? '#5A5A5D' : S.paint(st, x, lp[h]);
+          return { n: h + 1, s: x == null ? '·' : x, color: col, bg: x == null || !lp[h] ? '#1F1F22' : col + '24' };
+        });
+        v.formTitle = 'Last round';
+        v.last = {
+          href: '#/summary/' + lr.id, course: lr.course.name, date: L.fmtDate(lr.date, 'wshort'), score: lt.strokes, vs: lt.over == null ? '' : L.vsPar(lt.over),
+          aria: 'Last round, ' + lr.course.name + ', ' + lt.strokes + '. Opens the round.',
+          nines: [cells.slice(0, 9)].concat(cells.length > 9 ? [cells.slice(9)] : [])
+        };
+      }
 
       var year = S.today().slice(0, 4);
       v.stats = [
