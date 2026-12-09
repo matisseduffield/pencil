@@ -32,6 +32,8 @@
 
 /* Room for the status bar and the home bar. A phone either gives these itself or the app around the page sets them. */
 :root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+/* The tab bar sits partly over the home bar's strip, so it takes less of the screen; --tabh is its whole height. */
+:root { --tabpad: max(6px, calc(var(--sab) - 16px)); --tabh: calc(63px + var(--tabpad)); }
 html { background: #171719; color-scheme: dark; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
@@ -86,14 +88,14 @@ input { font: inherit; border-radius: 0; }
   z-index: 5;
   background: #121214;
   border-top: 1px solid #2A2A2D;
-  padding-bottom: var(--sab);
+  padding-bottom: var(--tabpad);
 }
 #tabs nav {
   max-width: 480px;
   margin: 0 auto;
-  height: 68px;
+  height: 62px;
   box-sizing: border-box;
-  padding: 4px 6px 6px;
+  padding: 4px 6px 2px;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
