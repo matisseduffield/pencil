@@ -150,7 +150,8 @@
     net: 'Can’t connect. Check your connection and try again.',
     unavailable: 'That way in isn’t available on this phone. Try another.',
     'no-mail': 'Email sign-in is busy right now. Try again later, or use another way in.',
-    'try-again': 'Can’t connect. Check your connection and try again.',
+    'try-again': 'Sign-in is busy right now. Try again in a little while.',
+    'bad-token': 'That sign-in didn’t work. Try again, or use another way in.',
     delete: 'Couldn’t delete just now. Check your connection and try again.'
   };
 
