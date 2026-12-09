@@ -334,14 +334,20 @@
                 v: v == null ? (here ? '_' : '·') : v,
                 color: v == null ? (here ? ctx.accent : '#5A5A5D') : S.paint(st, v, r.course.par[j]),
                 cls: v == null ? '' : S.mark(st, v, r.course.par[j]),
-                bg: j === h ? COL : 'transparent'
+                bg: j === h ? COL : 'transparent', j: j
               };
             });
             return {
               name: pl.name, cells: cells, sum: !any ? '' : stb ? sum(idx.map(function (j) { return sf[i].each[j]; })) : (vsMode && parSum ? L.vsPar(over) : total),
               selected: on ? 'true' : 'false', label: 'Score ' + pl.name,
               bg: on ? '#1F1F22' : 'transparent', weight: on ? 600 : 400, nameColor: on ? ctx.accent : '#EAEAEA',
-              select: function () { ctx.set({ sel: i }); }
+              // Tapping a hole's cell goes to that hole for this player; tapping the name just picks the player.
+              select: function (e) {
+                var c = e && e.target && e.target.closest ? e.target.closest('[data-h]') : null, j = c ? Number(c.getAttribute('data-h')) : h;
+                if (j === h || holes.indexOf(j) < 0) return ctx.set({ sel: i });
+                ctx.ui.menu = false; ctx.ui.more = false; ctx.ui.sel = i;
+                ctx.update(function () { r.hole = j; });
+              }
             };
           })
         };
@@ -357,12 +363,12 @@
           pick: function () { pick(v); }
         };
       }
-      // Everyday scores run birdie to triple. Eagles, aces and anything past triple sit under Other, and the
-      // last key there adds one more stroke at a time, for the hole nobody wants to talk about.
+      // Five keys with par in the middle: eagle, birdie, par, bogey, double. Anything rarer sits under Other,
+      // and the last key there adds one more stroke at a time, for the hole nobody wants to talk about.
       var keys = [], extra = [], v, top = base + 6;
-      for (v = base - 1; v <= base + 3; v++) keys.push(key(v));
-      for (v = Math.max(1, base - 3); v < base - 1; v++) extra.push(key(v));
-      for (v = base + 4; v <= top; v++) extra.push(key(v));
+      for (v = base - 2; v <= base + 2; v++) keys.push(key(v));
+      for (v = Math.max(1, base - 4); v < base - 2; v++) extra.push(key(v));
+      for (v = base + 3; v <= top; v++) extra.push(key(v));
       var past = current != null && current > top;
       // In Stableford nobody counts past the score that earns nothing: picking up records exactly that score.
       var wipe = par ? par + 2 + (stb ? sf[sel].shots[h] : 0) : null;
@@ -382,7 +388,7 @@
           ctx.update(function () { row[h] = Math.min(30, Math.max(top, row[h] || 0) + 1); });
         }
       });
-      var other = current != null && (current < base - 1 || current > base + 3);
+      var other = current != null && (current < base - 2 || current > base + 2);
       var t = L.totals(r, sel), at = order.indexOf(h);
       if (ui.shown !== h + ':' + sel) {
         ui.shown = h + ':' + sel;
