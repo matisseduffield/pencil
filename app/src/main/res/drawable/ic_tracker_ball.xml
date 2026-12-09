@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The marker on the Live Update's bar of holes: a golf ball sitting on the hole being played. Without one,
+     Android draws its own default marker (a paper plane). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#171719" android:pathData="M12,1.5a10.5,10.5 0 1,0 0.01,0z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M12,3.5a8.5,8.5 0 1,0 0.01,0z" />
+    <path android:fillColor="#C9C9CC" android:pathData="M9,8a1,1 0 1,0 0.01,0z M13,7a1,1 0 1,0 0.01,0z M15.5,10.5a1,1 0 1,0 0.01,0z M11,11.5a1,1 0 1,0 0.01,0z M8,13.5a1,1 0 1,0 0.01,0z M13.5,14.5a1,1 0 1,0 0.01,0z M10.5,16.5a1,1 0 1,0 0.01,0z" />
+</vector>

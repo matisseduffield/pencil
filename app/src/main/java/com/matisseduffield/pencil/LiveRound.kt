@@ -182,8 +182,8 @@ class LiveRound(private val activity: ComponentActivity) {
 
     /**
      * The nine being played as a bar of nine even pieces, one a hole in the order played, in the app's colours
-     * (src/lib.js): u under par, p par, b bogey, d double, w worse, n no par, - not yet (dim grey). No marker: the
-     * text says which hole is on screen. Android draws at most 10 pieces (more and it paints one plain bar), so an 18-hole round shows the
+     * (src/lib.js): u under par, p par, b bogey, d double, w worse, n no par, - not yet (dim grey). A golf ball
+     * marks the hole on screen (each hole is two units long, so the ball sits in the middle of its piece). Android draws at most 10 pieces (more and it paints one plain bar), so an 18-hole round shows the
      * nine you are on: the score in the title already covers the whole round.
      */
     @androidx.annotation.RequiresApi(36)
@@ -192,7 +192,7 @@ class LiveRound(private val activity: ComponentActivity) {
         val from = if (strip.length > 9) here / 9 * 9 else 0
         val nine = strip.substring(from, minOf(strip.length, from + 9))
         val segments = nine.map { c ->
-            Notification.ProgressStyle.Segment(1).setColor(
+            Notification.ProgressStyle.Segment(2).setColor(
                 when (c) {
                     'u' -> 0xFF6AA8F0.toInt()
                     'p' -> 0xFF4DBB7F.toInt()
@@ -207,6 +207,7 @@ class LiveRound(private val activity: ComponentActivity) {
         return Notification.ProgressStyle()
             .setStyledByProgress(false)
             .setProgressSegments(segments)
-            .setProgress(0)
+            .setProgressTrackerIcon(android.graphics.drawable.Icon.createWithResource(activity, R.drawable.ic_tracker_ball))
+            .setProgress((here - from) * 2 + 1)
     }
 }
