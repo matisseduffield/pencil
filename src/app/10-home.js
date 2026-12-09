@@ -142,8 +142,13 @@
           color: latest ? '#EAEAEA' : (s === best && form.length > 1 ? '#4DBB7F' : '#45454A'), label: latest ? '#EAEAEA' : '#8D8F96', o: 'transparent', op: 1
         };
       });
-      // Fewer than ten rounds: no empty places, just the bars there are, kept to a sensible width.
-      v.formCols = Math.max(form.length, 6);
+      // Bars keep one width from the first round to the tenth. With only a few, they stay lower and the space
+      // beside them says what will fill it.
+      v.formCols = 10;
+      if (form.length < 3) v.form.forEach(function (f) { f.h = (Number(f.h) * 0.7).toFixed(3); });
+      v.fewRounds = form.length < 4;
+      v.fewLeft = form.length * 10 + 4;
+      v.fewText = 'Your next rounds line up here';
 
       var year = S.today().slice(0, 4);
       v.stats = [
