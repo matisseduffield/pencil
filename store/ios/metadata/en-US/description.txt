@@ -1,6 +1,6 @@
 Pencil is a golf scorecard that looks like the paper one. Score up to four players hole by hole: one tap a score, and every score is colored by its result.
 
-No account and no ads. Scoring works without a connection.
+No account needed and no ads. Scoring works without a connection.
 
 Pick a course, choose the tees and whether you're playing all 18, the front nine or the back nine, and add the other players by name. On each hole, tap a score and Pencil moves on to the next player. The keys run from birdie to triple bogey, and anything else is under Other. The card on the screen fills in as you go. The screen stays on while you score, unless you turn that off.
 
@@ -18,6 +18,6 @@ Pencil keeps every finished round, listed by year and month. It shows your best 
 
 Share a card as a picture, your own or everyone's. Export your rounds as a spreadsheet file. Save a backup file of everything, and restore it on this phone or another one.
 
-Your rounds, scores and the names of the people you play with are kept on your phone and are not sent to us. Finding a course you haven't seen before, sending a card to the library and scanning need a connection.
+Your rounds, scores and the names of the people you play with are kept on your phone. They are sent to us only if you sign in, to keep a copy for your other phones. Finding a course you haven't seen before, sending a card to the library and scanning need a connection.
 
 Pencil is dark only.
