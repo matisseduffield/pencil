@@ -45,6 +45,20 @@ CREATE TABLE IF NOT EXISTS courses (
 CREATE INDEX IF NOT EXISTS courses_where ON courses (status, lat, lng);
 CREATE INDEX IF NOT EXISTS courses_name ON courses (status, name_lc);
 
+-- The search index for `find` (worker/migrate-6.sql): substrings of three letters or more, kept up to date by the
+-- triggers, so a search by name reads a few dozen rows instead of every course.
+CREATE VIRTUAL TABLE IF NOT EXISTS course_find USING fts5(find, content='courses', content_rowid='rowid', tokenize='trigram', columnsize=0);
+CREATE TRIGGER IF NOT EXISTS course_find_add AFTER INSERT ON courses BEGIN
+  INSERT INTO course_find (rowid, find) VALUES (new.rowid, new.find);
+END;
+CREATE TRIGGER IF NOT EXISTS course_find_drop AFTER DELETE ON courses BEGIN
+  INSERT INTO course_find (course_find, rowid, find) VALUES ('delete', old.rowid, old.find);
+END;
+CREATE TRIGGER IF NOT EXISTS course_find_change AFTER UPDATE OF find ON courses BEGIN
+  INSERT INTO course_find (course_find, rowid, find) VALUES ('delete', old.rowid, old.find);
+  INSERT INTO course_find (rowid, find) VALUES (new.rowid, new.find);
+END;
+
 -- Every card a course has had. Whenever a course's card, name or status changes, or a course is removed,
 -- what it was goes here first, so any change can be looked at and put back
 -- (scripts/courses.mjs history | undo). The database does this itself, whoever makes the change.

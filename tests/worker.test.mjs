@@ -51,6 +51,35 @@ test('a word many courses share still finds the nearest ones first, even with hu
   assert.equal(out.courses[0].name, 'Adelaide Pines');
 });
 
+test('search by name goes through the search index, which keeps up with changes', async () => {
+  const e = env();
+  seed(e.DB, [{ id: 'royal00000000000', name: 'Royal Adelaide Golf Club', par: PAR, lat: -34.9, lng: 138.5 }]);
+  const names = async q => (await body(await call(e, '/api/courses?q=' + encodeURIComponent(q)))).courses.map(c => c.name);
+  assert.deepEqual(await names('adelaide royal'), ['Royal Adelaide Golf Club']);
+  assert.deepEqual(await names('laide'), ['Royal Adelaide Golf Club']);           // inside a word, as before
+  const plain = await body(await call(e, '/api/courses?q=golf%20club&lat=-34.9&lng=138.6'));     // only plain words: nearby
+  assert.deepEqual(plain.courses.map(c => c.name), ['Royal Adelaide Golf Club']);
+  assert.deepEqual(await names('royal a'), ['Royal Adelaide Golf Club']);          // a one-letter word is still checked
+  assert.deepEqual(await names('royal z'), []);
+  // The index first, then each course by its rowid: never a walk through the whole library.
+  const plan = e.DB.raw.prepare("EXPLAIN QUERY PLAN SELECT c.id FROM course_find CROSS JOIN courses c ON c.rowid = course_find.rowid WHERE course_find MATCH ? AND c.status = 'ok' AND c.find LIKE ? ORDER BY c.lat").all('"royal"', '%royal%').map(r => r.detail);
+  assert.match(plan[0], /VIRTUAL TABLE INDEX/);
+  assert.match(plan[1], /INTEGER PRIMARY KEY/);
+  e.DB.raw.prepare("UPDATE courses SET find = 'kooyonga' WHERE id = 'royal00000000000'").run();
+  assert.deepEqual(await names('royal'), []);
+  assert.deepEqual(await names('kooyonga'), ['Royal Adelaide Golf Club']);
+  e.DB.raw.prepare("DELETE FROM courses WHERE id = 'royal00000000000'").run();
+  assert.deepEqual(await names('kooyonga'), []);
+});
+
+test('one or two letters typed: nearby names that have them, or names that start with them', async () => {
+  const e = env();
+  const near = await body(await call(e, '/api/courses?q=hi&lat=-34.9&lng=138.58'));
+  assert.deepEqual(near.courses.map(c => c.name), ['Highfield']);
+  const anywhere = await body(await call(e, '/api/courses?q=la'));
+  assert.deepEqual(anywhere.courses.map(c => c.name), ['Lakeside']);
+});
+
 test('nearest first when the phone says where it is, and nothing about the caller comes back', async () => {
   const out = await body(await call(env(), '/api/courses?lat=-34.9&lng=138.58&limit=3'));
   assert.deepEqual(out.courses.map(c => c.name), ['Riverside', 'Lakeside', 'Highfield']);
