@@ -57,11 +57,14 @@ test('search by name goes through the search index, which keeps up with changes'
   const names = async q => (await body(await call(e, '/api/courses?q=' + encodeURIComponent(q)))).courses.map(c => c.name);
   assert.deepEqual(await names('adelaide royal'), ['Royal Adelaide Golf Club']);
   assert.deepEqual(await names('laide'), ['Royal Adelaide Golf Club']);           // inside a word, as before
-  assert.deepEqual(await names('golf club'), ['Royal Adelaide Golf Club']);        // only plain words
+  const plain = await body(await call(e, '/api/courses?q=golf%20club&lat=-34.9&lng=138.6'));     // only plain words: nearby
+  assert.deepEqual(plain.courses.map(c => c.name), ['Royal Adelaide Golf Club']);
   assert.deepEqual(await names('royal a'), ['Royal Adelaide Golf Club']);          // a one-letter word is still checked
   assert.deepEqual(await names('royal z'), []);
-  const plan = e.DB.raw.prepare("EXPLAIN QUERY PLAN SELECT id FROM courses WHERE status = 'ok' AND rowid IN (SELECT rowid FROM course_find WHERE course_find MATCH ?) AND find LIKE ?").all('"royal"', '%royal%');
-  assert.ok(plan.some(r => /VIRTUAL TABLE INDEX/.test(r.detail)), 'uses the search index');
+  // The index first, then each course by its rowid: never a walk through the whole library.
+  const plan = e.DB.raw.prepare("EXPLAIN QUERY PLAN SELECT c.id FROM course_find CROSS JOIN courses c ON c.rowid = course_find.rowid WHERE course_find MATCH ? AND c.status = 'ok' AND c.find LIKE ? ORDER BY c.lat").all('"royal"', '%royal%').map(r => r.detail);
+  assert.match(plan[0], /VIRTUAL TABLE INDEX/);
+  assert.match(plan[1], /INTEGER PRIMARY KEY/);
   e.DB.raw.prepare("UPDATE courses SET find = 'kooyonga' WHERE id = 'royal00000000000'").run();
   assert.deepEqual(await names('royal'), []);
   assert.deepEqual(await names('kooyonga'), ['Royal Adelaide Golf Club']);

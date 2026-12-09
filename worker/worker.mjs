@@ -95,16 +95,16 @@ export default {
 // The courses whose search text (`find`) holds every word typed, as SQL to add to a query on `courses`.
 // Words of three letters or more go through the search index (course_find, worker/schema.sql), which reads a few
 // dozen rows where a plain LIKE reads every course in the library. Words that say nothing about which course
-// ("golf", "club") are left to the LIKE when the name has a better word, so the index has less to go through.
-// Every word is still checked with LIKE, so the answer is the same as before. Null when no word is long enough.
+// ("golf", "club") are left to the LIKE: through the index they would match most of the library. Every word is
+// still checked with LIKE, so the answer is the same as before. Null when no word is long and telling enough.
+// The index goes first (CROSS JOIN keeps that order): written as `rowid IN (...)`, D1 walked every course instead.
 const PLAIN_WORDS = new Set(['golf', 'club', 'course', 'country', 'the', 'and', 'links', 'resort', 'park']);
 function matching(words) {
   const long = words.filter(w => w.length >= 3);
-  if (!long.length) return null;
-  const telling = long.filter(w => !PLAIN_WORDS.has(w));
-  const use = (telling.length ? telling : long).slice(0, 4);
+  const use = long.filter(w => !PLAIN_WORDS.has(w)).slice(0, 4);
+  if (!use.length) return null;
   return {
-    sql: ' AND rowid IN (SELECT rowid FROM course_find WHERE course_find MATCH ?)' + ' AND find LIKE ?'.repeat(words.length),
+    sql: " FROM course_find CROSS JOIN courses c ON c.rowid = course_find.rowid WHERE course_find MATCH ? AND c.status = 'ok'" + ' AND c.find LIKE ?'.repeat(words.length),
     args: [use.map(w => '"' + w.replace(/"/g, '') + '"').join(' '), ...words.map(w => '%' + w + '%')],
   };
 }
@@ -137,12 +137,12 @@ async function search(url, request, env) {
   let rows = [];
   const found = matching(q);
   if (found) {
-    rows = (await env.DB.prepare("SELECT id, data, lat, lng FROM courses WHERE status = 'ok'" + found.sql + nearest + 'LIMIT 300').bind(...found.args, ...near).all()).results;
+    rows = (await env.DB.prepare('SELECT c.id, c.data, c.lat, c.lng' + found.sql + nearest + 'LIMIT 300').bind(...found.args, ...near).all()).results;
   } else if ((url.searchParams.get('q') || '').trim() && !q.length) {
     rows = [];                                        // something was typed, but nothing a name could hold
   } else if (from) {
     // Nearest first. Widen the box until there are enough: about 65 km, then 280 km, then 900 km. Only one or two
-    // letters typed (too short for the search index): the same, keeping the names that have them.
+    // letters, or only plain words, typed (nothing for the search index): the same, keeping the names that have them.
     const typed = q.map(w => '%' + w + '%');
     for (const deg of [0.6, 2.5, 8]) {
       const wide = deg / Math.max(0.2, Math.cos(from.lat * Math.PI / 180));
@@ -151,7 +151,7 @@ async function search(url, request, env) {
       if (rows.length >= limit) break;
     }
   } else if (q.length) {
-    // One or two letters and no idea where the phone is: names that start with them.
+    // One or two letters (or only plain words) and no idea where the phone is: names that start with them.
     const start = q.join(' ');
     rows = (await env.DB.prepare("SELECT id, data, lat, lng FROM courses WHERE status = 'ok' AND name_lc >= ? AND name_lc < ? ORDER BY name_lc LIMIT 300")
       .bind(start, start + '\uffff').all()).results;
@@ -327,7 +327,7 @@ async function settleCourse(env, id) {
 // words in its name: then it is most likely that course, which the player can use.
 async function matchingCount(env, words) {
   const found = matching(words);
-  if (found) return env.DB.prepare("SELECT COUNT(*) AS n FROM courses WHERE status = 'ok'" + found.sql).bind(...found.args).first();
+  if (found) return env.DB.prepare('SELECT COUNT(*) AS n' + found.sql).bind(...found.args).first();
   return env.DB.prepare("SELECT COUNT(*) AS n FROM courses WHERE status = 'ok'" + ' AND find LIKE ?'.repeat(words.length)).bind(...words.map(w => '%' + w + '%')).first();
 }
 async function decideNew(env, id) {
