@@ -142,9 +142,9 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
     .\gradlew.bat :app:lintGithubDebug
     .\gradlew.bat :app:assembleGithubRelease    # needs keystore.properties and the release key
 
-- Two kinds, as in the other apps: `github` checks the public `pencil-releases` repo for a newer version and
-  sends people to Google Play for it (`app/src/github`); `play` uses Google Play's own update prompt
-  (in-app updates, flexible). The iPhone app asks the App Store once a day (`ios/App/StoreUpdate.swift`).
+- Two kinds, as in the other apps: `play` (Google Play) asks Play for a newer version and offers to open the Play
+  page; `github` is no longer published and never updates itself. The iPhone app asks the App Store once a day
+  (`ios/App/StoreUpdate.swift`) and offers to open the App Store.
 - Permissions: internet, approximate location and the camera. No storage permission.
 - `MainActivity.kt` is the whole shell: the WebView, the bridge, the file chooser, the location prompt, insets,
   back, and the share sheet (files go through a `FileProvider` on the app's cache).
@@ -154,7 +154,7 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
 - `node dev.mjs` with `?app=1` on the address pretends to be the app around the page and records what the
   screens ask of it in `pencilApp.sent`.
 - `.github/workflows/ci.yml` and `release.yml` are ready (tests, build the screens, build and lint; a `v*` tag
-  builds the signed APK, publishes it and `latest.json` to `pencil-releases`, and makes the Play bundle). They
+  makes the signed Play bundle; no APK is published any more, so `pencil-releases` holds only a README). They
   need the repos and the secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` and
   `RELEASES_DEPLOY_KEY`.
 - The release key is `pencil-release.keystore` with `keystore.properties` beside it (neither is ever in git),
