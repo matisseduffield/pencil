@@ -10,8 +10,10 @@
 //   GET  /api/export?after=                 the whole library, a page at a time: it is open data
 //   POST /api/scan                          a photo of a scorecard -> the course on it
 //   /admin, /api/admin/stats                the owner's dashboard, behind Cloudflare Access (worker/admin.mjs)
+//   POST /api/oops                          an error report from the app (worker/oops.mjs)
 //
-// No accounts, no cookies, no logs written by this code. What it keeps about a caller: a scrambled form of their
+// No accounts, no cookies, no logs written by this code, apart from error reports (worker/oops.mjs: what broke, never
+// who or what they typed). What it keeps about a caller: a scrambled form of their
 // IP address, for two days, to count requests (see fingerprint()); and, from AUTO_FROM, another scrambled code of
 // it on a correction or course they sent while that waits, so that two senders can be told apart (senderOf()).
 import Anthropic from '@anthropic-ai/sdk';
@@ -21,6 +23,7 @@ import { decide, tellingWords, nameKey, strictNameKey, namesThis, rudeName } fro
 import { pickSpot, fromOf, NEAR_KM, ROUGH_KM } from './place.mjs';
 import { admin } from './admin.mjs';
 import { refreshStores } from './stores.mjs';
+import { oopsReport, oopsServer, oopsTidy } from './oops.mjs';
 
 const CORS = { 'access-control-allow-origin': '*' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -39,7 +42,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === '/admin' || url.pathname.startsWith('/admin/') || url.pathname.startsWith('/api/admin')) {
-      try { return await admin(request, env, url); } catch (e) { return new Response('Something went wrong', { status: 500, headers: { 'cache-control': 'no-store' } }); }
+      try { return await admin(request, env, url); } catch (e) { oopsServer(env, ctx, e, url.pathname); return new Response('Something went wrong', { status: 500, headers: { 'cache-control': 'no-store' } }); }
     }
     if (!url.pathname.startsWith('/api/')) {
       return env.ASSETS ? env.ASSETS.fetch(request) : new Response('Not found', { status: 404 });
@@ -48,6 +51,7 @@ export default {
       return new Response(null, { status: 204, headers: { ...CORS, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
     }
     try {
+      if (url.pathname === '/api/oops' && request.method === 'POST') return await oopsReport(request, env);
       if (url.pathname === '/api/courses' && request.method === 'GET') {
         // Counted, not limited: how many phones look up courses in a day is the dashboard's measure of use.
         const counting = allow(env, 'search', request, Infinity).catch(() => {});
@@ -59,6 +63,7 @@ export default {
       if (url.pathname === '/api/export' && request.method === 'GET') return await exportAll(url, request, env);
       return json({ error: 'not_found' }, 404);
     } catch (e) {
+      oopsServer(env, ctx, e, url.pathname);
       return json({ error: 'server' }, 500);
     }
   },
@@ -68,6 +73,12 @@ export default {
   // days (a correction, or a course a player added: their phone keeps its own copy). Then read the stores'
   // download reports, if their keys are set (worker/stores.mjs).
   async scheduled(event, env, ctx) {
+    await oopsTidy(env);
+    try { await nightly(env, ctx); } catch (e) { await oopsServer(env, null, e, 'nightly'); throw e; }
+  },
+};
+
+async function nightly(env, ctx) {
     await rollUp(env);
     await env.DB.prepare('DELETE FROM limits WHERE day < ?').bind(dayString(-1)).run();
     const stores = refreshStores(env).catch(() => {});
@@ -87,8 +98,7 @@ export default {
     for (const w of waitingCourses) await settleCourse(env, w.course);
     const waitingNew = (await env.DB.prepare("SELECT id FROM courses WHERE status = 'new' AND who IS NOT NULL ORDER BY created, rowid LIMIT 300").all()).results;
     for (const w of waitingNew) await decideNew(env, w.id);
-  },
-};
+}
 
 // ---- courses ----
 

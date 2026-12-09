@@ -126,6 +126,7 @@
       if (msg.type === 'signIn') { if (P.account) P.account.answer(msg); return; }
       if (msg.type !== 'info') return;
       var was = P.app.info, same = was && was.version === msg.version && was.location === msg.location && was.camera === msg.camera && String(was.signIn) === String(msg.signIn);
+      try { localStorage.setItem('oops.v', String(msg.version || '')); } catch (x) {}   // for error reports (oops.js)
       P.app.info = msg;                                // { version, location, camera, signIn }: location and camera say what the phone already allows; signIn, the ways into an account it can do itself
       if (quietLocate && msg.location) { quietLocate = false; P.lib.locate(true); }
       // The phone says this again each time the app comes back to the front. Only what changed needs a redraw.

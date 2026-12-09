@@ -658,3 +658,17 @@ test('the app may call from any origin, and unknown addresses are 404', async ()
   assert.equal((await call(env(), '/api/scan', { method: 'OPTIONS' })).status, 204);
   assert.equal((await call(env(), '/api/nope')).status, 404);
 });
+
+test('an error report from the app is kept once, blanked; a server error is kept too', async () => {
+  const e = env();
+  const r = await call(e, '/api/oops', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ message: 'TypeError: card is null for kim@example.com', stack: 'at draw (app://pencil/app.js?v=ab12cd34:120:9)', place: '/', platform: 'i', version: '1.1.2' }) });
+  assert.equal(r.status, 204);
+  await call(e, '/api/oops', { method: 'POST', body: JSON.stringify({ message: 'TypeError: Failed to fetch' }) });
+  const rows = e.DB.raw.prepare('SELECT side, platform, version, message, stack FROM oops').all().map(x => ({ ...x }));
+  assert.deepEqual(rows, [{ side: 'app', platform: 'ios', version: '1.1.2', message: 'TypeError: card is null for ~@~', stack: 'at draw (/app.js:120:9)' }]);
+  const broken = { ...e, DB: { prepare: sql => (/oops/.test(sql) ? e.DB.prepare(sql) : (() => { throw new Error('D1 down'); })()) } };
+  const s = await call(broken, '/api/export?after=0');
+  assert.equal(s.status, 500);
+  await new Promise(done => setTimeout(done, 10));
+  assert.equal(e.DB.raw.prepare("SELECT message FROM oops WHERE side = 'server'").get()?.message, 'Error: D1 down');
+});

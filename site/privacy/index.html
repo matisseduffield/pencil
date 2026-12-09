@@ -47,6 +47,7 @@
 <li><a href="#the-course-library">The course library</a></li>
 <li><a href="#scanning-a-scorecard">Scanning a scorecard</a></li>
 <li><a href="#sharing-and-exporting">Sharing and exporting</a></li>
+<li><a href="#error-reports">Error reports</a></li>
 <li><a href="#what-we-don-t-collect-or-do">What we don't collect or do</a></li>
 <li><a href="#the-website">The website</a></li>
 <li><a href="#who-else-handles-your-data">Who else handles your data</a></li>
@@ -79,6 +80,7 @@
 <li><a href="#the-course-library">The course library</a></li>
 <li><a href="#scanning-a-scorecard">Scanning a scorecard</a></li>
 <li><a href="#sharing-and-exporting">Sharing and exporting</a></li>
+<li><a href="#error-reports">Error reports</a></li>
 <li><a href="#what-we-don-t-collect-or-do">What we don't collect or do</a></li>
 <li><a href="#the-website">The website</a></li>
 <li><a href="#who-else-handles-your-data">Who else handles your data</a></li>
@@ -119,6 +121,7 @@
 <li>The Android app comes in two kinds. The copy we publish ourselves, outside the app stores, is on our releases page on GitHub, github.com/matisseduffield/pencil-releases, and it checks GitHub for new versions of itself. Those requests carry nothing about you or your rounds, but GitHub sees your IP address, and may handle it outside Australia. The Google Play version has no updater and never contacts GitHub. Google Play installs it and handles its updates, so Google knows you installed it. It appears on Google Play once Google has approved it. The iPhone app comes only through Apple's App Store, which handles its updates. We sent it to Apple on 1 December 2026, and it appears there once Apple has approved it.</li>
 <li>We don't sell anyone's data, use it for advertising or use it to profile anyone.</li>
 <li>To delete everything Pencil keeps on your phone, open Settings and tap Erase, then tap again to confirm. For everything else, see <a href="#how-to-delete-your-data">How to delete your data</a>.</li>
+<li>From 10 December 2026, if something goes wrong because of a fault in our code, Pencil sends our server a short error report: the error, where in our code it happened, the version and the kind of device, with ids, links, numbers and email addresses blanked out. Nothing you've typed or saved is in it. See <a href="#error-reports">Error reports</a>.</li>
 </ul>
 </section>
 <section id="who-we-are">
@@ -360,6 +363,7 @@
 <li><strong>After your phone gives its position.</strong> Pencil asks again so the list can be put in order of distance. From then until Pencil is closed or you use Erase, each course request carries your rounded position.</li>
 <li><strong>Saving a course or a card you've typed in or scanned, or an edit to a course.</strong> Pencil sends it once, when you tap Save. From version 1.0.13 of the app, a new course also carries your rounded position, if Pencil is holding one. If there's no signal, it isn't sent, and Pencil doesn't try again later. It stays on your phone either way.</li>
 <li><strong>Scanning a scorecard.</strong> The picture is sent once, as soon as you take it or choose it on the scan screen. With the camera showing in the frame, that's one tap of the shutter. Opening the scan screen sends nothing, and neither does the live camera picture shown there.</li>
+<li><strong>Something going wrong.</strong> From 10 December 2026, when something goes wrong because of a fault in our code, Pencil sends a short error report, described under &quot;Error reports&quot;.</li>
 </ul>
 <p>Everything else happens on the phone with no connection: starting a round, scoring, finishing, correcting or deleting a round, your handicap, your statistics, changing settings, drawing the picture of a card, making the export file, making or restoring a backup file and erasing everything.</p>
 <p>Pencil has no code that works in the background, and no timers that contact the server on their own. It contacts our server only in the cases above, while you're using the app.</p>
@@ -458,12 +462,25 @@
 <p>To hand a picture or a file to the share sheet, the app first writes it to its own temporary storage on your phone. It keeps one at a time: the next picture or file you share replaces it. Erase in Settings deletes that copy too. Otherwise it goes when the next one replaces it, or when you delete Pencil from your phone.</p>
 <p>The About page also has a Share button. It hands your phone's share sheet one line of text about Pencil with a link to icant.golf. It contains nothing about you.</p>
 </section>
+<section id="error-reports">
+<h2>Error reports</h2>
+<p>From 10 December 2026, if something goes wrong in Pencil because of a fault in our code, such as a screen that doesn't draw or a button that does nothing, Pencil sends our server at icant.golf a short error report so we can find and fix it. This is in the iPhone and Android apps released from that day, and on the website from that day. It works the same for everyone, signed in or not, and there's no switch for it. A report holds only:</p>
+<ul>
+<li>the error message, and the places in Pencil's own code where it happened (file names and line numbers),</li>
+<li>on the website and in the Android app, the address of the screen, with any code blanked out,</li>
+<li>the version of Pencil, and whether it's the iPhone app, the Android app or the website.</li>
+</ul>
+<p>Before a report leaves your device, Pencil blanks out email addresses, long numbers, anything that looks like an id, a link or a code, and any quoted text in the message. A report never includes what you've typed, anyone's name, your rounds or scores or anything else saved on your device. A lost connection isn't an error and isn't reported. Pencil sends at most five reports each time a screen opens, and each error only once.</p>
+<p>Our server also keeps a report, in the same form, when something goes wrong on the server itself: the error and where in our code it happened, with nothing about the request that caused it apart from which kind of request it was (its address on our server, with any id or code blanked out).</p>
+<p>Our server keeps one entry for each different error: the report, how many times it has happened, and when it first and last happened. It doesn't keep your IP address with it, or anything else that could tell one person from another, so a report isn't linked to you. An entry is deleted 30 days after the error last happened. Once a day, only if something went wrong, a list of the last day's errors is emailed to us through Resend (resend.com), the email service that already sends sign-in codes. The list holds the reports and counts described here, and nothing else. It's put together and sent by our server at dailies.teloone.au (Telo One's server, which also runs Dailies), which reads Pencil's error reports for that and nothing else.</p>
+<p>Apple's App Store and Google Play list this as crash data and other diagnostic data, not linked to you.</p>
+</section>
 <section id="what-we-don-t-collect-or-do">
 <h2>What we don't collect or do</h2>
 <ul>
 <li>No passwords or phone numbers, and no email address unless you choose to sign in.</li>
 <li>No ads, and no advertising ids.</li>
-<li>No analytics, tracking or crash-reporting code. Pencil's code and our server's code set no cookies.</li>
+<li>No analytics or tracking, and no crash-reporting service: the only error reports are our own, described under &quot;Error reports&quot;. Pencil's code and our server's code set no cookies.</li>
 <li>No rounds, scores, players' names, handicaps or statistics on our course server. Only if you sign in does a copy of them go to our account server.</li>
 <li>No location history, and no tracking. Pencil doesn't follow where you go and doesn't read your position while you score. Our server doesn't store your position, and your phone doesn't save it.</li>
 <li>No use of your contacts, microphone or calendar. Pencil has no code that touches them. The only thing the camera or a photo is used for is scanning a scorecard.</li>
@@ -488,7 +505,7 @@
 <p><strong>Cloudflare, Inc.</strong> runs our server and the website (icant.golf) on Cloudflare Workers, and our database on Cloudflare D1. It receives every request your phone makes to icant.golf, so your IP address, the request headers, your search text, your rounded position when Pencil sends it, a course, card or correction you send in and a photo you scan all pass through it. The course library and its history, the corrections, the courses waiting to be confirmed, the sender codes (from 17 December 2026) and the request counts are stored there. Cloudflare also makes the rough guess at your location from your IP address that our server uses to order courses and, from 4 December 2026, to find a new course you send on the map. Cloudflare may keep its own logs of requests, for security and to run its network. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</p>
 <p><strong>Anthropic, PBC</strong> reads scorecard photos. It receives the photo and our instructions from our server, and nothing else from us. It isn't involved in anything else Pencil does: if you never scan a card, nothing of yours reaches it. See <a href="https://www.anthropic.com/legal/privacy">Anthropic's privacy policy</a> and <a href="https://www.anthropic.com/legal/commercial-terms">Anthropic's commercial terms</a>.</p>
 <p><strong>OpenStreetMap</strong> is where the course library's starting data comes from. It's a source of data, not a service Pencil talks to. We fetch golf course data on our own computer, from public servers that carry OpenStreetMap's data, and build the library from it. Pencil on your phone never contacts OpenStreetMap, our server doesn't either, and nothing about you is sent to it. The app shows &quot;Course data © OpenStreetMap contributors&quot; at the foot of the Choose a course screen, the Courses tab and the About page. That line is a link to OpenStreetMap's copyright page, which opens only if you tap it. See <a href="https://www.openstreetmap.org/copyright">OpenStreetMap's copyright page</a> and the <a href="https://osmfoundation.org/wiki/Privacy_Policy">OpenStreetMap Foundation's privacy policy</a>.</p>
-<p><strong>Resend</strong> (resend.com) sends the 6-digit sign-in codes, only if you sign in by email. It receives your email address and the code. See <a href="https://resend.com/legal/privacy-policy">Resend's privacy policy</a>.</p>
+<p><strong>Resend</strong> (resend.com) sends the 6-digit sign-in codes, only if you sign in by email. It receives your email address and the code. Once a day, only if something went wrong, it also sends us the list of error reports described under &quot;Error reports&quot;, which holds nothing about you. See <a href="https://resend.com/legal/privacy-policy">Resend's privacy policy</a>.</p>
 <p><strong>Apple and Google sign-in</strong>, only if you choose them. Your phone signs in with Apple or Google, which give it a token saying who you are; our server checks the token and keeps the id and email address in it. See <a href="https://www.apple.com/legal/privacy/">Apple's privacy policy</a> and <a href="https://policies.google.com/privacy">Google's privacy policy</a>.</p>
 <p><strong>Zoho</strong> (zoho.com.au) hosts our email. If you email us, your message and email address are stored with Zoho. See <a href="https://www.zoho.com/privacy.html">Zoho's privacy policy</a>.</p>
 <p><strong>GitHub, Inc.</strong> is where we publish the Android app's file and a small file that names its newest version, in a public repository, pencil-releases. Of everything in Pencil, only the Android app from GitHub contacts it. The kinds of Pencil built for app stores, the iPhone app and the Google Play version, have no code that does, and neither does our server.</p>
@@ -590,6 +607,7 @@
 <li><strong>Courses in the library:</strong> a course shown to everyone is kept until we remove it, and so is a course we've turned down or hidden. From 17 December 2026, a new course that still isn't confirmed 90 days after it arrived is deleted by the nightly clean-up. Until 16 December 2026, a course waiting for approval doesn't expire by itself. Copies that other people have downloaded from the open library are theirs, and we can't remove those.</li>
 <li><strong>The library's history:</strong> each earlier card of a course is kept for as long as the course is, and the history of a course we remove stays unless we delete it too. The history of a new course that is deleted after 90 days unconfirmed is deleted with it.</li>
 <li><strong>Corrections:</strong> from 17 December 2026, each is deleted by the nightly clean-up 90 days after it arrived, whether or not it changed the card, or sooner if we delete it or the same sender sends a newer one for that course. A number it helped change stays on the course's card. Until 16 December 2026, a correction is kept until we accept or delete it, and an accepted correction becomes the course's card in the library.</li>
+<li><strong>Error reports:</strong> each entry on our server is deleted by the nightly clean-up 30 days after the error last happened. The daily email to us holds the same reports, and we keep it only as long as we need it to fix the fault.</li>
 <li><strong>Our database's recovery history:</strong> Cloudflare keeps a rolling history of our database for up to 30 days, so it can be restored after a mistake or fault. Anything deleted or changed, including a request count, a sender code or a correction, can remain there until it ages out. We would only use it to recover from a fault.</li>
 <li><strong>Emails:</strong> as long as we need them to deal with what you asked and keep a record of it.</li>
 <li><strong>A downloaded update</strong> (the Android app from GitHub only): kept in the app's own temporary storage and deleted the next time the app starts, or sooner if another update is downloaded.</li>
@@ -652,6 +670,10 @@
 <section id="changes-to-this-policy">
 <h2>Changes to this policy</h2>
 <p>If we change this policy, we'll update this page and the date at the top. If a change is significant, such as collecting something new, sending something new to our server or using a new service, we'll also say so on the website at <a href="https://icant.golf">icant.golf</a> before it takes effect.</p>
+<p>Changes so far:</p>
+<ul>
+<li>9 December 2026, taking effect on 10 December 2026: error reports. When something goes wrong because of a fault in our code, Pencil sends our server a short error report, with ids, links, numbers and email addresses blanked out, and our server keeps its own errors the same way. A daily list is emailed to us through Resend. See &quot;Error reports&quot;. Said on icant.golf from 9 December 2026.</li>
+</ul>
 </section>
 <section id="contact">
 <h2>Contact</h2>
