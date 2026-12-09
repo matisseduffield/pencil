@@ -1,3 +1,7 @@
+A cleaner look: Home, Rounds, each round and the scorecard now fit on one screen, with tidy stat tiles and a chart of your recent rounds.
+Entering a score is quicker: swipe one row of score tiles with par in the middle, or tap any hole on the card to jump to it.
+Back from a round now takes you back to where you were.
+On Android, the live score shows a golf ball on the hole you're playing.
 New: a recap card to share after a round. Your score, each hole at a glance and your best holes, ready for your group chat or feed.
 The course library now covers the US, the UK, Ireland, Canada and South Africa, as well as Australia and New Zealand. Distances start in yards in the US, UK and Canada.
 Pencil now lets us know when something goes wrong in the app, so we can fix it sooner. The report never includes your rounds, names or anything you type. The privacy policy has the details.
