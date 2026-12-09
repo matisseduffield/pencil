@@ -1,0 +1,23 @@
+Pencil is a golf scorecard that looks like the paper one. Score up to four players hole by hole: one tap a score, and every score is coloured by its result.
+
+No account and no ads. Scoring works without a connection.
+
+Pick a course, choose the tees and whether you're playing all 18, the front nine or the back nine, and add the other players by name. On each hole, tap a score and Pencil moves on to the next player. The keys run from birdie to triple bogey, and anything else is under Other. The card on the screen fills in as you go. The screen stays on while you score, unless you turn that off.
+
+Scores are coloured by result: blue under par, green for par, amber for a bogey, orange for a double and red beyond that. Or choose Classic for the circles and squares of a paper card.
+
+Play in strokes or in Stableford points. For Stableford, type a handicap for the day for each player. Each score key then shows the points it's worth, and Pick up records a hole that earns nothing.
+
+Courses come from a shared library of about 20,000 golf courses in the US, the UK, Ireland, Canada, Australia, New Zealand and South Africa, taken from OpenStreetMap. About 8,000 already have their card. Search by name, or let Pencil use your location to list the nearest first. Allowing that is optional, and your position is rounded to about a kilometre before it is sent.
+
+To add a card, photograph the scorecard or type it in. A photo is sent to our server and read by Anthropic's AI. Numbers that look doubtful are marked in amber for you to check before you save. What you add is saved on your phone and, with a connection, sent to the library. The first card for a course that's listed without one is used for everyone straight away. A new course is shown to other players once it's confirmed. You can correct any course's card later, by typing it or scanning the scorecard, and add each tee's rating and slope. A correction reaches other players once it's confirmed.
+
+After three finished rounds, Pencil shows a handicap worked out on your phone. Nine-hole rounds count, the way the World Handicap System counts them. It is worked out from a differential for each round, a net double bogey limit on each hole, and the best 8 of your last 20 rounds, or fewer until you have 20. Where a card has no course rating or slope, Pencil uses the course's par and a slope of 113, so add them from the scorecard if you can. It is not an official handicap. No golf club or association issues, checks or recognises it, and it can't be used where an official handicap is required.
+
+Pencil keeps every finished round, listed by year and month. It shows your best and average scores, your averages on par 3s, 4s and 5s, and your birdies, pars and bogeys for each round. You can correct a finished round or delete it.
+
+Share a card as a picture, your own or everyone's. Export your rounds as a spreadsheet file. Save a backup file of everything, and restore it on this phone or another one.
+
+Your rounds, scores and the names of the people you play with are kept on your phone and are not sent to us. Finding a course you haven't seen before, sending a card to the library and scanning need a connection.
+
+Pencil is dark only.

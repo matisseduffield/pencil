@@ -1,2 +1,2 @@
 New: a recap card to share after a round. Your score, each hole at a glance and your best holes, ready for your group chat or feed.
-The course library now covers the UK, Ireland, Canada and South Africa. Distances start in yards in the US, UK and Canada.
+The course library now covers the US, the UK, Ireland, Canada and South Africa, as well as Australia and New Zealand. Distances start in yards in the US, UK and Canada.
