@@ -23,11 +23,6 @@
         if (!m || m.name !== name) months.push(m = { name: name, list: [] });
         m.list.push(r);
       });
-      var facts = [{ dot: '', t: list.length + (list.length === 1 ? ' round' : ' rounds') }];
-      if (scores.length) {
-        facts.push({ dot: ' · ', t: 'average ' + L.average(scores).toFixed(1) });
-        facts.push({ dot: ' · ', t: 'best ' + best });
-      }
       return {
         title: 'Rounds',
         empty: !done.length, any: done.length > 0,
@@ -38,7 +33,11 @@
           var on = y === year;
           return { label: y, on: on ? 'true' : 'false', fg: on ? '#EAEAEA' : '#8D8F96', line: on ? '#EAEAEA' : 'transparent', pick: function () { ctx.set({ year: y }); window.scrollTo(0, 0); } };
         }),
-        facts: done.length ? facts : [{ dot: '', t: 'No rounds yet' }],
+        tiles: [
+          { v: list.length, label: list.length === 1 ? 'Round' : 'Rounds' },
+          { v: scores.length ? L.average(scores).toFixed(1) : S.DASH, label: 'Average' },
+          { v: best == null ? S.DASH : best, label: 'Best' }
+        ].map(function (t, i) { t.rule = i ? '1px solid #3A3A3D' : '0'; return t; }),
         months: months.map(function (m) {
           var ms = m.list.filter(full).map(L.myScore);
           return {
@@ -47,7 +46,8 @@
             rounds: m.list.map(function (r) {
               var t = L.totals(r, L.meIndex(r)), isFull = full(r);
               return {
-                href: '#/summary/' + r.id, date: L.fmtDate(r.date), course: r.course.name,
+                href: '#/summary/' + r.id, day: Number(r.date.slice(8, 10)), wd: L.fmtDate(r.date, 'wshort').split(' ')[0], course: r.course.name,
+                strip: S.strip(r), scoreColor: isFull && t.strokes === best ? '#4DBB7F' : '#EAEAEA',
                 tag: isFull ? '' : ' ' + t.thru + ' holes',
                 gross: t.strokes, toPar: t.over == null ? '' : L.vsPar(t.over),
                 weight: isFull && t.strokes === best ? 600 : 400,
@@ -81,15 +81,9 @@
 
       if (!h.fromRounds) {
         // Fewer than three rounds: show the way there.
-        var all = [];
-        // Every hole so far: both nines of a pair, and a nine still waiting for its partner.
-        h.last.map(function (x) { return x.round; }).concat(h.last.map(function (x) { return x.with; }), [h.held]).forEach(function (r) {
-          if (r) all.push(L.counts(r, L.meIndex(r)));
-        });
-        var tot = all.reduce(function (t, c) { return { under: t.under + c.under, par: t.par + c.par, bogey: t.bogey + c.bogey, worse: t.worse + c.worse }; }, { under: 0, par: 0, bogey: 0, worse: 0 });
         var n = h.played, NEXT = ['Play your first round', 'Play your next round', 'One more to go'];
         return {
-          title: 'Handicap', toGo: h.toGo, played: n, hasStats: n > 0,
+          title: 'Handicap', toGo: h.toGo, played: n,
           sub: h.index != null ? 'Until then you play off ' + L.fmtHcp(h.index) : h.held ? 'Your nine counts once you play another' : 'Then your handicap shows here',
           ring0: n > 0 ? '#4DBB7F' : '#2E2E31', ring1: n > 1 ? '#4DBB7F' : '#2E2E31', ring2: '#2E2E31',
           rows: [0, 1, 2].map(function (i) {
@@ -102,9 +96,6 @@
             }
             if (i === n) row.label = NEXT[i];
             return row;
-          }),
-          counts: [['Birdies', tot.under, '#6AA8F0'], ['Pars', tot.par, '#4DBB7F'], ['Bogeys', tot.bogey, '#E9B949'], ['Worse', tot.worse, '#EF8A4C']].map(function (c) {
-            return { label: c[0], n: c[1], c: c[2] };
           })
         };
       }
@@ -126,6 +117,12 @@
       return {
         title: 'Handicap',
         index: L.fmtHcp(h.index), trend: trend, trendColor: trendColor,
+        // Its lowest over these rounds, the best single round, and how many of the rounds count.
+        tiles: [
+          { v: L.fmtHcp(Math.min.apply(null, h.last.map(function (x) { return x.indexAfter; }).filter(function (x) { return x != null; }).concat([h.index]))), label: 'Lowest', c: '#EAEAEA' },
+          { v: Math.min.apply(null, diffs).toFixed(1), label: 'Best round', c: '#4DBB7F' },
+          { v: h.counting.length + ' of ' + h.last.length, label: 'Counting', c: '#EAEAEA' }
+        ].map(function (t, i) { t.rule = i ? '1px solid #3A3A3D' : '0'; return t; }),
         chartTitle: 'Last ' + h.last.length + ' rounds',
         chartLabel: 'Differentials for your last ' + h.last.length + ' rounds, oldest to newest. The best ' + h.counting.length + ' count towards ' + L.fmtHcp(h.index) + '.',
         lineBottom: line, labelBottom: line + 3,
