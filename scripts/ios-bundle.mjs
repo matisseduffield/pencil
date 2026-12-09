@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const FILES = ['index.html', 'app.css', 'app.js', 'lib.js', 'fonts/hanken-grotesk-latin.woff2', 'fonts/hanken-grotesk-latin-ext.woff2',
+const FILES = ['index.html', 'app.css', 'app.js', 'lib.js', 'oops.js', 'fonts/hanken-grotesk-latin.woff2', 'fonts/hanken-grotesk-latin-ext.woff2',
   'fonts/source-serif-4-latin.woff2', 'fonts/OFL-hanken-grotesk.txt', 'fonts/OFL-source-serif-4.txt'];
 const FORBIDDEN = ['android', '.apk', 'google play', 'play store', 'github', 'pencil-releases', 'updater', 'install_packages', 'webview'];
 

@@ -30,6 +30,7 @@ export function build() {
   fs.writeFileSync(web('index.html'), page);
   fs.writeFileSync(web('app.js'), js);
   fs.writeFileSync(web('lib.js'), lib);
+  fs.copyFileSync(src('oops.js'), web('oops.js'));
   fs.writeFileSync(web('app.css'), sheet);
   fs.mkdirSync(web('fonts'), { recursive: true });
   for (const f of fs.readdirSync(src('fonts'))) fs.copyFileSync(src('fonts/' + f), web('fonts/' + f));
