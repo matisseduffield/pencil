@@ -92,6 +92,23 @@ export default {
 
 // ---- courses ----
 
+// The courses whose search text (`find`) holds every word typed, as SQL to add to a query on `courses`.
+// Words of three letters or more go through the search index (course_find, worker/schema.sql), which reads a few
+// dozen rows where a plain LIKE reads every course in the library. Words that say nothing about which course
+// ("golf", "club") are left to the LIKE when the name has a better word, so the index has less to go through.
+// Every word is still checked with LIKE, so the answer is the same as before. Null when no word is long enough.
+const PLAIN_WORDS = new Set(['golf', 'club', 'course', 'country', 'the', 'and', 'links', 'resort', 'park']);
+function matching(words) {
+  const long = words.filter(w => w.length >= 3);
+  if (!long.length) return null;
+  const telling = long.filter(w => !PLAIN_WORDS.has(w));
+  const use = (telling.length ? telling : long).slice(0, 4);
+  return {
+    sql: ' AND rowid IN (SELECT rowid FROM course_find WHERE course_find MATCH ?)' + ' AND find LIKE ?'.repeat(words.length),
+    args: [use.map(w => '"' + w.replace(/"/g, '') + '"').join(' '), ...words.map(w => '%' + w + '%')],
+  };
+}
+
 // A course as the app gets it. Nothing about the caller goes in: the app works out distances itself.
 function toCourse(row) {
   const c = JSON.parse(row.data);
@@ -118,18 +135,26 @@ async function search(url, request, env) {
   const nearest = from ? ' ORDER BY lat IS NULL, (lat - ?) * (lat - ?) + (lng - ?) * (lng - ?) * ? ' : ' ';
   const near = from ? [from.lat, from.lat, from.lng, from.lng, cos * cos] : [];
   let rows = [];
-  if (q.length) {
-    rows = (await env.DB.prepare("SELECT id, data, lat, lng FROM courses WHERE status = 'ok'" + ' AND find LIKE ?'.repeat(q.length) + nearest + 'LIMIT 300').bind(...q.map(w => '%' + w + '%'), ...near).all()).results;
-  } else if ((url.searchParams.get('q') || '').trim()) {
+  const found = matching(q);
+  if (found) {
+    rows = (await env.DB.prepare("SELECT id, data, lat, lng FROM courses WHERE status = 'ok'" + found.sql + nearest + 'LIMIT 300').bind(...found.args, ...near).all()).results;
+  } else if ((url.searchParams.get('q') || '').trim() && !q.length) {
     rows = [];                                        // something was typed, but nothing a name could hold
   } else if (from) {
-    // Widen the box until there are enough: about 65 km, then 280 km, then 900 km.
+    // Nearest first. Widen the box until there are enough: about 65 km, then 280 km, then 900 km. Only one or two
+    // letters typed (too short for the search index): the same, keeping the names that have them.
+    const typed = q.map(w => '%' + w + '%');
     for (const deg of [0.6, 2.5, 8]) {
       const wide = deg / Math.max(0.2, Math.cos(from.lat * Math.PI / 180));
-      rows = (await env.DB.prepare("SELECT id, data, lat, lng FROM courses WHERE status = 'ok' AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ?" + nearest + 'LIMIT 500')
-        .bind(from.lat - deg, from.lat + deg, from.lng - wide, from.lng + wide, ...near).all()).results;
+      rows = (await env.DB.prepare("SELECT id, data, lat, lng FROM courses WHERE status = 'ok' AND lat BETWEEN ? AND ? AND lng BETWEEN ? AND ?" + ' AND find LIKE ?'.repeat(q.length) + nearest + 'LIMIT 500')
+        .bind(from.lat - deg, from.lat + deg, from.lng - wide, from.lng + wide, ...typed, ...near).all()).results;
       if (rows.length >= limit) break;
     }
+  } else if (q.length) {
+    // One or two letters and no idea where the phone is: names that start with them.
+    const start = q.join(' ');
+    rows = (await env.DB.prepare("SELECT id, data, lat, lng FROM courses WHERE status = 'ok' AND name_lc >= ? AND name_lc < ? ORDER BY name_lc LIMIT 300")
+      .bind(start, start + '\uffff').all()).results;
   }
   const far = r => (from && r.lat != null ? L.km(from.lat, from.lng, r.lat, r.lng) : Infinity);
   rows.sort((a, b) => far(a) - far(b) || a.id.localeCompare(b.id));
@@ -300,12 +325,17 @@ async function settleCourse(env, id) {
 // It stays waiting if its name has no telling words or a rude word (rudeName() in agree.mjs), if its card has a
 // number that cannot be right (doubts() in rules.mjs), or if the library already has an approved course with those
 // words in its name: then it is most likely that course, which the player can use.
+async function matchingCount(env, words) {
+  const found = matching(words);
+  if (found) return env.DB.prepare("SELECT COUNT(*) AS n FROM courses WHERE status = 'ok'" + found.sql).bind(...found.args).first();
+  return env.DB.prepare("SELECT COUNT(*) AS n FROM courses WHERE status = 'ok'" + ' AND find LIKE ?'.repeat(words.length)).bind(...words.map(w => '%' + w + '%')).first();
+}
 async function decideNew(env, id) {
   const row = await env.DB.prepare("SELECT id, name, data, who, proof FROM courses WHERE id = ? AND status = 'new'").bind(id).first();
   if (!row) return;
   const words = tellingWords(row.name);
   if (!words.length || rudeName(row.name) || doubts(JSON.parse(row.data)).length) return;
-  const known = await env.DB.prepare("SELECT COUNT(*) AS n FROM courses WHERE status = 'ok'" + ' AND find LIKE ?'.repeat(words.length)).bind(...words.map(w => '%' + w + '%')).first();
+  const known = await matchingCount(env, words);
   if (known.n) return;
   const live = async keep => {
     if (!(await allowAll(env, 'auto:all', AUTO_A_DAY))) return false;      // the same daily circuit breaker
@@ -530,13 +560,17 @@ async function scan(request, env) {
 function dayString(offset) {
   return new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 }
+// Kept in memory once read: it never changes, and every request needs it (one row read less a request).
+let SALT = null;
 async function saltOf(env) {
+  if (SALT && SALT.db === env.DB) return SALT.v;
   let row = await env.DB.prepare("SELECT v FROM meta WHERE k = 'salt'").first();
   if (!row) {
     const v = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
     await env.DB.prepare("INSERT OR IGNORE INTO meta (k, v) VALUES ('salt', ?)").bind(v).run();
     row = await env.DB.prepare("SELECT v FROM meta WHERE k = 'salt'").first();
   }
+  SALT = { db: env.DB, v: row.v };
   return row.v;
 }
 // The caller's IP address mixed with a secret and today's date, then hashed and cut short. The address
