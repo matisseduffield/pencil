@@ -470,10 +470,11 @@
       function rows(idx) {
         return idx.map(function (h) {
           return {
-            label: (h + 1) + (par[h] ? ' · Par ' + par[h] : ''), si: withIndex && r.course.si[h] ? ' ' + r.course.si[h] : '',
+            label: h + 1, par: par[h] ? 'Par ' + par[h] : '', si: withIndex && r.course.si[h] ? ' · ' + r.course.si[h] : '',
             cells: r.players.map(function (p) {
-              var v = p.s[h];
-              return { v: v == null ? '·' : v, color: v == null ? '#5A5A5D' : S.paint(st, v, par[h]), cls: v == null ? '' : S.mark(st, v, par[h]) };
+              var v = p.s[h], col = v == null ? '#5A5A5D' : S.paint(st, v, par[h]);
+              return { v: v == null ? '·' : v, color: col, cls: v == null ? '' : S.mark(st, v, par[h]),
+                bg: v == null || st.settings.scores === 'classic' || !par[h] ? 'transparent' : col + '24' };
             })
           };
         });
@@ -518,6 +519,25 @@
     }
   };
 
+  // How the round went against par, hole by hole in the order played: a line, with a dot per hole in its colour.
+  function runChart(r, me) {
+    var s = r.players[me].s, par = r.course.par, order = L.playOrder(r).filter(function (h) { return s[h] != null && par[h]; });
+    if (order.length < 3) return { hasRun: false };
+    var run = 0, pts = order.map(function (h) { run += s[h] - par[h]; return { h: h, run: run }; });
+    var runs = pts.map(function (p) { return p.run; }), hi = Math.max(0, Math.max.apply(null, runs)) + 1, lo = Math.min(0, Math.min.apply(null, runs)) - 1;
+    // Over par climbs: the line ends at the final score against par.
+    function y(v) { return ((hi - v) / (hi - lo) * 100); }
+    function x(i) { return pts.length === 1 ? 50 : i / (pts.length - 1) * 100; }
+    var mid = pts[Math.floor((pts.length - 1) / 2)];
+    return {
+      hasRun: true, zeroTop: y(0).toFixed(2), runEnd: L.vsPar(run),
+      runPath: 'M' + pts.map(function (p, i) { return x(i).toFixed(2) + ' ' + y(p.run).toFixed(2); }).join(' L'),
+      runDots: pts.map(function (p, i) { return { x: x(i).toFixed(2), y: y(p.run).toFixed(2), c: L.colorFor(s[p.h], par[p.h]) }; }),
+      runFirst: 'Hole ' + (pts[0].h + 1), runMid: 'Hole ' + (mid.h + 1), runLast: 'Hole ' + (pts[pts.length - 1].h + 1),
+      runLabel: 'Against par through the round, finishing ' + L.vsPar(run)
+    };
+  }
+
   // ---- Round summary: my own card ----
   P.views.summary = {
     tpl: 'Summary',
@@ -526,20 +546,23 @@
       if (!r) return { redirect: '#/' };
       var me = L.meIndex(r), mine = r.players[me].s, par = r.course.par, holes = L.holesIn(r);
       var front = holes.filter(function (i) { return i < 9; }), back = holes.filter(function (i) { return i >= 9; });
-      var two = front.length > 0 && back.length > 0, a = two ? front : holes, t = L.totals(r, me), c = L.counts(r, me), totalPar = L.parOf(r);
+      var two = front.length > 0 && back.length > 0, a = two ? front : holes, t = L.totals(r, me), totalPar = L.parOf(r);
       // A single nine has the width to itself, so it also keeps a running count against par, hole by hole.
       var run = 0, running = !two && holes.every(function (h) { return par[h]; });
       function half(idx) {
         return idx.map(function (h) {
           var v = mine[h];
           if (v != null && par[h]) run += v - par[h];
-          return { n: h + 1, par: par[h] || '', s: v == null ? '·' : v, color: v == null ? '#5A5A5D' : S.paint(st, v, par[h]), cls: v == null ? '' : S.mark(st, v, par[h]),
+          var col = v == null ? '#5A5A5D' : S.paint(st, v, par[h]);
+          return { n: h + 1, par: par[h] || '', s: v == null ? '·' : v, color: col, cls: v == null ? '' : S.mark(st, v, par[h]),
+            // In colour, each score sits on a soft tile of its own colour; classic marks stand on their own.
+            bg: v == null || st.settings.scores === 'classic' || !par[h] ? 'transparent' : col + '24',
             run: v == null ? '' : L.vsPar(run) };
         });
       }
       function strokes(idx) { var got = idx.filter(function (h) { return mine[h] != null; }); return got.length ? sum(got.map(function (h) { return mine[h]; })) : ''; }
       function parSum(idx) { return sum(idx.map(function (h) { return par[h]; })) || ''; }
-      return {
+      return Object.assign({
         title: r.course.name,
         tableCls: st.settings.scores === 'classic' ? 'cl' : '',
         cardHref: '#/card/' + r.id, share: function () { P.shareCard(st, r); },
@@ -551,11 +574,7 @@
         front: half(a), back: two ? half(back) : [],
         outLabel: two || a[0] === 0 && par.length === 18 ? 'Out' : (a[0] >= 9 ? 'In' : 'Total'),
         out: strokes(a), in: strokes(back), outPar: parSum(a), inPar: parSum(back),
-        strip: S.strip(r, me), stripLabel: 'Each hole in order, coloured by result',
-        counts: [['Birdies', c.under, '#6AA8F0'], ['Pars', c.par, '#4DBB7F'], ['Bogeys', c.bogey, '#E9B949'], ['Doubles+', c.worse, '#EF8A4C']].map(function (x, i) {
-          return { label: x[0], n: x[1], color: x[1] ? x[2] : '#6E6E72', rule: i ? '1px solid #4A4A4D' : '0' };
-        })
-      };
+      }, runChart(r, me));
     }
   };
 

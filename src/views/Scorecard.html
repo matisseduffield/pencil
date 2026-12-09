@@ -1,5 +1,11 @@
 <style>
 .v-Scorecard .cl .mk{font-size:16px;padding-bottom:.115em}
+/* One fixed screen: hole rows share the height there is, up to their full size. */
+.v-Scorecard { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+.v-Scorecard .hr { flex: 0 1 30px; min-height: 21px; }
+.v-Scorecard .chip { width: 1.5em; height: min(1.25em, 100%); border-radius: 6px; }
+.v-Scorecard .cl .chip { width: 1.3em; height: 1.3em; border-radius: 3px; }
+.v-Scorecard .cl .chip.mk-b, .v-Scorecard .cl .chip.mk-e { border-radius: 50%; }
 </style>
 <div class="screen v-Scorecard" style="--px: 20px; --pb: 24px; display: flex; flex-direction: column">
 
@@ -13,8 +19,8 @@
     </button>
   </header>
 
-  <section class="{{tableCls}}" aria-label="Scores by hole" style="margin-top: 14px; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; font-size: 20px">
-    <div style="display: grid; grid-template-columns: {{labW}}px repeat({{cols}}, minmax(0, 1fr)); align-items: end; height: 38px; padding: 0 4px 6px; border-bottom: 1px solid #BDBDC0; font-size: 21px">
+  <section class="{{tableCls}}" aria-label="Scores by hole" style="margin-top: 14px; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; font-size: 20px">
+    <div style="display: grid; grid-template-columns: {{labW}}px repeat({{cols}}, minmax(0, 1fr)); align-items: end; height: 38px; flex: none; padding: 0 4px 6px; border-bottom: 1px solid #BDBDC0; font-size: 21px">
       <span>Hole</span>
       <sc-for list="{{names}}" as="n">
         <span style="text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 4px; font-size: {{nameSize}}px; line-height: 26px">{{n}}</span>
@@ -22,16 +28,16 @@
     </div>
 
     <sc-for list="{{front}}" as="r">
-      <div style="display: grid; grid-template-columns: {{labW}}px repeat({{cols}}, minmax(0, 1fr)); align-items: center; height: 29px; padding: 0 4px">
-        <span>{{r.label}}<span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 13px; color: #8D8F96">{{r.si}}</span></span>
+      <div class="hr" style="display: grid; grid-template-columns: {{labW}}px repeat({{cols}}, minmax(0, 1fr)); align-items: center; padding: 0 4px">
+        <span style="display: flex; align-items: baseline; gap: 10px"><span style="min-width: 1.3em">{{r.label}}</span><span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 13px; color: #8D8F96">{{r.par}}{{r.si}}</span></span>
         <sc-for list="{{r.cells}}" as="c">
-          <span style="text-align: right; color: {{c.color}}"><span class="mk {{c.cls}}">{{c.v}}</span></span>
+          <span style="display: flex; justify-content: flex-end"><span class="mk {{c.cls}} chip" style="color: {{c.color}}; background: {{c.bg}}">{{c.v}}</span></span>
         </sc-for>
       </div>
     </sc-for>
 
     <sc-if value="{{two}}">
-    <div style="display: grid; grid-template-columns: {{labW}}px repeat({{cols}}, minmax(0, 1fr)); align-items: center; height: 36px; padding: 0 4px; border-top: 1px solid #BDBDC0; border-bottom: 1px solid #BDBDC0">
+    <div style="display: grid; grid-template-columns: {{labW}}px repeat({{cols}}, minmax(0, 1fr)); align-items: center; height: 34px; flex: none; padding: 0 4px; border-top: 1px solid #BDBDC0; border-bottom: 1px solid #BDBDC0">
       <span style="white-space: nowrap">{{outLabel}}</span>
       <sc-for list="{{outs}}" as="s">
         <span style="text-align: right; font-weight: 600">{{s}}</span>
@@ -40,15 +46,15 @@
     </sc-if>
 
     <sc-for list="{{back}}" as="r">
-      <div style="display: grid; grid-template-columns: {{labW}}px repeat({{cols}}, minmax(0, 1fr)); align-items: center; height: 29px; padding: 0 4px">
-        <span>{{r.label}}<span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 13px; color: #8D8F96">{{r.si}}</span></span>
+      <div class="hr" style="display: grid; grid-template-columns: {{labW}}px repeat({{cols}}, minmax(0, 1fr)); align-items: center; padding: 0 4px">
+        <span style="display: flex; align-items: baseline; gap: 10px"><span style="min-width: 1.3em">{{r.label}}</span><span style="font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 13px; color: #8D8F96">{{r.par}}{{r.si}}</span></span>
         <sc-for list="{{r.cells}}" as="c">
-          <span style="text-align: right; color: {{c.color}}"><span class="mk {{c.cls}}">{{c.v}}</span></span>
+          <span style="display: flex; justify-content: flex-end"><span class="mk {{c.cls}} chip" style="color: {{c.color}}; background: {{c.bg}}">{{c.v}}</span></span>
         </sc-for>
       </div>
     </sc-for>
 
-    <div style="border-top: 1px solid #BDBDC0; padding-top: 2px">
+    <div style="border-top: 1px solid #BDBDC0; padding-top: 2px; flex: none">
       <sc-if value="{{two}}">
       <div style="display: grid; grid-template-columns: {{labW}}px repeat({{cols}}, minmax(0, 1fr)); align-items: center; height: 32px; padding: 0 4px">
         <span style="white-space: nowrap">{{inLabel}}</span>

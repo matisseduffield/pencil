@@ -31,6 +31,7 @@
   </sc-if>
 
   <sc-if value="{{any}}">
+  <sc-if value="{{manyYears}}">
   <div role="group" aria-label="Year" style="display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 6px; flex: none; min-height: 44px">
     <sc-for list="{{years}}" as="y">
       <button aria-pressed="{{y.on}}" onClick="{{y.pick}}" style="height: 44px; border: 0; padding: 0; background: none; font: inherit; font-size: 20px; color: {{y.fg}}; cursor: pointer">
@@ -38,11 +39,12 @@
       </button>
     </sc-for>
   </div>
+  </sc-if>
 
-  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10px; flex: none; border-top: 1px solid #3A3A3D">
+  <div class="tiles" style="margin-top: 12px; flex: none">
     <sc-for list="{{tiles}}" as="t">
-      <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 12px; border-left: {{t.rule}}">
-        <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 30px; line-height: 1.1">{{t.v}}</span>
+      <div>
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 28px; line-height: 1.1">{{t.v}}</span>
         <span style="font-size: 14px; color: #A0A0A3">{{t.label}}</span>
       </div>
     </sc-for>

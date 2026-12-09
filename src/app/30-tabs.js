@@ -25,7 +25,7 @@
       });
       return {
         title: 'Rounds',
-        empty: !done.length, any: done.length > 0,
+        empty: !done.length, any: done.length > 0, manyYears: years.length > 1,
         // Before the first round: this year and month as they will look, with the first line an invitation.
         thisYear: String(new Date().getFullYear()), thisMonth: L.MONTHS[new Date().getMonth()],
         ghosts: [1, 0.8, 0.6, 0.4, 0.25],          // lines for rounds to come, fading down the page

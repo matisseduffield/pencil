@@ -12,10 +12,10 @@
     </span>
   </section>
 
-  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 26px; border-top: 1px solid #3A3A3D">
+  <div class="tiles" style="margin-top: 22px; flex: none">
     <sc-for list="{{tiles}}" as="t">
-      <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 12px; border-left: {{t.rule}}">
-        <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 30px; line-height: 1.1; color: {{t.c}}">{{t.v}}</span>
+      <div>
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 28px; line-height: 1.1; color: {{t.c}}">{{t.v}}</span>
         <span style="font-size: 14px; color: #A0A0A3">{{t.label}}</span>
       </div>
     </sc-for>
