@@ -16,6 +16,19 @@ import { tellingWords, rudeName } from './agree.mjs';
 export const VET_MODEL = 'claude-haiku-5-5';
 const A_RUN = 20;          // looked at in one run (two runs a day, and the dashboard's Refresh): a few cents at most
 const AI_A_DAY = 10;       // gone live on the model's word in one day, all together
+const ASKS_A_DAY = 60;     // questions to the model in one day, however many runs: a flood of spam costs at most this
+// Plain rules first, which cost nothing: what they catch is turned down without asking the model.
+const TEST_WORDS = /\b(test|testing|asdf|qwerty|sample|example|dummy|fake|xxx+|aaa+|blah)\b/i;
+export function plainlyJunk(name, data) {
+  if (TEST_WORDS.test(name)) return 'Test name';
+  if (rudeName(name)) return 'Rude name';
+  if (!tellingWords(name).length) return 'No real name';
+  if (doubts(data).length) return 'Numbers that cannot be right';
+  // Letters with no vowels, or one long run of random letters, is someone mashing keys.
+  const words = L.searchKey(name).split(' ').filter(Boolean);
+  if (words.length === 1 && words[0].length >= 5 && !/[aeiouy]/.test(words[0])) return 'Random letters';
+  return null;
+}
 
 const VERDICT = {
   type: 'object', additionalProperties: false, required: ['verdict', 'reason'],
@@ -81,11 +94,20 @@ export async function vetQueue(env, { client = null, limit = A_RUN } = {}) {
   const news = (await env.DB.prepare("SELECT id, name, place, cc, data, lat FROM courses c WHERE status = 'new' AND NOT EXISTS (SELECT 1 FROM vetting v WHERE v.kind = 'course' AND v.id = c.id) ORDER BY created LIMIT ?").bind(limit).all()).results;
   const fixes = (await env.DB.prepare("SELECT f.id, f.course, f.data, c.data AS now, c.place, c.cc, c.status FROM fixes f JOIN courses c ON c.id = f.course WHERE NOT EXISTS (SELECT 1 FROM vetting v WHERE v.kind = 'fix' AND v.id = f.id) ORDER BY f.created LIMIT ?").bind(limit).all()).results;
   let looked = 0;
-  const out = { looked: 0, junk: 0, real: 0, unsure: 0, live: 0 };
+  const out = { looked: 0, junk: 0, real: 0, unsure: 0, live: 0, ruled: 0 };
+  let asked = (await env.DB.prepare("SELECT COUNT(*) AS n FROM vetting WHERE at = ? AND verdict IN ('junk', 'real', 'unsure') AND reason NOT LIKE 'Rule: %'").bind(today()).first()).n || 0;
+  const askOnce = async text => { if (asked >= ASKS_A_DAY) return null; asked++; return ask(client, text).catch(() => null); };
   for (const c of news) {
     if (looked++ >= limit) break;
     const data = JSON.parse(c.data);
-    const v = await ask(client, `A NEW COURSE, not yet in the library.\nName: ${c.name}\nPlace: ${[c.place, c.cc].filter(Boolean).join(', ') || 'unknown (not matched to a golf course on the map)'}\n${card(data)}`).catch(() => null);
+    const rule = plainlyJunk(c.name, data);
+    if (rule) {
+      await env.DB.prepare("UPDATE courses SET status = 'no', who = NULL WHERE id = ? AND status = 'new'").bind(c.id).run();
+      await keep(env, 'course', c.id, { verdict: 'junk', reason: 'Rule: ' + rule }, 'rejected');
+      out.ruled++; looked--;
+      continue;
+    }
+    const v = await askOnce(`A NEW COURSE, not yet in the library.\nName: ${c.name}\nPlace: ${[c.place, c.cc].filter(Boolean).join(', ') || 'unknown (not matched to a golf course on the map)'}\n${card(data)}`);
     if (!v) continue;
     out[v.verdict]++;
     if (v.verdict === 'junk') {
@@ -102,7 +124,9 @@ export async function vetQueue(env, { client = null, limit = A_RUN } = {}) {
   for (const f of fixes) {
     if (looked++ >= limit) break;
     const next = JSON.parse(f.data), now = JSON.parse(f.now);
-    const v = await ask(client, `A CORRECTION to a course ${f.status === 'ok' ? 'in' : 'waiting for'} the library.\nCourse: ${now.name}\nPlace: ${[f.place, f.cc].filter(Boolean).join(', ') || 'unknown'}\nThe library's card now:\n${now.par.length ? card(now) : '(none yet)'}\nThe card sent:\n${next.name !== now.name ? 'name changed to ' + next.name + '\n' : ''}${card(next)}`).catch(() => null);
+    const rule = doubts(next).length ? 'Numbers that cannot be right' : rudeName(next.name) ? 'Rude name' : null;
+    if (rule) { await dropFix(env, f.id, { verdict: 'junk', reason: 'Rule: ' + rule }); out.ruled++; looked--; continue; }
+    const v = await askOnce(`A CORRECTION to a course ${f.status === 'ok' ? 'in' : 'waiting for'} the library.\nCourse: ${now.name}\nPlace: ${[f.place, f.cc].filter(Boolean).join(', ') || 'unknown'}\nThe library's card now:\n${now.par.length ? card(now) : '(none yet)'}\nThe card sent:\n${next.name !== now.name ? 'name changed to ' + next.name + '\n' : ''}${card(next)}`);
     if (!v) continue;
     out[v.verdict]++;
     if (v.verdict === 'junk') await dropFix(env, f.id, v);

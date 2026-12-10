@@ -53,9 +53,25 @@ test('the owner can put back what the model turned down, and decide the rest', a
   assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM fixes").get().n, 0);
 });
 
-test('a real verdict does not put a card with impossible numbers live', async () => {
+test('a card with impossible numbers never goes live, whatever the name', async () => {
   const e = env();
   seed(e.DB, [{ id: 'real000000000003', name: 'Royal Melbourne', par: [9, ...PAR.slice(1)], status: 'new' }]);
   await vetQueue(e, { client: model() });
-  assert.equal(status(e, 'real000000000003'), 'new');
+  assert.equal(status(e, 'real000000000003'), 'no');
+});
+
+test('plain rules turn down test names and key-mashing without asking the model, and the model is asked at most 60 times a day', async () => {
+  const e = env(), calls = [];
+  seed(e.DB, [
+    { id: 'rule000000000001', name: 'Test Course', par: PAR, status: 'new' },
+    { id: 'rule000000000002', name: 'mwkqcz', par: PAR, status: 'new' },
+  ]);
+  await vetQueue(e, { client: model(calls) });
+  assert.equal(calls.length, 0);
+  assert.equal(status(e, 'rule000000000001'), 'no');
+  assert.equal(status(e, 'rule000000000002'), 'no');
+  const many = Array.from({ length: 70 }, (_, i) => ({ id: 'many' + String(i).padStart(12, '0'), name: 'Pine Valley ' + 'abcdefghij'[i % 10] + i, par: PAR, status: 'new' }));
+  seed(e.DB, many);
+  for (let k = 0; k < 5; k++) await vetQueue(e, { client: model(calls) });
+  assert.equal(calls.length, 60);
 });
