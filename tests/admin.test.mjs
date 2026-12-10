@@ -134,3 +134,10 @@ test('reading both stores with their keys, each report once', async () => {
   assert.equal(d.stores.total, 5);
   assert.deepEqual(d.stores.apps.map(a => [a.name, a.ios, a.android]), [["Pencil", 3, 2]]);
 });
+
+test('Play files without a byte-order mark and with lower-case column names', () => {
+  const csv = 'Date,Package name,Daily User Installs,Daily User Uninstalls\n2026-12-02,com.matisseduffield.pencil,3,1\n';
+  const le = Buffer.from(csv, 'utf16le');
+  assert.deepEqual(readPlayCsv(le).map(r => [r.period, r.installs, r.uninstalls]), [['2026-12-02', 3, 1]]);
+  assert.deepEqual(readPlayCsv(Buffer.from(csv)).map(r => r.installs), [3]);
+});

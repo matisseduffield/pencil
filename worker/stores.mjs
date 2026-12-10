@@ -120,10 +120,13 @@ export function readAppleCountries(tsv) {
 // Play's installs CSV, the overview or the one by country (UTF-16 with a byte-order mark, or plain UTF-8) -> one row a day.
 export function readPlayCsv(bytes) {
   const u8 = new Uint8Array(bytes);
-  const text = u8[0] === 0xff && u8[1] === 0xfe ? new TextDecoder('utf-16le').decode(u8.subarray(2)) : new TextDecoder().decode(u8).replace(/^﻿/, '');
+  // Google writes these as UTF-16 (with or without a byte-order mark); older files were UTF-8.
+  const utf16 = (u8[0] === 0xff && u8[1] === 0xfe) || (u8.length > 3 && u8[1] === 0 && u8[3] === 0);
+  const text = (utf16 ? new TextDecoder('utf-16le').decode(u8) : new TextDecoder().decode(u8)).replace(/^\ufeff/, '');
   const rows = text.split(/\r?\n/).filter(l => l.trim()).map(splitCsv);
   if (!rows.length) return [];
-  const head = rows[0].map(h => h.trim()), col = n => head.indexOf(n);
+  // Header names are matched without case ("Package Name" and "Package name" both occur).
+  const head = rows[0].map(h => h.replace(/^\ufeff/, '').trim().toLowerCase()), col = n => head.indexOf(n.toLowerCase());
   const pick = (f, ...names) => { for (const n of names) { const k = col(n); if (k >= 0 && f[k] !== '' && f[k] != null) return Number(f[k]) || 0; } return null; };
   const cCountry = col('Country');
   return rows.slice(1).map(f => ({
@@ -218,7 +221,14 @@ async function refreshPlay(env, fetcher) {
     spent++;
     const res = await fetcher(`https://storage.googleapis.com/storage/v1/b/${bucket}/o/${encodeURIComponent(f.name)}?alt=media`, { headers: auth });
     if (!res.ok) continue;
-    for (const r of readPlayCsv(await res.arrayBuffer())) await (r.country ? putCountry(env, 'play', r) : put(env, 'play', r));
+    const bytes = await res.arrayBuffer(), found = readPlayCsv(bytes);
+    for (const r of found) await (r.country ? putCountry(env, 'play', r) : put(env, 'play', r));
+    if (!found.length) {
+      // Nothing read: keep the first line (column names only) to see why, and try the file again next time.
+      const u8 = new Uint8Array(bytes), first = new TextDecoder(u8[1] === 0 || u8[0] === 0xff ? 'utf-16le' : 'utf-8').decode(u8.subarray(0, 600)).split(/\r?\n/)[0];
+      await mark(env, 'play:unread', f.name + ' | ' + first.slice(0, 300));
+      continue;
+    }
     await mark(env, key, f.updated);
     got++;
   }
