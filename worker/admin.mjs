@@ -6,6 +6,7 @@
 //   were ever switched off by mistake the page would refuse everyone instead of opening to everyone.
 // It only reads: nothing here changes a course, a correction or a count.
 import { connected, refreshStores } from './stores.mjs';
+import { vetQueue, ownerDecides } from './vet.mjs';
 
 const TZ = 'Australia/Adelaide';
 const RANGES = [7, 30, 90, 365];
@@ -85,7 +86,16 @@ export async function admin(request, env, url, fetcher = fetch) {
   if (p === '/admin/app.css') return new Response(CSS, { headers: { ...PAGE_HEADERS, 'content-type': 'text/css; charset=utf-8' } });
   if (p === '/admin/app.js') return new Response(JS, { headers: { ...PAGE_HEADERS, 'content-type': 'text/javascript; charset=utf-8' } });
   if (p === '/admin/refresh' && request.method === 'POST') {
-    await refreshStores(env, fetcher);
+    await Promise.all([refreshStores(env, fetcher), vetQueue(env).catch(() => null)]);
+    return new Response(null, { status: 303, headers: { location: link(options(url)), 'cache-control': 'no-store' } });
+  }
+  // Approve, turn down or put back one submission. Only from this page (the browser says where a form came from).
+  if (p === '/admin/decide' && request.method === 'POST') {
+    if (request.headers.get('origin') !== url.origin) return new Response('Forbidden', { status: 403 });
+    const f = new URLSearchParams(await request.text());
+    const kind = f.get('kind'), id = f.get('id') || '', act = f.get('act');
+    if (!['course', 'fix'].includes(kind) || !/^[\w-]{1,40}$/.test(id) || !['approve', 'reject', 'restore'].includes(act)) return new Response('Bad request', { status: 400 });
+    await ownerDecides(env, kind, id, act);
     return new Response(null, { status: 303, headers: { location: link(options(url)), 'cache-control': 'no-store' } });
   }
   const o = options(url);
@@ -144,14 +154,21 @@ export async function gather(env, range = 30) {
   const log = [];
   const placeOf = r => [r.place, r.cc].filter(Boolean).join(', ');
   const votes = Object.fromEntries(queueFix.map(q => [q.course, q]));
-  for (const c of await all(env, "SELECT name, status, src, created, cc, place, who, proof FROM courses WHERE src IN ('user', 'scan') ORDER BY created DESC, rowid DESC LIMIT 2000")) {
-    log.push({ at: c.created, type: 'New course', course: c.name, place: placeOf(c), scanned: c.src === 'scan', status: c.status === 'ok' ? 'live' : c.status === 'new' ? 'waiting' : 'declined', sender: c.who });
+  // The AI first look (worker/vet.mjs): its verdict and reason, by submission.
+  const vets = Object.fromEntries((await all(env, 'SELECT kind, id, verdict, reason, acted, data FROM vetting')).map(v => [v.kind + ':' + v.id, v]));
+  const vetOf = (kind, id) => { const v = vets[kind + ':' + id]; return v ? { verdict: v.verdict, reason: v.reason, acted: v.acted } : null; };
+  for (const c of await all(env, "SELECT id, name, status, src, created, cc, place, who, proof FROM courses WHERE src IN ('user', 'scan') ORDER BY created DESC, rowid DESC LIMIT 2000")) {
+    log.push({ id: c.id, kind: 'course', vet: vetOf('course', c.id), at: c.created, type: 'New course', course: c.name, place: placeOf(c), scanned: c.src === 'scan', status: c.status === 'ok' ? 'live' : c.status === 'new' ? 'waiting' : 'declined', sender: c.who });
   }
   for (const c of await all(env, "SELECT name, card_src, card_at, place, cc FROM courses WHERE (src LIKE '%+user' OR src LIKE '%+auto') AND card_at IS NOT NULL ORDER BY card_at DESC LIMIT 2000")) {
     log.push({ at: c.card_at, type: 'Card', course: c.name, place: placeOf(c), scanned: c.card_src === 'scan', status: 'live' });
   }
-  for (const f of await all(env, 'SELECT f.course, f.created, f.who, f.proof, c.name, c.place, c.cc FROM fixes f LEFT JOIN courses c ON c.id = f.course ORDER BY f.created DESC LIMIT 2000')) {
-    log.push({ at: f.created, type: 'Correction', course: f.name || 'A removed course', place: placeOf(f), scanned: !!f.proof, status: 'waiting', sender: f.who, votes: (votes[f.course] || {}).votes || 1 });
+  for (const v of Object.values(vets).filter(v => v.kind === 'fix' && v.acted === 'rejected' && v.data)) {
+    const f = JSON.parse(v.data), c = await one(env, 'SELECT name, place, cc FROM courses WHERE id = ?', f.course);
+    log.push({ id: v.id, kind: 'fix', vet: vetOf('fix', v.id), at: f.created, type: 'Correction', course: c.name || 'A removed course', place: placeOf(c), scanned: !!f.proof, status: 'declined' });
+  }
+  for (const f of await all(env, 'SELECT f.id, f.course, f.created, f.who, f.proof, c.name, c.place, c.cc FROM fixes f LEFT JOIN courses c ON c.id = f.course ORDER BY f.created DESC LIMIT 2000')) {
+    log.push({ id: f.id, kind: 'fix', vet: vetOf('fix', f.id), at: f.created, type: 'Correction', course: f.name || 'A removed course', place: placeOf(f), scanned: !!f.proof, status: 'waiting', sender: f.who, votes: (votes[f.course] || {}).votes || 1 });
   }
   log.sort((a, b) => String(b.at).localeCompare(String(a.at)));
   const changes = [];
@@ -358,6 +375,14 @@ function kpi(label, value, chg = '', sparkline = '', foot = '') {
 }
 const panel = (title, body, { aside = '', cls = '' } = {}) => `<section class="panel ${cls}"><div class="p-head"><h2>${title}</h2>${aside ? `<div class="aside">${aside}</div>` : ''}</div>${body}</section>`;
 const statusCell = st => `<span class="st ${st}">${STATUS[st] || ''}</span>`;
+// The status of something a player sent, with the AI's word on it and the owner's buttons (POST /admin/decide).
+const VERDICT = { junk: 'AI: junk', real: 'AI: real', unsure: 'AI: unsure', owner: 'You' };
+function decideCell(r, o) {
+  const v = r.vet, note = v && (v.verdict !== 'owner' || r.status !== 'waiting') ? `<span class="ai" title="${esc(v.reason || '')}">${VERDICT[v.verdict] || ''}${v.reason ? ' · ' + esc(v.reason) : ''}</span>` : '';
+  const acts = !r.id ? [] : r.status === 'waiting' ? [['approve', 'Approve'], ['reject', 'Turn down']] : r.status === 'declined' && v && v.acted === 'rejected' ? [['restore', 'Put back']] : [];
+  const form = acts.length ? `<form class="acts" method="post" action="${link(o).replace('/admin', '/admin/decide')}"><input type="hidden" name="kind" value="${r.kind}"><input type="hidden" name="id" value="${esc(r.id)}">${acts.map(([a, label]) => `<button name="act" value="${a}" class="act ${a}">${label}</button>`).join('')}</form>` : '';
+  return statusCell(r.status) + note + form;
+}
 function pager(o, total) {
   const pages = Math.max(1, Math.ceil(total / PER_PAGE)), page = Math.min(o.page, pages);
   if (total <= PER_PAGE) return `<div class="pager"><span>${n(total)} ${total === 1 ? 'row' : 'rows'}</span></div>`;
@@ -459,7 +484,7 @@ function courses(d, o, c) {
     ? `<table class="tbl"><thead><tr><th>Course</th><th>Change</th><th class="num">When</th><th class="num">Now</th></tr></thead>
       <tbody>${pageOf(rows, o).map(r => `<tr><td><span class="nm">${esc(r.course)}</span>${r.place ? `<span class="sub">${esc(r.place)}</span>` : ''}</td><td>${esc(r.type)}</td><td class="num">${esc(when(r.at))}</td><td class="num">${statusCell(r.status)}</td></tr>`).join('')}</tbody></table>`
     : `<table class="tbl cl"><thead><tr><th>Course</th><th>Type</th><th>How</th><th class="num">Sent</th><th class="num c-wait">Waiting</th><th class="c-from">From</th><th class="num">Status</th></tr></thead>
-      <tbody>${pageOf(rows, o).map(r => `<tr><td><span class="nm">${esc(r.course)}</span><span class="sub">${esc(r.place)}<span class="s-kind">${r.place ? ' · ' : ''}${r.type}</span></span></td><td>${r.type}${r.votes > 1 ? `<span class="dim"> · ${r.votes} votes</span>` : ''}</td><td>${r.scanned ? 'Scanned' : 'Typed'}</td><td class="num">${esc(when(r.at))}</td><td class="num c-wait">${r.status === 'waiting' ? ageDays(r.at) + 'd' : '<span class="dim">–</span>'}</td><td class="c-from mono">${r.sender ? '#' + esc(String(r.sender).slice(0, 4)) : '<span class="dim">–</span>'}</td><td class="num">${statusCell(r.status)}</td></tr>`).join('')}</tbody></table>`;
+      <tbody>${pageOf(rows, o).map(r => `<tr><td><span class="nm">${esc(r.course)}</span><span class="sub">${esc(r.place)}<span class="s-kind">${r.place ? ' · ' : ''}${r.type}</span></span></td><td>${r.type}${r.votes > 1 ? `<span class="dim"> · ${r.votes} votes</span>` : ''}</td><td>${r.scanned ? 'Scanned' : 'Typed'}</td><td class="num">${esc(when(r.at))}</td><td class="num c-wait">${r.status === 'waiting' ? ageDays(r.at) + 'd' : '<span class="dim">–</span>'}</td><td class="c-from mono">${r.sender ? '#' + esc(String(r.sender).slice(0, 4)) : '<span class="dim">–</span>'}</td><td class="num dc">${decideCell(r, o)}</td></tr>`).join('')}</tbody></table>`;
   return `
   <div class="kpis">
     ${kpi('Courses live', n(L.live))}
@@ -695,6 +720,12 @@ h3 { margin: 18px 0 6px; font-size: 12.5px; font-weight: 500; color: var(--text2
 .share span { display: block; height: 100%; background: var(--text2); border-radius: 2px; }
 .st { font-size: 12.5px; color: var(--text2); }
 .st::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: var(--muted); }
+.dc .ai { display: block; white-space: normal; margin-top: 4px; font-size: 12px; color: var(--muted); max-width: 240px; margin-left: auto; line-height: 1.35; }
+.dc .acts { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+.dc .act { font: inherit; font-size: 12px; color: var(--text); background: transparent; border: 1px solid var(--rule2); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.dc .act:hover { border-color: var(--muted); }
+.dc .act.approve { border-color: var(--up); color: var(--up); }
+@media (max-width: 760px) { .dc .act { padding: 9px 12px; } .dc .ai { max-width: 180px; } }
 .st.live::before { background: var(--up); } .st.waiting::before { background: var(--mine); } .st.declined { color: var(--muted); }
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 12.5px; }
 .pgs { display: flex; align-items: center; gap: 4px; }
