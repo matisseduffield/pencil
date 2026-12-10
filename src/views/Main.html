@@ -1,5 +1,6 @@
 <style>
 .v-Main .cl .mk{font-size:15px;padding-bottom:.115em}
+.v-Main .cl .row .mk{width:26px;height:26px}
 /* The score keys and the hole buttons are always in reach: on a short phone the card scrolls behind them. */
 .v-Main .dock{position:sticky;bottom:0;z-index:1;flex:none;background:#171719;margin:0 -20px calc(-20px - var(--sab));padding:0 20px var(--sab)}
 .v-Main .row{scroll-margin:12px 0 280px}
@@ -21,7 +22,6 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
     </a>
     <span style="flex: 1; min-width: 0; font-size: 16px; color: #A0A0A3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{head}}</span>
-    <a href="{{cardHref}}" style="height: 44px; padding: 0 8px; display: flex; align-items: center; font-size: 17px; color: #EAEAEA; text-decoration: none">Card</a>
     <button aria-label="More" aria-expanded="{{menuOpen}}" onClick="{{toggleMenu}}" style="width: 44px; height: 44px; border: 0; padding: 0; background: none; color: #EAEAEA; display: flex; align-items: center; justify-content: center; cursor: pointer">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5.5" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="12" cy="18.5" r="1.6"></circle></svg>
     </button>

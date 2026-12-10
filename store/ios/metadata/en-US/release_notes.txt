@@ -1,1 +1,3 @@
-When you are signed in, Pencil now saves your rounds to your account every few minutes and whenever you leave the app, rather than after every score. Less data used, same safety: everything stays on your phone too.
+Round summary: the Card page is gone. In a group round, tap a name to see that player's card. Edit scores and Delete round are in the menu at the top.
+Rounds: swipe a round left to delete it, with Undo.
+Classic scoring style now shows its circles and squares on Home, the round summary and the shared card, neatly lined up.

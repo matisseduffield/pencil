@@ -81,8 +81,7 @@
   var SAMPLE = [3, 4, 5, 6];
   var GROUPS = [
     { name: 'Scorecard', rows: [
-      { key: 'totals', label: 'Totals', options: [['strokes', 'Strokes'], ['vspar', 'Vs par']] },
-      { key: 'holeInfo', label: 'Hole info', options: [['par', 'Par'], ['index', 'Par + index']] }
+      { key: 'totals', label: 'Totals', options: [['strokes', 'Strokes'], ['vspar', 'Vs par']] }
     ] },
     { name: 'Rounds', rows: [
       { key: 'tee', label: 'Tees', options: [[0, 'Back', '#5B8DEF'], [1, 'Middle', '#EAEAEA'], [2, 'Front', '#E5604D']] },

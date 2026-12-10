@@ -24,6 +24,26 @@
         }
         this.text(s, x, y, g.font, color);
       },
+      // A score, right-aligned at x: in colour, or in the classic style plain with its circle or square round it.
+      score: function (v, x, y, font, par) {
+        if (v == null) return this.text('·', x, y, font, '#5A5A5D', 'right');
+        if (P.state.settings.scores !== 'classic') return this.text(v, x, y, font, L.colorFor(v, par), 'right');
+        // Classic: every score sits in the middle of a box whose right edge is x, so the column stays straight.
+        var size = Number((/(\d+)px/.exec(font) || [0, 40])[1]), box = size * 1.3, cx = x - box / 2, cy = y - size * 0.34, lw = Math.max(2, size / 22);
+        this.text(v, cx, y, font, '#EAEAEA', 'center');
+        var mk = L.markFor(v, par);
+        if (!mk) return;
+        g.strokeStyle = '#EAEAEA'; g.lineWidth = lw;
+        var ring = function (inset) {
+          var half = box / 2 - inset;
+          g.beginPath();
+          if (mk === 'mk-b' || mk === 'mk-e') g.arc(cx, cy, half, 0, Math.PI * 2);
+          else g.rect(cx - half, cy - half, half * 2, half * 2);
+          g.stroke();
+        };
+        ring(0);
+        if (mk === 'mk-e' || mk === 'mk-d') ring(lw * 2.6);
+      },
       rule: function (x1, y1, x2, y2) { g.strokeStyle = '#BDBDC0'; g.lineWidth = 2; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); },
       // The mark at the foot: a pin with an orange flag, then the name.
       brand: function (h) {
@@ -67,7 +87,7 @@
         var y = top + 88 + rowH * (i + 1) - 20, v = s[h];
         p.text(h + 1, cHole, y, f, '#EAEAEA', 'center');
         if (par[h]) p.text(par[h], cPar, y, f, '#EAEAEA', 'right');
-        p.text(v == null ? '·' : v, cScore, y, f, v == null ? '#5A5A5D' : L.colorFor(v, par[h]), 'right');
+        p.score(v, cScore, y, f, par[h]);
         if (running && v != null) { run += v - par[h]; p.text(L.vsPar(run), cRun, y, f, '#A0A0A3', 'right'); }
         strokes += v || 0; parSum += par[h] || 0;
       });
@@ -136,7 +156,7 @@
         p.text((h + 1) + (par[h] ? ' · Par ' + par[h] : ''), PAD, y, f);
         r.players.forEach(function (pl, i) {
           var v = pl.s[h];
-          p.text(v == null ? '·' : v, col(i), y, f, v == null ? '#5A5A5D' : L.colorFor(v, par[h]), 'right');
+          p.score(v, col(i), y, f, par[h]);
         });
       });
       p.rule(PAD, y + 18, right, y + 18);

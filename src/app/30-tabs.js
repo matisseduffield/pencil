@@ -6,11 +6,89 @@
   function sum(list) { return list.reduce(function (t, v) { return t + (v || 0); }, 0); }
   function full(r) { return L.isComplete(r) && L.holesIn(r).length === 18; }
 
+  // ---- Swipe a round left to delete it ----
+  // A round swiped left shows a red Delete behind it; a long swipe deletes it straight away. Either way the
+  // round only goes from the list at first, with an Undo at the bottom for a few seconds; it is deleted for
+  // good once that note goes, the Rounds tab is left, or the app goes to the background.
+  var OPEN = 88, openId = null, g = null, swallow = false, pending = null;
+  function fgOf(t) { return t && t.closest ? t.closest('.v-Rounds .sw-fg') : null; }
+  function setX(el, x, anim) {
+    el.style.transition = anim ? 'transform .22s cubic-bezier(.2,.8,.2,1)' : 'none';
+    el.style.transform = x ? 'translateX(' + x + 'px)' : '';
+  }
+  function closeOpen() {
+    if (!openId) return;
+    var el = document.querySelector('.v-Rounds .sw[data-id="' + openId + '"] .sw-fg');
+    if (el) setX(el, 0, true);
+    openId = null;
+  }
+  function commit() {
+    if (!pending) return;
+    var id = pending.id;
+    clearTimeout(pending.timer); pending = null;
+    P.update(function (s) { P.removeRound(s, id); });
+  }
+  function drop(id) {
+    commit();
+    openId = null;
+    pending = { id: id, timer: setTimeout(commit, 5000) };
+    P.render();
+  }
+  function undo() { if (!pending) return; clearTimeout(pending.timer); pending = null; P.render(); }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) commit(); });
+  document.addEventListener('pointerdown', function (e) {
+    swallow = false;
+    var el = fgOf(e.target);
+    if (!el) {
+      // A tap anywhere else on the list while a row is open just closes it.
+      if (openId && !(e.target.closest && e.target.closest('.sw-del'))) { closeOpen(); if (e.target.closest && e.target.closest('.v-Rounds')) swallow = true; }
+      return;
+    }
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    var id = el.parentNode.getAttribute('data-id');
+    if (openId && openId !== id) closeOpen();
+    g = { el: el, id: id, x0: e.clientX, y0: e.clientY, base: openId === id ? -OPEN : 0, x: openId === id ? -OPEN : 0, horiz: null };
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!g) return;
+    var dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+    if (g.horiz === null) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      g.horiz = Math.abs(dx) > Math.abs(dy);
+      if (!g.horiz) { g = null; return; }
+    }
+    var x = Math.min(0, g.base + dx);
+    if (g.base + dx > 0) x = 0;
+    g.x = x;
+    setX(g.el, x, false);
+  });
+  function end() {
+    if (!g) return;
+    var el = g.el, w = el.offsetWidth;
+    if (g.horiz) {
+      swallow = true;
+      if (g.x < -w * 0.55) { setX(el, -w, true); var id = g.id; setTimeout(function () { drop(id); }, 180); }
+      else if (g.x < -OPEN / 2) { setX(el, -OPEN, true); openId = g.id; }
+      else { setX(el, 0, true); openId = null; }
+    } else if (g.base) { swallow = true; closeOpen(); }
+    g = null;
+  }
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', function () { if (g && g.horiz) end(); else g = null; });
+  // The tap that ends a swipe, or closes an open row, does not also open the round.
+  document.addEventListener('click', function (e) {
+    if (!swallow) return;
+    swallow = false;
+    if (e.target.closest && e.target.closest('.sw-del')) return;
+    e.preventDefault(); e.stopPropagation();
+  }, true);
+
   // ---- Rounds: a year at a time, grouped by month ----
   P.views.rounds = {
     tab: 'rounds', tpl: 'Rounds',
+    leave: function () { openId = null; commit(); },
     vals: function (ctx) {
-      var st = ctx.state, done = st.rounds.filter(function (r) { return r.done; });
+      var st = ctx.state, done = st.rounds.filter(function (r) { return r.done && !(pending && pending.id === r.id); });
       var years = [];
       done.forEach(function (r) { var y = r.date.slice(0, 4); if (years.indexOf(y) < 0) years.push(y); });
       years.sort().reverse();
@@ -25,6 +103,7 @@
       });
       return {
         title: 'Rounds',
+        undo: !!pending, undoIt: undo,
         empty: !done.length, any: done.length > 0, manyYears: years.length > 1,
         // Before the first round: this year and month as they will look, with the first line an invitation.
         thisYear: String(new Date().getFullYear()), thisMonth: L.MONTHS[new Date().getMonth()],
@@ -46,6 +125,7 @@
             rounds: m.list.map(function (r) {
               var t = L.totals(r, L.meIndex(r)), isFull = full(r);
               return {
+                id: r.id, del: function () { drop(r.id); },
                 href: '#/summary/' + r.id, day: Number(r.date.slice(8, 10)), wd: L.fmtDate(r.date, 'wshort').split(' ')[0], course: r.course.name,
                 strip: S.strip(r), scoreColor: isFull && t.strokes === best ? '#4DBB7F' : '#EAEAEA',
                 tag: isFull ? '' : ' ' + t.thru + ' holes',
