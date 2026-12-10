@@ -4,6 +4,27 @@
   var L = window.L, P = window.P, S = P.S;
   var VERSION = '1.0.0';
 
+  // ---- A store review, once Pencil is in real use ----
+  // Asked for in the phone app only, just after a round is finished: from the third
+  // round of nine holes or more, played on two days or more. It comes once the
+  // summary has been up a moment, never over anything else, and at most once in four
+  // months (the app keeps to that too; the stores add their own limits). It is the
+  // store's own sheet, with nothing offered for a review.
+  P.review = function (st) {
+    if (!P.app.on) return;
+    var done = st.rounds.filter(function (r) { return r.done && L.holesPlayed(r) >= 9; }), days = {};
+    done.forEach(function (r) { days[r.date] = true; });
+    if (done.length < 3 || Object.keys(days).length < 2) return;
+    var asked = 0;
+    try { asked = +localStorage.getItem('pencil.reviewAsked') || 0; } catch (e) {}
+    if (Date.now() - asked < 120 * 864e5) return;
+    setTimeout(function () {
+      if (document.hidden || location.hash.indexOf('#/summary/') !== 0) return;
+      try { localStorage.setItem('pencil.reviewAsked', String(Date.now())); } catch (e) {}
+      P.app.send({ type: 'review' });
+    }, 2500);
+  };
+
   // ---- Welcome: one question a screen ----
   P.views.welcome = {
     tpl: 'Welcome',

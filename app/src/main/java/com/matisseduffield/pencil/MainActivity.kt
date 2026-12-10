@@ -381,6 +381,8 @@ class MainActivity : ComponentActivity() {
             }
             // System tap feedback; Android skips it if touch feedback is switched off.
             "haptic" -> web.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            // The page has seen real use: Google Play's own review sheet, if Play shows it.
+            "review" -> StoreReview.ask(this)
             // The round being played, in a notification that stays while it does (null: none is on).
             "live" -> runOnUiThread { live.show(msg.optJSONObject("round")) }
             // Continue with Google, for the optional account: Google's token goes back to the page, which

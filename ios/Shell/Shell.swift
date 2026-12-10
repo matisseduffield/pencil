@@ -232,6 +232,9 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             UIApplication.shared.isIdleTimerDisabled = msg["on"] as? Bool ?? false
         case "haptic":
             tick.selectionChanged()
+        case "review":
+            // The page has seen real use: the App Store's own review sheet, if iOS shows it.
+            StoreReview.ask(from: self)
         case "forget":
             // Settings, Erase: the last file handed to the share sheet goes too, and so does the copy of
             // what the screens had saved (a fresh one is written when the app next leaves the front).
@@ -452,7 +455,10 @@ final class Pages: NSObject, WKURLSchemeHandler {
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
-    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool { true }
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        StoreUpdate.watch()
+        return true
+    }
 
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
         let scene = UISceneConfiguration(name: "Default", sessionRole: connectingSceneSession.role)
