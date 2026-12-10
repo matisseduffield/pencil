@@ -378,7 +378,8 @@ const statusCell = st => `<span class="st ${st}">${STATUS[st] || ''}</span>`;
 // The status of something a player sent, with the AI's word on it and the owner's buttons (POST /admin/decide).
 const VERDICT = { junk: 'AI: junk', real: 'AI: real', unsure: 'AI: unsure', owner: 'You' };
 function decideCell(r, o) {
-  const v = r.vet, note = v && (v.verdict !== 'owner' || r.status !== 'waiting') ? `<span class="ai" title="${esc(v.reason || '')}">${VERDICT[v.verdict] || ''}${v.reason ? ' · ' + esc(v.reason) : ''}</span>` : '';
+  const v = r.vet, rule = v && /^Rule: /.test(v.reason || '');
+  const note = v && (v.verdict !== 'owner' || r.status !== 'waiting') ? `<span class="ai" title="${esc(v.reason || '')}">${rule ? 'Rule' : VERDICT[v.verdict] || ''}${v.reason ? ' · ' + esc(rule ? v.reason.slice(6) : v.reason) : ''}</span>` : '';
   const acts = !r.id ? [] : r.status === 'waiting' ? [['approve', 'Approve'], ['reject', 'Turn down']] : r.status === 'declined' && v && v.acted === 'rejected' ? [['restore', 'Put back']] : [];
   const form = acts.length ? `<form class="acts" method="post" action="${link(o).replace('/admin', '/admin/decide')}"><input type="hidden" name="kind" value="${r.kind}"><input type="hidden" name="id" value="${esc(r.id)}">${acts.map(([a, label]) => `<button name="act" value="${a}" class="act ${a}">${label}</button>`).join('')}</form>` : '';
   return statusCell(r.status) + note + form;
