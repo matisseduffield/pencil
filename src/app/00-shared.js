@@ -118,6 +118,34 @@
     // A tick under the thumb, where the phone allows it.
     tick: function () { P.app.send({ type: 'haptic' }); }
   };
+  // Hold to delete: a button marked data-hold fills up while it is pressed, and only once it is full does
+  // its tap count. A quick tap just shows the fill start, so it is clear what to do.
+  var HOLD = 900, holdTimer = 0, holding = null;
+  function letGo() {
+    clearTimeout(holdTimer); holdTimer = 0;
+    if (holding) { holding.classList.remove('holding'); holding = null; }
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var el = e.target.closest && e.target.closest('[data-hold]');
+    if (!el || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    letGo();
+    holding = el; el.classList.add('holding');
+    holdTimer = setTimeout(function () {
+      if (holding !== el) return;
+      P.app.tick();
+      el.__held = true; letGo(); el.click();
+    }, HOLD);
+  });
+  ['pointerup', 'pointercancel'].forEach(function (t) { document.addEventListener(t, letGo); });
+  document.addEventListener('pointerout', function (e) { if (holding && e.target.closest && e.target.closest('[data-hold]') === holding && !holding.contains(e.relatedTarget)) letGo(); });
+  document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('[data-hold]')) e.preventDefault(); });
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('[data-hold]');
+    if (!el) return;
+    if (el.__held) { el.__held = false; return; }
+    e.preventDefault(); e.stopPropagation();
+  }, true);
+
   if (port) {
     port.onmessage = function (e) {
       var msg;

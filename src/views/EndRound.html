@@ -33,7 +33,7 @@
         <span style="font-size: 16px; font-weight: 500">{{saveLabel}}</span>
         <sc-if value="{{partial}}"><span style="font-size: 11px; color: #8D8F96">No handicap</span></sc-if>
       </button>
-      <button onClick="{{discard}}" style="height: 52px; border: 0; border-radius: 14px; padding: 0; background: rgba(236,106,110,.12); color: #EC6A6E; font: inherit; font-size: 16px; font-weight: 500; cursor: pointer">{{discardLabel}}</button>
+      <button data-hold="side" onClick="{{discard}}" style="height: 52px; border: 0; border-radius: 14px; padding: 0; background: rgba(236,106,110,.12); color: #EC6A6E; font: inherit; font-size: 16px; font-weight: 500; cursor: pointer"><span class="fill"></span><span>{{discardLabel}}</span></button>
     </div>
   </section>
 </div>
