@@ -123,3 +123,11 @@ input { font: inherit; border-radius: 0; }
 /* A row of three figures, each on its own soft tile. */
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .tiles > div { background: #1F1F22; border-radius: 12px; padding: 10px 4px 9px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+
+/* Hold to delete: the fill grows while the button is held (src/app/00-shared.js). */
+[data-hold] { position: relative; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+[data-hold] > .fill { position: absolute; inset: 0; pointer-events: none; background: var(--fill, rgba(236,106,110,.3)); transform: scaleX(0); transform-origin: left center; transition: transform .2s ease; }
+[data-hold].holding > .fill { transform: scaleX(1); transition: transform .9s linear; }
+[data-hold][data-hold="up"] > .fill { transform: scaleY(0); transform-origin: center bottom; }
+[data-hold][data-hold="up"].holding > .fill { transform: scaleY(1); }
+[data-hold] > :not(.fill) { position: relative; }

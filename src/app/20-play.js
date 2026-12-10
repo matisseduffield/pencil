@@ -449,9 +449,9 @@
           ctx.go('#/summary/' + r.id, true);
           ctx.done('round');
         },
-        discardLabel: ctx.ui.sure ? 'Tap again' : 'Discard',
+        // Held until the fill is full (data-hold), like deleting a saved round.
+        discardLabel: 'Hold to discard',
         discard: function () {
-          if (!ctx.ui.sure && played > 0) return ctx.set({ sure: true });
           ctx.update(function (s) { removeRound(s, r.id); });
           ctx.go('#/', true);
           ctx.done('round');
@@ -518,12 +518,11 @@
       return Object.assign({
         title: r.course.name,
         tableCls: st.settings.scores === 'classic' ? 'cl' : '',
-        share: function () { ctx.set({ menu: false, sure: false }); P.shareCard(st, r); },
-        menuOpen: !!ctx.ui.menu, toggleMenu: function () { ctx.set({ menu: !ctx.ui.menu, sure: false }); },
+        share: function () { ctx.set({ menu: false }); P.shareCard(st, r); },
+        menuOpen: !!ctx.ui.menu, toggleMenu: function () { ctx.set({ menu: !ctx.ui.menu }); },
         editHref: '#/round/' + r.id,
-        removeLabel: ctx.ui.sure ? 'Tap again to delete' : 'Delete round', removeColor: ctx.ui.sure ? '#EC6A6E' : '#EAEAEA',
+        // Held until the fill is full (data-hold), so a slip of the thumb never deletes a round.
         remove: function () {
-          if (!ctx.ui.sure) return ctx.set({ sure: true });
           ctx.update(function (s) { removeRound(s, r.id); });
           ctx.back('#/rounds');
         },
@@ -534,7 +533,7 @@
           return {
             name: p.name, score: r.fmt === 'stableford' ? (L.stableford(r, i).points || 0) + ' pts' : tt.thru ? tt.strokes : S.DASH,
             on: on ? 'true' : 'false', fg: on ? '#EAEAEA' : '#8D8F96', line: on ? '#EAEAEA' : 'transparent',
-            pick: function () { ctx.set({ who: i, menu: false, sure: false }); }
+            pick: function () { ctx.set({ who: i, menu: false }); }
           };
         }),
         course: r.course.name,
