@@ -1,1 +1,4 @@
+Round summary: the Card page is gone. In a group round, tap a name to see that player's card. Edit scores and Delete round are in the menu at the top.
+Rounds: swipe a round left to delete it, with Undo.
 Deleting a round is now hold to delete: press and hold the delete button until it fills up. Works from a swiped round, the round's menu, and Discard when ending a round.
+Classic scoring style now shows its circles and squares on Home, the round summary and the shared card, neatly lined up.
