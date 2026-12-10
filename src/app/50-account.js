@@ -15,6 +15,9 @@
   var L = window.L, P = window.P;
   var API = 'https://dailies.teloone.au/api/account';
   var APP = 'pencil', KEY = 'account.v1', INTRO = 'account.intro', STATE = 'pencil.v1', CODE_LEN = 6, WAIT = 30;
+  // Changes are saved to the account at most every few minutes while the app is open, and always when it goes
+  // to the background (the phone keeps everything meanwhile). Fewer saves, fewer writes on the server.
+  var EVERY = 4 * 60 * 1000;
 
   // ---- what this phone keeps ----
   function me() { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } }
@@ -32,6 +35,18 @@
     var out = {};
     out[STATE] = JSON.stringify(copy);
     return out;
+  }
+
+  // A short fingerprint of a copy, so the same copy isn't sent twice (cyrb53).
+  function sum(text) {
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36) + ':' + text.length;
   }
 
   // ---- the server ----
@@ -66,6 +81,10 @@
       if (!same(token)) return false;
       if (!r.ok) { if (r.why === 'signed-out') { keep(null); P.render(); } return false; }
       var text = r.data.data && r.data.data[STATE];
+      // The account's copy isn't the one this phone last sent (another phone saved since): send this phone's
+      // next time, even if nothing changed here.
+      var now = me();
+      if (now && now.sum && (typeof text !== 'string' || sum(text) !== now.sum)) { delete now.sum; keep(now); }
       if (typeof text === 'string') {
         // What comes from the account is not a change made here, so it keeps its own times (see mark).
         joining = true;
@@ -74,19 +93,21 @@
       return true;
     });
   }
-  // One save at a time. A change made while one is on its way is sent straight after it.
+  // One save at a time. A change made while one is on its way is sent straight after it. A copy the same as
+  // the last one the account took isn't sent at all.
   var pushing = null, again = false, timer = 0;
   function push() {
     var m = me();
-    clearTimeout(timer);
+    clearTimeout(timer); timer = 0;
     if (!m) return Promise.resolve(false);
     if (pushing) { again = true; return pushing; }
-    var token = m.token;
+    var token = m.token, data = snapshot(), print = sum(data[STATE]);
     again = false;
-    pushing = call('/data/' + APP, { method: 'PUT', token: token, body: { data: snapshot() } }).then(function (r) {
+    if (m.sum === print) return Promise.resolve(true);
+    pushing = call('/data/' + APP, { method: 'PUT', token: token, body: { data: data } }).then(function (r) {
       pushing = null;
       if (!same(token)) return false;
-      if (r.ok) { var now = me(); if (now) keep(Object.assign(now, { saved: Date.now() })); }
+      if (r.ok) { var now = me(); if (now) keep(Object.assign(now, { saved: Date.now(), sum: print })); }
       else if (r.why === 'signed-out') { keep(null); again = false; }
       if (/^#\/account/.test(location.hash)) P.render();
       if (again) push();
@@ -97,7 +118,7 @@
   function signOut() {
     var m = me();
     keep(null);
-    clearTimeout(timer); again = false;
+    clearTimeout(timer); timer = 0; again = false;
     if (m) call('/signout', { method: 'POST', token: m.token });
   }
   function remove() {
@@ -110,7 +131,8 @@
   }
 
   // A change to a round marks it with when (`at`), so of two phones' copies the one changed last wins.
-  // Saves itself a little after each change, and straight away when the app goes to the background.
+  // Saves itself a few minutes after a change (later changes ride along), and straight away when the app goes
+  // to the background.
   var marks = null, joining = false;
   function mark(st) {
     var next = {};
@@ -127,8 +149,7 @@
   P.onSave = function () {
     mark(P.state);
     if (!signedIn()) return;
-    clearTimeout(timer);
-    timer = setTimeout(push, 15000);
+    if (!timer) timer = setTimeout(push, EVERY);
   };
   document.addEventListener('visibilitychange', function () { if (signedIn()) (document.hidden ? push() : pull()); });
 
