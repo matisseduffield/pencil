@@ -183,3 +183,16 @@ CREATE TABLE IF NOT EXISTS oops (
   first_at INTEGER NOT NULL,   -- ms since 1970
   last_at INTEGER NOT NULL
 ) WITHOUT ROWID;
+
+-- The AI first look at what players send (worker/vet.mjs): one verdict a submission ('junk', 'real', 'unsure', or
+-- 'owner' for the owner's own call), what was done about it, and a copy of a correction that was taken out.
+CREATE TABLE IF NOT EXISTS vetting (
+  kind TEXT NOT NULL,
+  id TEXT NOT NULL,
+  verdict TEXT NOT NULL,
+  reason TEXT NOT NULL DEFAULT '',
+  at TEXT NOT NULL,
+  acted TEXT,
+  data TEXT,
+  PRIMARY KEY (kind, id)
+);

@@ -53,6 +53,10 @@ C('cc00000000000003', 'Coral Coast Links', 'new', 'scan', day(-4), 'Bargara', '4
 C('tt00000000000004', 'Test Course', 'no', 'user', day(-6), null, null);
 db.prepare("INSERT INTO fixes (id, course, data, created, who, proof) VALUES ('f1', 'riverside0000000', '{}', ?, '7d31aa0c11', 1), ('f2', 'lakeside00000000', '{}', ?, 'c0ffee1234', 0)").run(day(0), day(-3));
 db.prepare("UPDATE courses SET src = 'osm+user', card_src = 'scan', card_at = ? WHERE id = 'highfield0000000'").run(day(-2));
+// What the AI first look said (worker/vet.mjs).
+db.prepare("INSERT INTO vetting (kind, id, verdict, reason, at, acted, data) VALUES ('course', 'pv00000000000001', 'unsure', 'Real name, but every hole par 4', ?, NULL, NULL), ('fix', 'f2', 'real', 'Believable change to one hole', ?, NULL, NULL)").run(day(0), day(0));
+C('ms00000000000009', 'msrybm', 'no', 'user', day(-2), null, null);
+db.prepare("INSERT INTO vetting (kind, id, verdict, reason, at, acted, data) VALUES ('course', 'ms00000000000009', 'junk', 'Random letters, default pars', ?, 'rejected', NULL)").run(day(0));
 db.prepare("INSERT INTO history (course, at, name, holes, data, status, src) VALUES ('ws00000000000002', ?, 'Woodlands Golf Club', 18, '{}', 'new', 'scan')").run(day(-2) + ' 06:41:10');
 
 // More made-up player courses, so the lists have pages.
@@ -67,7 +71,9 @@ const TYPES = { woff2: 'font/woff2', svg: 'image/svg+xml' };
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname.startsWith('/admin') || url.pathname.startsWith('/api/')) {
-    const o = await worker.fetch(new Request('http://localhost' + url.pathname + url.search, { method: req.method }), env);
+    const chunks = []; for await (const c of req) chunks.push(c);
+    const body = req.method === 'POST' ? Buffer.concat(chunks) : undefined;
+    const o = await worker.fetch(new Request('http://' + req.headers.host + url.pathname + url.search, { method: req.method, headers: { origin: req.headers.origin || '', 'content-type': req.headers['content-type'] || '' }, body, redirect: 'manual' }), env);
     res.writeHead(o.status, Object.fromEntries(o.headers)); res.end(Buffer.from(await o.arrayBuffer())); return;
   }
   const f = path.join(here, '../site', path.normalize(url.pathname));

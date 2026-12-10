@@ -23,6 +23,7 @@ import { decide, tellingWords, nameKey, strictNameKey, namesThis, rudeName } fro
 import { pickSpot, fromOf, NEAR_KM, ROUGH_KM } from './place.mjs';
 import { admin } from './admin.mjs';
 import { refreshStores } from './stores.mjs';
+import { vetQueue } from './vet.mjs';
 import { oopsReport, oopsServer, oopsTidy } from './oops.mjs';
 
 const CORS = { 'access-control-allow-origin': '*' };
@@ -81,7 +82,7 @@ export default {
 async function nightly(env, ctx) {
     await rollUp(env);
     await env.DB.prepare('DELETE FROM limits WHERE day < ?').bind(dayString(-1)).run();
-    const stores = refreshStores(env).catch(() => {});
+    const stores = Promise.all([refreshStores(env).catch(() => {}), vetQueue(env).catch(() => {})]);
     if (ctx && ctx.waitUntil) ctx.waitUntil(stores); else await stores;
     if (!auto(env)) return;
     await env.DB.prepare('DELETE FROM fixes WHERE created < ?').bind(dayString(-KEEP_DAYS)).run();
