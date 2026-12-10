@@ -10,11 +10,14 @@
   // A round swiped left shows a red Delete behind it; a long swipe deletes it straight away. Either way the
   // round only goes from the list at first, with an Undo at the bottom for a few seconds; it is deleted for
   // good once that note goes, the Rounds tab is left, or the app goes to the background.
-  var OPEN = 88, openId = null, g = null, swallow = false, pending = null;
+  var OPEN = 70, openId = null, g = null, swallow = false, pending = null;
   function fgOf(t) { return t && t.closest ? t.closest('.v-Rounds .sw-fg') : null; }
+  // The row slides; the round red button behind it fades and grows in as it shows.
   function setX(el, x, anim) {
     el.style.transition = anim ? 'transform .22s cubic-bezier(.2,.8,.2,1)' : 'none';
     el.style.transform = x ? 'translateX(' + x + 'px)' : '';
+    var btn = el.parentNode.querySelector('.sw-del'), k = Math.min(1, -x / OPEN);
+    if (btn) { btn.style.transition = anim ? '' : 'none'; btn.style.opacity = k; btn.style.transform = 'scale(' + (0.7 + 0.3 * k) + ')'; }
   }
   function closeOpen() {
     if (!openId) return;
