@@ -17,7 +17,7 @@
 
   <section aria-label="Round settings" style="margin-top: 28px; border-top: {{setRule}}; padding-top: {{setPad}}px">
     <sc-if value="{{hasTees}}">
-    <div style="display: flex; align-items: center; height: 52px">
+    <div style="display: flex; align-items: center; height: 46px">
       <span id="tees-label" style="width: 64px; flex: none; font-size: 15px; color: #A0A0A3">Tees</span>
       <div role="group" aria-labelledby="tees-label" style="flex: 1; display: grid; grid-template-columns: repeat({{teeCols}}, minmax(0, 1fr))">
         <sc-for list="{{tees}}" as="t">
@@ -31,7 +31,7 @@
     </div>
     </sc-if>
     <sc-if value="{{hasHoles}}">
-    <div style="display: flex; align-items: center; height: 52px">
+    <div style="display: flex; align-items: center; height: 46px">
       <span id="holes-label" style="width: 64px; flex: none; font-size: 15px; color: #A0A0A3">Holes</span>
       <div role="group" aria-labelledby="holes-label" style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
         <sc-for list="{{holes}}" as="o">
@@ -43,7 +43,7 @@
     </div>
     </sc-if>
     <sc-if value="{{hasStart}}">
-    <div style="display: flex; align-items: center; height: 52px">
+    <div style="display: flex; align-items: center; height: 46px">
       <span id="start-label" style="width: 64px; flex: none; font-size: 15px; color: #A0A0A3">Start</span>
       <div role="group" aria-labelledby="start-label" style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
         <sc-for list="{{starts}}" as="o">
@@ -54,7 +54,7 @@
       </div>
     </div>
     </sc-if>
-    <div style="display: flex; align-items: center; height: 52px">
+    <div style="display: flex; align-items: center; height: 46px">
       <span id="fmt-label" style="width: 64px; flex: none; font-size: 15px; color: #A0A0A3">Scoring</span>
       <div role="group" aria-labelledby="fmt-label" style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
         <sc-for list="{{formats}}" as="o">
@@ -75,7 +75,7 @@
     </div>
     <ol aria-labelledby="order-label" style="list-style: none; margin: 0; padding: 0">
       <sc-for list="{{order}}" as="p">
-        <li style="display: flex; align-items: center; height: 54px; gap: 16px">
+        <li style="display: flex; align-items: center; height: 48px; gap: 16px">
           <span style="width: 18px; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 20px; color: #A0A0A3">{{p.n}}</span>
           <span style="flex: 1; min-width: 0; font-size: 21px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.name}}</span>
           <sc-if value="{{p.hasHcp}}">
@@ -93,7 +93,7 @@
         </li>
       </sc-for>
       <sc-if value="{{adding}}">
-        <li style="display: flex; align-items: center; height: 54px; gap: 16px">
+        <li style="display: flex; align-items: center; height: 48px; gap: 16px">
           <span style="width: 18px; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 20px; color: #A0A0A3">{{addN}}</span>
           <input class="pname" data-k="pname" type="text" placeholder="Name" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" value="{{draft}}" onChange="{{setDraft}}" onKeydown="{{draftKey}}" onBlur="{{draftDone}}" style="flex: 1; min-width: 0; height: 44px; border: 0; border-bottom: 1px solid {{accent}}; padding: 0; background: none; color: #EAEAEA; font-size: 21px; outline: none">
         </li>
@@ -125,21 +125,6 @@
     </div>
   </section>
 
-  <sc-if value="{{hasLast}}">
-  <section aria-labelledby="lasttime-label" style="margin-top: 30px">
-    <div style="height: 28px; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0; font-size: 15px; color: #A0A0A3">
-      <span id="lasttime-label">Last time here</span>
-      <span>{{last.date}}</span>
-    </div>
-    <a href="{{last.href}}" style="display: flex; flex-direction: column; padding-top: 12px; color: #EAEAEA; text-decoration: none">
-      <span style="display: flex; justify-content: space-between; align-items: baseline">
-        <span style="font-size: 17px">{{last.who}}</span>
-        <span><span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 26px; line-height: 1">{{last.score}}</span> <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">{{last.vs}}</span></span>
-      </span>
-      <span aria-hidden="true" style="display: flex; gap: 3px; margin-top: 10px"><sc-for list="{{last.strip}}" as="c"><span style="flex: 1; height: 6px; border-radius: 2px; background: {{c}}"></span></sc-for></span>
-    </a>
-  </section>
-  </sc-if>
   <div style="flex: 1; min-height: 20px"></div>
   <button onClick="{{start}}" style="flex: none; height: 56px; border: 0; border-radius: 16px; background: {{accent}}; color: #171719; font: inherit; font-size: 18px; font-weight: 600; cursor: pointer">Start round</button>
 </div>

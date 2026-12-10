@@ -335,55 +335,58 @@
                 v: v == null ? (here ? '_' : '·') : v,
                 color: v == null ? (here ? ctx.accent : '#5A5A5D') : S.paint(st, v, r.course.par[j]),
                 cls: v == null ? '' : S.mark(st, v, r.course.par[j]),
-                bg: j === h ? COL : 'transparent'
+                bg: j === h ? COL : 'transparent', j: j
               };
             });
             return {
               name: pl.name, cells: cells, sum: !any ? '' : stb ? sum(idx.map(function (j) { return sf[i].each[j]; })) : (vsMode && parSum ? L.vsPar(over) : total),
               selected: on ? 'true' : 'false', label: 'Score ' + pl.name,
               bg: on ? '#1F1F22' : 'transparent', weight: on ? 600 : 400, nameColor: on ? ctx.accent : '#EAEAEA',
-              select: function () { ctx.set({ sel: i }); }
+              // Tapping a hole's cell goes to that hole for this player; tapping the name just picks the player.
+              select: function (e) {
+                var c = e && e.target && e.target.closest ? e.target.closest('[data-h]') : null, j = c ? Number(c.getAttribute('data-h')) : h;
+                if (j === h || holes.indexOf(j) < 0) return ctx.set({ sel: i });
+                ctx.ui.menu = false; ctx.ui.more = false; ctx.ui.sel = i;
+                ctx.update(function () { r.hole = j; });
+              }
             };
           })
         };
       });
 
       var current = r.players[sel].s[h], base = par || 4;
-      function key(v) {
-        var on = current === v, word = !par ? '' : stb ? pts(L.points(v, par, sf[sel].shots[h])) : L.wordFor(v, par);
+      // Every score from an ace to four over sits in one row, par in the middle and lit first. It swipes sideways,
+      // and opens on the score already given (or par), so the common scores are always under the thumb.
+      function key(v, word, aria, onPick, on) {
+        var col = par ? S.paint(st, v, par) : '#EAEAEA';
         return {
-          n: v, word: word, on: on ? 'true' : 'false', aria: v + (word ? ', ' + word : ''),
-          color: S.paint(st, v, par), cls: S.mark(st, v, par),
-          line: on ? '#EAEAEA' : 'transparent', sub: on ? '#EAEAEA' : '#A0A0A3',
-          pick: function () { pick(v); }
+          n: v, word: word, on: on ? 'true' : 'false', mid: v === base && !word.match(/^Pick|^More/) ? 'true' : 'false', aria: aria,
+          color: col, tint: col + '22', cls: S.mark(st, v, par), pick: onPick
         };
       }
-      // Everyday scores run birdie to triple. Eagles, aces and anything past triple sit under Other, and the
-      // last key there adds one more stroke at a time, for the hole nobody wants to talk about.
-      var keys = [], extra = [], v, top = base + 6;
-      for (v = base - 1; v <= base + 3; v++) keys.push(key(v));
-      for (v = Math.max(1, base - 3); v < base - 1; v++) extra.push(key(v));
-      for (v = base + 4; v <= top; v++) extra.push(key(v));
-      var past = current != null && current > top;
+      var dial = [], v, top = base + 4;
+      for (v = 1; v <= top; v++) (function (v) {
+        var word = !par ? '' : stb ? pts(L.points(v, par, sf[sel].shots[h])) : L.wordFor(v, par);
+        dial.push(key(v, word, v + (word ? ', ' + word : ''), function () { pick(v); }, current === v));
+      })(v);
       // In Stableford nobody counts past the score that earns nothing: picking up records exactly that score.
       var wipe = par ? par + 2 + (stb ? sf[sel].shots[h] : 0) : null;
-      // When that score has a key of its own, the key is the one lit, not both.
-      var pickedUp = current === wipe && !keys.concat(extra).some(function (k) { return k.n === wipe; });
-      if (stb && wipe != null) extra.push({
-        n: wipe, word: 'Pick up', on: pickedUp ? 'true' : 'false', aria: 'Pick up, no points',
-        color: '#A0A0A3', cls: '', line: pickedUp ? '#EAEAEA' : 'transparent', sub: pickedUp ? '#EAEAEA' : '#A0A0A3',
-        pick: function () { pick(wipe); }
-      });
-      else extra.push({
-        n: past ? current : '+', word: past ? 'Add one' : 'More', on: past ? 'true' : 'false', aria: 'One more stroke',
-        color: past ? S.paint(st, current, par) : '#A0A0A3', cls: '', line: 'transparent', sub: past ? '#EAEAEA' : '#A0A0A3',
-        pick: function () {
-          var row = r.players[sel].s;
-          P.app.tick();
-          ctx.update(function () { row[h] = Math.min(30, Math.max(top, row[h] || 0) + 1); });
-        }
-      });
-      var other = current != null && (current < base - 1 || current > base + 3);
+      if (stb && wipe != null && wipe > top) dial.push(key(wipe, 'Pick up', 'Pick up, no points', function () { pick(wipe); }, current === wipe));
+      var past = current != null && current > top && !(stb && current === wipe);
+      dial.push(Object.assign(key(past ? current : top + 1, past ? 'Add one' : 'More', 'One more stroke', function () {
+        var row = r.players[sel].s;
+        P.app.tick();
+        ctx.update(function () { row[h] = Math.min(30, Math.max(top, row[h] || 0) + 1); });
+      }, past), past ? {} : { n: '+', color: '#A0A0A3', tint: '#A0A0A322', cls: '' }));
+      var focus = current == null ? base : current;
+      // Keep the lit score in the middle of the row whenever the screen is drawn.
+      setTimeout(function () {
+        var row = document.querySelector('.v-Main .dial');
+        if (!row) return;
+        var keysEl = row.querySelectorAll('.key'), k = null;
+        for (var i = 0; i < keysEl.length; i++) if (dial[i] && dial[i].n === focus) { k = keysEl[i]; break; }
+        if (k) row.scrollLeft = k.offsetLeft - (row.clientWidth - k.offsetWidth) / 2;
+      }, 0);
       var t = L.totals(r, sel), at = order.indexOf(h);
       if (ui.shown !== h + ':' + sel) {
         ui.shown = h + ':' + sel;
@@ -398,12 +401,9 @@
         tableCls: st.settings.scores === 'classic' ? 'cl' : '',
         head: r.course.name + (r.course.tee && r.course.tee.name ? ' · ' + r.course.tee.name + ' tees' : ''),
         holeNo: h + 1, holeTitle: 'Hole ' + (h + 1), facts: facts(st, r, h),
-        nines: blocks, keys: keys, extra: extra,
+        nines: blocks, dial: dial,
         // Names get the room they need, up to a point: past that they are set a little smaller, then cut.
         nameW: nameW, nameSize: nameSize,
-        moreOpen: !!ui.more, toggleMore: function () { ctx.set({ more: !ui.more }); },
-        otherN: other ? current : '…', otherCls: other ? S.mark(st, current, par) : '',
-        otherColor: other ? S.paint(st, current, par) : '#A0A0A3', otherSub: other ? '#EAEAEA' : '#A0A0A3', otherLine: other ? '#EAEAEA' : 'transparent',
         pickLabel: r.players[sel].name + ' on hole ' + (h + 1) + (stb ? shotsWord(sf[sel].shots[h]) : ''),
         pickTotal: !t.thru ? 'Not started' : (stb ? pts(sf[sel].points) : t.over == null ? t.strokes : L.vsPar(t.over, 'Level')) + ' thru ' + t.thru,
         menuOpen: !!ui.menu, toggleMenu: function () { ctx.set({ menu: !ui.menu }); },
@@ -471,10 +471,11 @@
       function rows(idx) {
         return idx.map(function (h) {
           return {
-            label: (h + 1) + (par[h] ? ' · Par ' + par[h] : ''), si: withIndex && r.course.si[h] ? ' ' + r.course.si[h] : '',
+            label: h + 1, par: par[h] ? 'Par ' + par[h] : '', si: withIndex && r.course.si[h] ? ' · ' + r.course.si[h] : '',
             cells: r.players.map(function (p) {
-              var v = p.s[h];
-              return { v: v == null ? '·' : v, color: v == null ? '#5A5A5D' : S.paint(st, v, par[h]), cls: v == null ? '' : S.mark(st, v, par[h]) };
+              var v = p.s[h], col = v == null ? '#5A5A5D' : S.paint(st, v, par[h]);
+              return { v: v == null ? '·' : v, color: col, cls: v == null ? '' : S.mark(st, v, par[h]),
+                bg: v == null || st.settings.scores === 'classic' || !par[h] ? 'transparent' : col + '24' };
             })
           };
         });
@@ -519,6 +520,27 @@
     }
   };
 
+  // How the round went against par, hole by hole in the order played: a line, with a dot per hole in its colour.
+  function runChart(r, me) {
+    var s = r.players[me].s, par = r.course.par, order = L.playOrder(r).filter(function (h) { return s[h] != null && par[h]; });
+    if (order.length < 3) return { hasRun: false };
+    var run = 0, pts = order.map(function (h) { run += s[h] - par[h]; return { h: h, run: run }; });
+    var runs = pts.map(function (p) { return p.run; }), hi = Math.max(0, Math.max.apply(null, runs)) + 1, lo = Math.min(0, Math.min.apply(null, runs)) - 1;
+    // Over par climbs: the line ends at the final score against par.
+    function y(v) { return ((hi - v) / (hi - lo) * 100); }
+    function x(i) { return pts.length === 1 ? 50 : i / (pts.length - 1) * 100; }
+    var mid = pts[Math.floor((pts.length - 1) / 2)];
+    return {
+      hasRun: true, zeroTop: y(0).toFixed(2), runEnd: L.vsPar(run),
+      runPath: 'M' + pts.map(function (p, i) { return x(i).toFixed(2) + ' ' + y(p.run).toFixed(2); }).join(' L'),
+      runDots: pts.map(function (p, i) { return { x: x(i).toFixed(2), y: y(p.run).toFixed(2), c: L.colorFor(s[p.h], par[p.h]) }; }),
+      runFirst: 'Hole ' + (pts[0].h + 1), runMid: 'Hole ' + (mid.h + 1), runLast: 'Hole ' + (pts[pts.length - 1].h + 1),
+      runLabel: 'Against par through the round, finishing ' + L.vsPar(run)
+    };
+  }
+
+  P.runChart = runChart;
+
   // ---- Round summary: my own card ----
   P.views.summary = {
     tpl: 'Summary',
@@ -527,20 +549,23 @@
       if (!r) return { redirect: '#/' };
       var me = L.meIndex(r), mine = r.players[me].s, par = r.course.par, holes = L.holesIn(r);
       var front = holes.filter(function (i) { return i < 9; }), back = holes.filter(function (i) { return i >= 9; });
-      var two = front.length > 0 && back.length > 0, a = two ? front : holes, t = L.totals(r, me), c = L.counts(r, me), totalPar = L.parOf(r);
+      var two = front.length > 0 && back.length > 0, a = two ? front : holes, t = L.totals(r, me), totalPar = L.parOf(r);
       // A single nine has the width to itself, so it also keeps a running count against par, hole by hole.
       var run = 0, running = !two && holes.every(function (h) { return par[h]; });
       function half(idx) {
         return idx.map(function (h) {
           var v = mine[h];
           if (v != null && par[h]) run += v - par[h];
-          return { n: h + 1, par: par[h] || '', s: v == null ? '·' : v, color: v == null ? '#5A5A5D' : S.paint(st, v, par[h]), cls: v == null ? '' : S.mark(st, v, par[h]),
+          var col = v == null ? '#5A5A5D' : S.paint(st, v, par[h]);
+          return { n: h + 1, par: par[h] || '', s: v == null ? '·' : v, color: col, cls: v == null ? '' : S.mark(st, v, par[h]),
+            // In colour, each score sits on a soft tile of its own colour; classic marks stand on their own.
+            bg: v == null || st.settings.scores === 'classic' || !par[h] ? 'transparent' : col + '24',
             run: v == null ? '' : L.vsPar(run) };
         });
       }
       function strokes(idx) { var got = idx.filter(function (h) { return mine[h] != null; }); return got.length ? sum(got.map(function (h) { return mine[h]; })) : ''; }
       function parSum(idx) { return sum(idx.map(function (h) { return par[h]; })) || ''; }
-      return {
+      return Object.assign({
         title: r.course.name,
         tableCls: st.settings.scores === 'classic' ? 'cl' : '',
         cardHref: '#/card/' + r.id, share: function () { P.shareCard(st, r); },
@@ -552,11 +577,7 @@
         front: half(a), back: two ? half(back) : [],
         outLabel: two || a[0] === 0 && par.length === 18 ? 'Out' : (a[0] >= 9 ? 'In' : 'Total'),
         out: strokes(a), in: strokes(back), outPar: parSum(a), inPar: parSum(back),
-        strip: S.strip(r, me), stripLabel: 'Each hole in order, coloured by result',
-        counts: [['Birdies', c.under, '#6AA8F0'], ['Pars', c.par, '#4DBB7F'], ['Bogeys', c.bogey, '#E9B949'], ['Doubles+', c.worse, '#EF8A4C']].map(function (x, i) {
-          return { label: x[0], n: x[1], color: x[1] ? x[2] : '#6E6E72', rule: i ? '1px solid #4A4A4D' : '0' };
-        })
-      };
+      }, runChart(r, me));
     }
   };
 

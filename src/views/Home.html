@@ -1,4 +1,4 @@
-<div class="screen v-Home" style="--px: 20px; --pb: 84px; position: relative; display: flex; flex-direction: column">
+<div class="screen v-Home" style="--px: 20px; --pb: calc(var(--tabh) + 34px - var(--sab)); position: relative; display: flex; flex-direction: column">
 
   <header style="display: flex; align-items: center; justify-content: space-between; height: 48px; margin-right: -14px; flex: none">
     <span style="font-size: 17px; color: #A0A0A3">{{today}}</span>
@@ -44,44 +44,4 @@
     </div>
   </section>
 
-  <sc-if value="{{hasByPar}}">
-  <section aria-labelledby="again-label" style="margin-top: 40px">
-    <div style="height: 28px; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0; font-size: 15px; color: #A0A0A3">
-      <span id="again-label">Scoring by par</span>
-      <span>{{byParNote}}</span>
-    </div>
-    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
-      <sc-for list="{{byPar}}" as="p">
-        <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 14px; border-left: {{p.rule}}">
-          <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 36px; line-height: 1.1">{{p.avg}}</span>
-          <span style="font-size: 14px; color: #A0A0A3">{{p.label}} <span style="font-family: 'Source Serif 4', Georgia, serif; color: {{p.color}}">{{p.over}}</span></span>
-        </div>
-      </sc-for>
-    </div>
-  </section>
-  </sc-if>
-
-  <sc-if value="{{hasLast}}">
-  <section aria-labelledby="last-label" style="margin-top: 40px">
-    <div style="height: 28px; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0">
-      <span id="last-label" style="font-size: 15px; color: #A0A0A3">Last round</span>
-      <a href="#/rounds" style="font-size: 15px; color: #A0A0A3; text-decoration: none">All rounds &#8250;</a>
-    </div>
-    <a href="{{last.href}}" style="display: flex; flex-direction: column; padding-top: 12px; color: #EAEAEA; text-decoration: none">
-      <span style="display: flex; justify-content: space-between; align-items: baseline">
-        <span style="font-size: 19px">{{last.course}}</span>
-        <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 26px; line-height: 1">{{last.score}}</span>
-      </span>
-      <span style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 2px">
-        <span style="font-size: 14px; color: #A0A0A3">{{last.date}}</span>
-        <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 15px; color: #A0A0A3">{{last.vs}}</span>
-      </span>
-      <span aria-hidden="true" style="display: flex; gap: 3px; margin-top: 10px">
-        <sc-for list="{{last.strip}}" as="c">
-          <span style="flex: 1; height: 6px; border-radius: 2px; background: {{c}}"></span>
-        </sc-for>
-      </span>
-    </a>
-  </section>
-  </sc-if>
 </div>

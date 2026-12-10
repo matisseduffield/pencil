@@ -1,4 +1,4 @@
-<div class="screen v-Rounds" style="--px: 20px; --pb: 84px; position: relative; display: flex; flex-direction: column">
+<div class="screen v-Rounds" style="--px: 20px; --pb: calc(var(--tabh) + 34px - var(--sab)); position: relative; display: flex; flex-direction: column">
 
   <header style="display: flex; align-items: center; height: 48px; flex: none">
     <h1 style="margin: 0; font-size: 17px; font-weight: 400; color: #A0A0A3">Rounds</h1>
@@ -31,6 +31,7 @@
   </sc-if>
 
   <sc-if value="{{any}}">
+  <sc-if value="{{manyYears}}">
   <div role="group" aria-label="Year" style="display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 6px; flex: none; min-height: 44px">
     <sc-for list="{{years}}" as="y">
       <button aria-pressed="{{y.on}}" onClick="{{y.pick}}" style="height: 44px; border: 0; padding: 0; background: none; font: inherit; font-size: 20px; color: {{y.fg}}; cursor: pointer">
@@ -38,10 +39,18 @@
       </button>
     </sc-for>
   </div>
+  </sc-if>
 
-  <p style="margin: 6px 0 0; flex: none; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 20px"><sc-for list="{{facts}}" as="x"><span style="color: #6E6E72">{{x.dot}}</span>{{x.t}}</sc-for></p>
+  <div class="tiles" style="margin-top: 12px; flex: none">
+    <sc-for list="{{tiles}}" as="t">
+      <div>
+        <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 28px; line-height: 1.1">{{t.v}}</span>
+        <span style="font-size: 14px; color: #A0A0A3">{{t.label}}</span>
+      </div>
+    </sc-for>
+  </div>
 
-  <div style="margin-top: 14px">
+  <div style="margin-top: 22px">
     <sc-for list="{{months}}" as="m">
       <section aria-label="{{m.name}}">
         <div style="position: sticky; top: var(--sat); z-index: 1; background: #171719; height: 40px; box-sizing: border-box; padding-bottom: 6px; display: flex; justify-content: space-between; align-items: end; border-bottom: 1px solid #BDBDC0; font-size: 15px">
@@ -49,11 +58,21 @@
           <span style="color: #A0A0A3">{{m.note}}</span>
         </div>
         <sc-for list="{{m.rounds}}" as="r">
-          <a href="{{r.href}}" aria-label="{{r.aria}}" style="display: grid; grid-template-columns: 58px minmax(0, 1fr) 40px 44px; align-items: center; height: 44px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
-            <span style="font-size: 15px; color: #A0A0A3">{{r.date}}</span>
-            <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.course}}<span style="font-size: 13px; color: #8D8F96">{{r.tag}}</span></span>
-            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 21px; font-weight: {{r.weight}}">{{r.gross}}</span>
-            <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 15px; color: #A0A0A3">{{r.toPar}}</span>
+          <a href="{{r.href}}" aria-label="{{r.aria}}" style="display: grid; grid-template-columns: 40px minmax(0, 1fr) 52px; column-gap: 12px; align-items: center; height: 62px; border-bottom: 1px solid #232326; color: #EAEAEA; text-decoration: none; font-variant-numeric: lining-nums tabular-nums">
+            <span style="display: flex; flex-direction: column; align-items: center; line-height: 1">
+              <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px">{{r.day}}</span>
+              <span style="font-size: 12px; color: #8D8F96; margin-top: 3px">{{r.wd}}</span>
+            </span>
+            <span style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+              <span style="font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.course}}<span style="font-size: 13px; color: #8D8F96">{{r.tag}}</span></span>
+              <span aria-hidden="true" style="display: flex; gap: 2px">
+                <sc-for list="{{r.strip}}" as="c"><span style="flex: 1; max-width: 14px; height: 4px; border-radius: 1px; background: {{c}}"></span></sc-for>
+              </span>
+            </span>
+            <span style="display: flex; flex-direction: column; align-items: flex-end; line-height: 1">
+              <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 22px; font-weight: {{r.weight}}; color: {{r.scoreColor}}">{{r.gross}}</span>
+              <span style="font-family: 'Source Serif 4', Georgia, serif; font-size: 14px; color: #A0A0A3; margin-top: 4px">{{r.toPar}}</span>
+            </span>
           </a>
         </sc-for>
       </section>

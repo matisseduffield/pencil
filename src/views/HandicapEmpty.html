@@ -1,4 +1,4 @@
-<div class="screen v-HandicapEmpty" style="--px: 20px; --pb: 84px; position: relative; display: flex; flex-direction: column">
+<div class="screen v-HandicapEmpty" style="--px: 20px; --pb: calc(var(--tabh) + 34px - var(--sab)); position: relative; display: flex; flex-direction: column">
 
   <header style="display: flex; align-items: center; height: 48px; flex: none">
     <h1 style="margin: 0; font-size: 17px; font-weight: 400; color: #A0A0A3">Handicap</h1>
@@ -59,19 +59,4 @@
     </sc-for>
   </section>
 
-  <sc-if value="{{hasStats}}">
-    <section aria-labelledby="so-far" style="margin-top: 30px">
-      <div style="height: 28px; padding-bottom: 6px; display: flex; align-items: end; border-bottom: 1px solid #BDBDC0">
-        <span id="so-far" style="font-size: 15px; color: #A0A0A3">So far</span>
-      </div>
-      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-top: 14px">
-        <sc-for list="{{counts}}" as="k">
-          <div style="display: flex; flex-direction: column; align-items: center; gap: 2px">
-            <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 36px; line-height: 1.1; color: {{k.c}}">{{k.n}}</span>
-            <span style="font-size: 14px; color: #A0A0A3">{{k.label}}</span>
-          </div>
-        </sc-for>
-      </div>
-    </section>
-  </sc-if>
 </div>

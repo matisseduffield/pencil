@@ -32,6 +32,8 @@
 
 /* Room for the status bar and the home bar. A phone either gives these itself or the app around the page sets them. */
 :root { --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); }
+/* The tab bar sits partly over the home bar's strip, so it takes less of the screen; --tabh is its whole height. */
+:root { --tabpad: max(4px, calc(var(--sab) - 22px)); --tabh: calc(61px + var(--tabpad)); }
 html { background: #171719; color-scheme: dark; -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
@@ -86,14 +88,14 @@ input { font: inherit; border-radius: 0; }
   z-index: 5;
   background: #121214;
   border-top: 1px solid #2A2A2D;
-  padding-bottom: var(--sab);
+  padding-bottom: var(--tabpad);
 }
 #tabs nav {
   max-width: 480px;
   margin: 0 auto;
-  height: 68px;
+  height: 60px;
   box-sizing: border-box;
-  padding: 4px 6px 6px;
+  padding: 4px 6px 0;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
@@ -115,3 +117,7 @@ input { font: inherit; border-radius: 0; }
 
 /* Text fields the app adds outside the designs. */
 .pname::placeholder { color: #5A5A5D; }
+
+/* A row of three figures, each on its own soft tile. */
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tiles > div { background: #1F1F22; border-radius: 12px; padding: 10px 4px 9px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }

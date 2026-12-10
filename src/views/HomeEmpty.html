@@ -33,7 +33,7 @@ body:has(.v-HomeEmpty) #tabs a[aria-label="New round"] { animation: cup 3.4s inf
   body:has(.v-HomeEmpty) #tabs a[aria-label="New round"] { animation: none; }
 }
 </style>
-<div class="screen v-HomeEmpty" style="--px: 20px; --pb: 84px; position: relative; display: flex; flex-direction: column">
+<div class="screen v-HomeEmpty" style="--px: 20px; --pb: calc(var(--tabh) + 34px - var(--sab)); position: relative; display: flex; flex-direction: column">
 
   <header style="display: flex; align-items: center; justify-content: space-between; height: 48px; margin-right: -14px; flex: none">
     <span style="font-size: 17px; color: #A0A0A3">{{today}}</span>
