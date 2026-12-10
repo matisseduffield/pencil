@@ -276,6 +276,7 @@
     });
     Object.keys(st.hcps).forEach(function (name) { if (st.friends.indexOf(name) < 0) delete st.hcps[name]; });
   }
+  P.removeRound = removeRound;
   function shotsWord(n) { return n > 0 ? ' \u00b7 ' + n + (n === 1 ? ' shot' : ' shots') : n < 0 ? ' \u00b7 gives one' : ''; }
   function everyoneDone(r) { return r.players.every(function (_, i) { return L.isComplete(r, i); }); }
   function finish(st, r) {
@@ -411,7 +412,7 @@
         atStart: at === 0, prevLabel: 'Hole ' + (at === 0 ? h + 1 : order[at - 1] + 1), prevColor: at === 0 ? 'transparent' : '#A0A0A3',
         isLast: h === lastHole, notLast: h !== lastHole, nextLabel: h === lastHole ? '' : 'Hole ' + (order[at + 1] + 1),
         prev: function () { if (at > 0) go(order[at - 1]); }, next: function () { if (h !== lastHole) go(order[at + 1]); },
-        playing: st.current === r.id, cardHref: '#/card/' + r.id,
+        playing: st.current === r.id,
         finishLabel: r.done ? 'Done' : 'Finish round',
         finish: function () {
           // A finished round opened to correct a score just goes back to its summary.
@@ -459,64 +460,13 @@
     }
   };
 
-  // ---- Scorecard: every player, every hole ----
+  // The old every-player Card screen: its scores now live on the round's summary (one player at a time) and,
+  // while playing, on the hole screen. An old address still lands somewhere sensible.
   P.views.card = {
-    tpl: 'Scorecard',
+    tpl: 'Summary',
     vals: function (ctx) {
-      var st = ctx.state, r = S.roundFor(ctx);
-      if (!r) return { redirect: '#/' };
-      var holes = L.holesIn(r), par = r.course.par, withIndex = st.settings.holeInfo === 'index' && r.course.si;
-      var front = holes.filter(function (i) { return i < 9; }), back = holes.filter(function (i) { return i >= 9; });
-      var two = front.length > 0 && back.length > 0;
-      function rows(idx) {
-        return idx.map(function (h) {
-          return {
-            label: h + 1, par: par[h] ? 'Par ' + par[h] : '', si: withIndex && r.course.si[h] ? ' · ' + r.course.si[h] : '',
-            cells: r.players.map(function (p) {
-              var v = p.s[h], col = v == null ? '#5A5A5D' : S.paint(st, v, par[h]);
-              return { v: v == null ? '·' : v, color: col, cls: v == null ? '' : S.mark(st, v, par[h]),
-                bg: v == null || st.settings.scores === 'classic' || !par[h] ? 'transparent' : col + '24' };
-            })
-          };
-        });
-      }
-      function sums(idx) {
-        return r.players.map(function (p) {
-          var got = idx.filter(function (h) { return p.s[h] != null; });
-          return got.length ? sum(got.map(function (h) { return p.s[h]; })) : '';
-        });
-      }
-      function label(word, idx) { var p = sum(idx.map(function (h) { return par[h]; })); return word + (p ? ' · Par ' + p : ''); }
-      var totalPar = L.parOf(r), at = r.hole == null ? holes[0] : r.hole;
-      // The label column is as wide as its longest line; the players share what is left of the screen.
-      var SERIF = "'Source Serif 4', Georgia, serif", names = r.players.map(function (p) { return p.name; });
-      var labels = [label('Out', front), label('In', back), label('Total', holes), 'Vs par', 'Handicap'];
-      var labW = Math.ceil(Math.max.apply(null, labels.map(function (t) { return S.textW(t, '20px ' + SERIF); }))) + 6;
-      var screenW = Math.min(window.innerWidth || 390, 520), colW = (screenW - 40 - 8 - labW) / names.length;
-      return {
-        title: 'Scorecard',
-        labW: labW, nameSize: S.sizeFor(names, colW - 5, 21, 12, SERIF),
-        tableCls: st.settings.scores === 'classic' ? 'cl' : '',
-        head: r.course.name + ' · ' + (r.done ? L.fmtDate(r.date) : 'Hole ' + (at + 1)),
-        share: function () { P.shareCard(st, r); },
-        cols: r.players.length,
-        names: r.players.map(function (p) { return p.name; }),
-        two: two, front: rows(two ? front : holes), back: two ? rows(back) : [],
-        outLabel: label('Out', front), inLabel: label('In', back), totalLabel: label('Total', holes),
-        outs: sums(front), ins: sums(back), totals: sums(holes),
-        hasPar: totalPar > 0,
-        vs: r.players.map(function (_, i) { var t = L.totals(r, i); return t.thru && t.over != null ? L.vsPar(t.over) : ''; }),
-        hasPts: r.fmt === 'stableford',
-        hcps: r.players.map(function (p) { return hcpText(p.hcp || 0); }),
-        pts: r.players.map(function (_, i) { var x = r.fmt === 'stableford' ? L.stableford(r, i) : null; return x && x.thru ? x.points : ''; }),
-        canEdit: r.done, editHref: '#/round/' + r.id,
-        removeLabel: ctx.ui.sure ? 'Tap again to delete' : 'Delete round', removeColor: ctx.ui.sure ? '#EC6A6E' : '#8D8F96',
-        remove: function () {
-          if (!ctx.ui.sure) return ctx.set({ sure: true });
-          ctx.update(function (s) { removeRound(s, r.id); });
-          ctx.go('#/rounds', true);
-        }
-      };
+      var r = S.roundFor(ctx);
+      return { redirect: !r ? '#/' : r.done ? '#/summary/' + r.id : '#/round' };
     }
   };
 
@@ -541,13 +491,13 @@
 
   P.runChart = runChart;
 
-  // ---- Round summary: my own card ----
+  // ---- Round summary: one player's card at a time (yours first); a group round names everyone above it ----
   P.views.summary = {
     tpl: 'Summary',
     vals: function (ctx) {
       var st = ctx.state, r = S.roundFor(ctx);
       if (!r) return { redirect: '#/' };
-      var me = L.meIndex(r), mine = r.players[me].s, par = r.course.par, holes = L.holesIn(r);
+      var mine0 = L.meIndex(r), me = ctx.ui.who != null && r.players[ctx.ui.who] ? ctx.ui.who : mine0, mine = r.players[me].s, par = r.course.par, holes = L.holesIn(r);
       var front = holes.filter(function (i) { return i < 9; }), back = holes.filter(function (i) { return i >= 9; });
       var two = front.length > 0 && back.length > 0, a = two ? front : holes, t = L.totals(r, me), totalPar = L.parOf(r);
       // A single nine has the width to itself, so it also keeps a running count against par, hole by hole.
@@ -568,7 +518,25 @@
       return Object.assign({
         title: r.course.name,
         tableCls: st.settings.scores === 'classic' ? 'cl' : '',
-        cardHref: '#/card/' + r.id, share: function () { P.shareCard(st, r); },
+        share: function () { ctx.set({ menu: false, sure: false }); P.shareCard(st, r); },
+        menuOpen: !!ctx.ui.menu, toggleMenu: function () { ctx.set({ menu: !ctx.ui.menu, sure: false }); },
+        editHref: '#/round/' + r.id,
+        removeLabel: ctx.ui.sure ? 'Tap again to delete' : 'Delete round', removeColor: ctx.ui.sure ? '#EC6A6E' : '#EAEAEA',
+        remove: function () {
+          if (!ctx.ui.sure) return ctx.set({ sure: true });
+          ctx.update(function (s) { removeRound(s, r.id); });
+          ctx.back('#/rounds');
+        },
+        // A group round: everyone's score in a row, tap a name to see their card.
+        group: r.players.length > 1, solo: r.players.length === 1,
+        who: r.players.map(function (p, i) {
+          var tt = L.totals(r, i), on = i === me;
+          return {
+            name: p.name, score: r.fmt === 'stableford' ? (L.stableford(r, i).points || 0) + ' pts' : tt.thru ? tt.strokes : S.DASH,
+            on: on ? 'true' : 'false', fg: on ? '#EAEAEA' : '#8D8F96', line: on ? '#EAEAEA' : 'transparent',
+            pick: function () { ctx.set({ who: i, menu: false, sure: false }); }
+          };
+        }),
         course: r.course.name,
         line1: r.players[me].name + ' · ' + (r.fmt === 'stableford' ? pts(L.stableford(r, me).points) + ' · ' : '') + t.strokes + (t.over == null ? '' : ' (' + L.vsPar(t.over) + ')'),
         line2: L.fmtDate(r.date, 'long') + (totalPar ? ' · Par ' + totalPar : ''),

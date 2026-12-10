@@ -25,10 +25,10 @@ const SHOTS = {
   courses: ['all', '#/courses'], course: ['all', '#/course/riverside'], 'course-bare': ['all', '#/course/highfield'],
   settings: ['all', '#/settings'], about: ['all', '#/about'], whatsnew: ['all', '#/whatsnew'],
   play: ['all', '#/play'], new: ['all', '#/new/riverside'], 'new-nine': ['all', '#/new/oldquarry'],
-  round: ['playing', '#/round'], end: ['playing', '#/end'], card: ['playing', '#/card'],
-  'card-done': ['all', '#/card/demo23'], summary: ['all', '#/summary/demo23'], add: ['all', '#/add'], 'rounds-empty': ['new', '#/rounds'],
+  round: ['playing', '#/round'], end: ['playing', '#/end'],
+  summary: ['all', '#/summary/demo23'], add: ['all', '#/add'], 'rounds-empty': ['new', '#/rounds'],
   scan: ['all', '#/scan'], 'scan-check': ['all', '#/scan', 'scan'], 'add-for': ['all', '#/add/for/echunga'], welcome: ['none', '#/welcome'],
-  'round-stb': ['stb', '#/round'], 'card-stb': ['stb', '#/card'], edit: ['all', '#/edit/riverside'], 'home-stb': ['stb', '#/'],
+  'round-stb': ['stb', '#/round'], edit: ['all', '#/edit/riverside'], 'home-stb': ['stb', '#/'],
   share: ['all', '#/share/demo23'], 'share-card': ['all', '#/share/demo23/card'], 'share-group': ['all', '#/share/demo23/group'],
 };
 fs.mkdirSync(out, { recursive: true });

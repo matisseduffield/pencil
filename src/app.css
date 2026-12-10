@@ -108,12 +108,14 @@ input { font: inherit; border-radius: 0; }
   background: #E9B949; color: #171719; text-align: center; font-size: 13px; font-weight: 500;
 }
 
-/* Classic scorecard marks. The bottom padding centres the numeral in its shape; see design notes. */
-.mk { display: inline-flex; align-items: center; justify-content: center; width: 1.3em; height: 1.3em; box-sizing: border-box; line-height: 1; padding-bottom: .08em; }
-.mk-b { border: 1.25px solid currentColor; border-radius: 50%; }
-.mk-e { border: 1.25px solid currentColor; border-radius: 50%; outline: 1.25px solid currentColor; outline-offset: 2px; }
-.mk-o { border: 1.25px solid currentColor; border-radius: 3px; }
-.mk-d { border: 1.25px solid currentColor; border-radius: 3px; outline: 1.25px solid currentColor; outline-offset: 2px; }
+/* Classic scorecard marks: circle one under, double circle two or more under, square one over, double square
+   two or more over. Every shape is the same size, and a double draws its second line inside the first, so
+   nothing reaches past the box into the lines around it. The bottom padding centres the numeral. */
+.mk { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 1.4em; height: 1.4em; box-sizing: border-box; line-height: 1; padding-bottom: .08em; }
+.mk-b, .mk-e { border: 1.25px solid currentColor; border-radius: 50%; }
+.mk-o, .mk-d { border: 1.25px solid currentColor; border-radius: 3px; }
+.mk-e::after, .mk-d::after { content: ''; position: absolute; inset: 2px; border: 1.25px solid currentColor; border-radius: inherit; pointer-events: none; }
+.mk-d::after { border-radius: 1.5px; }
 
 /* Text fields the app adds outside the designs. */
 .pname::placeholder { color: #5A5A5D; }

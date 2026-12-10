@@ -149,7 +149,10 @@
         var lr = done[done.length - 1], me = L.meIndex(lr), lt = L.totals(lr, me), lp = lr.course.par, ls = lr.players[me].s;
         var cells = L.holesIn(lr).map(function (h) {
           var x = ls[h], col = x == null ? '#5A5A5D' : S.paint(st, x, lp[h]);
-          return { n: h + 1, s: x == null ? '·' : x, color: col, bg: x == null || !lp[h] ? '#1F1F22' : col + '24' };
+          // Classic: plain tiles, with the card's circles and squares drawn on the score.
+          var classic = st.settings.scores === 'classic';
+          return { n: h + 1, s: x == null ? '·' : x, color: col, cls: x == null ? '' : S.mark(st, x, lp[h]),
+            bg: x == null || !lp[h] || classic ? '#1F1F22' : col + '24' };
         });
         v.formTitle = 'Last round';
         v.last = {
