@@ -7,7 +7,14 @@
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
 	<key>NSPrivacyAccessedAPITypes</key>
-	<array/>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array><string>CA92.1</string></array>
+		</dict>
+	</array>
 	<!-- What leaves the phone: a scorecard photo that is scanned, a course or card that is added to the
 	     shared library, and a position rounded to about a kilometre when nearby courses are asked for.
 	     None of that is tied to a person. Signing in (optional) keeps an email address and a copy of the
