@@ -89,14 +89,17 @@ export async function dropFix(env, fixId, v) {
 }
 
 export async function vetQueue(env, { client = null, limit = A_RUN } = {}) {
-  if (!client && !env.ANTHROPIC_API_KEY && !env.CLAUDE) return { looked: 0 };
-  client = client || env.CLAUDE || new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  client = client || env.CLAUDE || (env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }) : null);
+  if (!client) env = { ...env, AI_FROM: '' };
   const news = (await env.DB.prepare("SELECT id, name, place, cc, data, lat FROM courses c WHERE status = 'new' AND NOT EXISTS (SELECT 1 FROM vetting v WHERE v.kind = 'course' AND v.id = c.id) ORDER BY created LIMIT ?").bind(limit).all()).results;
   const fixes = (await env.DB.prepare("SELECT f.id, f.course, f.data, c.data AS now, c.place, c.cc, c.status FROM fixes f JOIN courses c ON c.id = f.course WHERE NOT EXISTS (SELECT 1 FROM vetting v WHERE v.kind = 'fix' AND v.id = f.id) ORDER BY f.created LIMIT ?").bind(limit).all()).results;
   let looked = 0;
   const out = { looked: 0, junk: 0, real: 0, unsure: 0, live: 0, ruled: 0 };
   let asked = (await env.DB.prepare("SELECT COUNT(*) AS n FROM vetting WHERE at = ? AND verdict IN ('junk', 'real', 'unsure') AND reason NOT LIKE 'Rule: %'").bind(today()).first()).n || 0;
-  const askOnce = async text => { if (asked >= ASKS_A_DAY) return null; asked++; return ask(client, text).catch(() => null); };
+  // The model is asked only from AI_FROM (wrangler.toml, a date: the privacy policy gives notice first). Before
+  // that, and with no date set, only the free rules above run and the rest waits for the owner.
+  const modelOn = !!env.AI_FROM && today() >= env.AI_FROM;
+  const askOnce = async text => { if (!modelOn || asked >= ASKS_A_DAY) return null; asked++; return ask(client, text).catch(() => null); };
   for (const c of news) {
     if (looked++ >= limit) break;
     const data = JSON.parse(c.data);
