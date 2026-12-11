@@ -35,9 +35,10 @@
     commit();
     openId = null;
     pending = { id: id, timer: setTimeout(commit, 5000) };
+    P.app.tick();
     P.render();
   }
-  function undo() { if (!pending) return; clearTimeout(pending.timer); pending = null; P.render(); }
+  function undo() { if (!pending) return; clearTimeout(pending.timer); pending = null; P.app.tick(); P.render(); }
   document.addEventListener('visibilitychange', function () { if (document.hidden) commit(); });
   document.addEventListener('pointerdown', function (e) {
     swallow = false;
@@ -403,6 +404,7 @@
           if (base || lib) { course.name = kept.name; course.lib = true; }  // a library course keeps its name
           if (kept && kept.lat != null) { course.lat = kept.lat; course.lng = kept.lng; }
           ctx.update(function (s) { s.courses[course.id] = course; });
+          P.app.ok();
           // A new course, the first card for a library course, or a correction to a card: all are sent on.
           P.lib.add(Object.assign(base ? { for: base.id } : old ? { fix: old.id } : {}, course));
           // A corrected card steps back to the course page it was opened from; a new course goes on to a round.
