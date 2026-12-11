@@ -447,6 +447,20 @@
     return { course: out };
   }
 
+  // A course with no card, played anyway (`round.openCard`): each hole was given its par as it was played.
+  // What is now known of the course's pars, from that round and from earlier ones (`course.draft`, with 0
+  // where a hole has none yet), and the course's card once every hole has a par. Null if there is nothing new.
+  function learnCard(course, round) {
+    var n = round && round.course && round.course.par ? round.course.par.length : 0;
+    if (!round.openCard || !course || course.par.length || (n !== 9 && n !== 18)) return null;
+    var had = Array.isArray(course.draft) && course.draft.length === n ? course.draft : [];
+    var draft = round.course.par.map(function (p, i) { p = Number(p || had[i]); return p >= 3 && p <= 6 ? p : 0; });
+    if (!draft.some(function (p) { return p; })) return null;
+    if (draft.some(function (p) { return !p; })) return { draft: draft, card: null };
+    var out = cleanCourse({ name: course.name, par: draft, si: null, tees: course.tees, lat: course.lat, lng: course.lng });
+    return { draft: draft, card: out.error ? null : out.course };
+  }
+
   // A name as it is searched: small letters and digits only, one space between words. "St Michael's" and
   // "st michaels" come out the same, as do "Ōhope" and "ohope", "Coolangatta & Tweed" and "coolangatta and tweed".
   function searchKey(text) {
@@ -551,7 +565,7 @@
     expectedNine: expectedNine, pairedDifferential: pairedDifferential, isNine: isNine,
     indexFrom: indexFrom, handicap: handicap, indexBefore: indexBefore, ratingOf: ratingOf,
     courseHandicap: courseHandicap, shotsFor: shotsFor, points: points, stableford: stableford, liveCard: liveCard,
-    totalMetres: totalMetres, toYards: toYards, fromYards: fromYards, parseHcp: parseHcp, fmtHcp: fmtHcp, km: km, kmLabel: kmLabel, cleanCourse: cleanCourse, searchKey: searchKey, found: found,
+    totalMetres: totalMetres, toYards: toYards, fromYards: fromYards, parseHcp: parseHcp, fmtHcp: fmtHcp, km: km, kmLabel: kmLabel, cleanCourse: cleanCourse, learnCard: learnCard, searchKey: searchKey, found: found,
     joinStates: joinStates, isoDate: isoDate, parseDate: parseDate, fmtDate: fmtDate, fmtInt: fmtInt, newId: newId, round1: round1
   };
 });

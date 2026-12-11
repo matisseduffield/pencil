@@ -168,6 +168,8 @@
         shoot: shoot, shootLabel: cam.stream ? 'Take the photo' : 'Open the camera',
         titleColor: ui.said && !ui.busy ? AMBER : '#EAEAEA',
         heading: w.base ? w.base.name : 'Add a course',
+        // No card to hand: a library course can be played without one, each hole's par given as it is played.
+        canSkip: !!w.base && !w.fixing && !S.hasCard(w.base) && !ui.busy, skipHref: w.base ? S.openHref(w.base) : '',
         busy: !!ui.busy, controls: ui.busy ? 0.35 : 1, frame: ui.busy ? ctx.accent : '#EAEAEA',
         pick: pick,
         typeHref: w.fixing ? '#/edit/' + w.base.id : '#/add' + (w.base ? '/for/' + w.base.id : w.typed ? '/' + encodeURIComponent(w.typed) : '')
