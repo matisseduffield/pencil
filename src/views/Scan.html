@@ -9,7 +9,10 @@
     <a href="#/courses" data-back aria-label="Close" style="width: 44px; height: 44px; color: #EAEAEA; display: flex; align-items: center; justify-content: center; text-decoration: none">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
     </a>
-    <span style="font-size: 17px; color: #A0A0A3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{heading}}</span>
+    <span style="flex: 1; min-width: 0; font-size: 17px; color: #A0A0A3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{heading}}</span>
+    <sc-if value="{{canSkip}}">
+      <a href="{{skipHref}}" data-replace style="height: 44px; padding: 0 14px; display: flex; align-items: center; font-size: 17px; font-weight: 500; color: {{accent}}; text-decoration: none">Skip</a>
+    </sc-if>
   </header>
 
   <div style="flex: 1; min-height: 16px; max-height: 68px"></div>

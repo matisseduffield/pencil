@@ -112,8 +112,15 @@
     vals: function (ctx) {
       var st = ctx.state, ui = ctx.ui, c = st.courses[ctx.args[0]];
       if (!c) return { redirect: '#/play' };
-      if (!S.hasCard(c)) return { redirect: S.playHref(c) };
+      // '#/new/<id>/open': a course with no card, played anyway. The round starts with no pars (or the ones
+      // earlier rounds found) and the hole screen takes each hole's par as it is played.
+      var open = !S.hasCard(c) && ctx.args[1] === 'open', known = open ? S.draftOf(c) : null;
+      if (!S.hasCard(c) && !open) return { redirect: S.playHref(c) };
       if (S.current(st)) return { redirect: '#/round' };
+      if (open) {
+        if (!ui.count) ui.count = known ? known.length : 18;
+        c = Object.assign({}, c, { par: known || Array.from({ length: ui.count }, function () { return 0; }), si: null });
+      }
       if (!ui.players) {
         ui.players = usualGroup(st);
         ui.tee = defaultTee(c, st.settings.tee);
@@ -145,6 +152,7 @@
       // button away from under the finger that is tapping it.
       function leave() { setTimeout(function () { if (ctx.live() && /^#\/new\//.test(location.hash)) commit(); }, 250); }
       var hasTees = c.tees.length > 1, hasHoles = n === 18, stb = ui.fmt === 'stableford';
+      var unknown = open && c.par.some(function (p) { return !p; });
       // My own handicap for the day follows the tee until I type one.
       // A nine-hole course is reckoned as played twice (Stableford then halves it), so a rating for the nine on
       // its own, in the thirties, is doubled to match.
@@ -161,6 +169,14 @@
           var o = choice(ui.fmt === f[0]);
           o.label = f[1];
           o.pick = function () { ctx.set({ fmt: f[0] }); };
+          return o;
+        }),
+        // With no card, nothing says whether the course has nine holes or eighteen: the player does.
+        hasSizes: open && !known, hasOpenNote: unknown, hasShape: !unknown,
+        sizes: [18, 9].map(function (k) {
+          var o = choice(n === k);
+          o.label = k + ' holes';
+          o.pick = function () { ctx.set({ count: k, play: 'all', start: 0 }); };
           return o;
         }),
         orderTitle: stb ? 'Tee order and handicaps' : 'Tee order',
@@ -213,9 +229,11 @@
         hasFriends: friends.length > 0 && players.length < 4,
         friends: friends.map(function (f) { return { name: f, add: function () { addPlayer(f); ctx.set({}); } }; }),
         holeN: n,
-        shapeNote: n === 9 ? (par ? 'Par ' + par : '') : ui.play === 'all' ? (par ? 'Out ' + sum(c.par.slice(0, 9)) + ' · In ' + sum(c.par.slice(9)) : '') : ui.play === 'front' ? 'Holes 1 to 9' : 'Holes 10 to 18',
+        shapeNote: unknown ? 'Par set as you play' : n === 9 ? (par ? 'Par ' + par : '') : ui.play === 'all' ? (par ? 'Out ' + sum(c.par.slice(0, 9)) + ' · In ' + sum(c.par.slice(9)) : '') : ui.play === 'front' ? 'Holes 1 to 9' : 'Holes 10 to 18',
         shape: c.par.map(function (p, i) {
           var on = i >= from && i < to;
+          // A hole with no par yet is a low grey mark.
+          if (!p) return { h: 4, c: on ? '#48484C' : '#2A2A2D', label: n === 9 || [0, 8, 9, 17].indexOf(i) >= 0 ? i + 1 : '' };
           return { h: { 3: 10, 4: 18, 5: 26, 6: 26 }[p] || 18, c: on ? (S.GREEN[p] || S.GREEN[4]) : '#2A2A2D', label: n === 9 || [0, 8, 9, 17].indexOf(i) >= 0 ? i + 1 : '' };     // nine holes have room for every number
         }),
         hasLast: !!lastHere,
@@ -239,6 +257,7 @@
             });
             var made = s.rounds[s.rounds.length - 1];
             if (onTen) made.start = 9;
+            if (open) made.openCard = true;
             if (stb) {
               made.fmt = 'stableford';
               made.players.forEach(function (p) { if (!p.me && p.hcp != null) s.hcps[p.name] = p.hcp; });
@@ -262,7 +281,7 @@
   // ---- Hole entry ----
   function facts(st, r, h) {
     var out = [], c = r.course;
-    if (c.par[h]) out.push({ t: 'Par ' + c.par[h], c: '#EAEAEA' });
+    if (c.par[h] && !r.openCard) out.push({ t: 'Par ' + c.par[h], c: '#EAEAEA' });
     if (c.tee && c.tee.m && c.tee.m[h]) out.push({ t: S.dist(c.tee.m[h], st.settings.units) + ' ' + S.unit(st.settings.units), c: '#EAEAEA' });
     if (c.si && c.si[h]) out.push({ t: 'Index ' + c.si[h], c: '#A0A0A3' });
     return out;
@@ -283,6 +302,9 @@
   function finish(st, r) {
     r.done = true;
     if (st.current === r.id) st.current = null;
+    // Played at a course with no card: once every hole has its par, that is the course's card, sent on like one typed in.
+    var card = S.settleCard(st, r);
+    if (card) P.lib.add(Object.assign({ for: card.id }, card));
     P.review(st);
   }
 
@@ -403,6 +425,15 @@
         tableCls: st.settings.scores === 'classic' ? 'cl' : '',
         head: r.course.name + (r.course.tee && r.course.tee.name ? ' · ' + r.course.tee.name + ' tees' : ''),
         holeNo: h + 1, holeTitle: 'Hole ' + (h + 1), facts: facts(st, r, h),
+        // A course played before it had a card: this hole's par is one tap, and can be put right the same way.
+        hasParPick: !!r.openCard, parAsk: par ? '#EAEAEA' : ctx.accent,
+        parPick: [3, 4, 5].map(function (v) {
+          var on = par === v;
+          return {
+            v: v, on: on ? 'true' : 'false', aria: 'Par ' + v, fg: on ? '#171719' : '#EAEAEA', bg: on ? '#EAEAEA' : 'transparent', ring: on ? '#EAEAEA' : '#5A5A5D',
+            pick: function () { P.app.tick(); ctx.update(function () { r.course.par[h] = v; }); }
+          };
+        }),
         nines: blocks, dial: dial,
         // Names get the room they need, up to a point: past that they are set a little smaller, then cut.
         nameW: nameW, nameSize: nameSize,

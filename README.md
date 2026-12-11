@@ -70,6 +70,14 @@ stored again and that list updated. Privacy and Terms are far too long for a boa
   (`P.read` tidies it exactly as a normal load does) and replaces everything after a second tap.
 - Typed-in courses are sent to the library but should only be shown to other people once approved, so nobody
   can publish a rude name. That rule belongs to the server.
+- A course with no card can be played anyway (since 1.1.8; two in five library courses have a card, so the
+  first round somewhere new used to start with scanning or typing one). The scan screen for such a course has
+  Skip, which opens New round at `#/new/<id>/open`: Course asks 18 or 9 holes, and the round starts with no
+  pars (`round.openCard`). The hole screen then shows Par with 3, 4 and 5 beside the hole number: one tap gives
+  the hole its par, and another puts it right. A hole scored before its par is given is plain, as any hole with
+  no par is. When the round ends, its pars are kept on the course as `draft` (0 where a hole has none yet), and
+  a later round there starts from them; once every hole has a par the draft is the course's card (`L.learnCard`,
+  `S.settleCard`), saved as the phone's own and sent to the library as a typed card is. New round says so.
 - Scanning a card is built end to end (`src/app/40-scan.js`): `#/scan` takes or chooses a photo with a plain file
   input (the phone's own camera screen, no live viewfinder), redraws it smaller, and sends it; `#/scan/check`
   shows what was read with doubtful numbers in amber; tapping a hole opens the type-it-in screen to fix it.

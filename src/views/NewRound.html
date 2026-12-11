@@ -30,6 +30,18 @@
       </div>
     </div>
     </sc-if>
+    <sc-if value="{{hasSizes}}">
+    <div style="display: flex; align-items: center; height: 46px">
+      <span id="sizes-label" style="width: 64px; flex: none; font-size: 15px; color: #A0A0A3">Course</span>
+      <div role="group" aria-labelledby="sizes-label" style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
+        <sc-for list="{{sizes}}" as="o">
+          <button aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="height: 44px; border: 0; padding: 0; background: none; font: inherit; font-size: 18px; color: {{o.fg}}; cursor: pointer; display: flex; align-items: center; justify-content: center">
+            <span style="padding-bottom: 3px; border-bottom: 2px solid {{o.line}}">{{o.label}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
     <sc-if value="{{hasHoles}}">
     <div style="display: flex; align-items: center; height: 46px">
       <span id="holes-label" style="width: 64px; flex: none; font-size: 15px; color: #A0A0A3">Holes</span>
@@ -113,6 +125,7 @@
       <span id="shape-label">The holes</span>
       <span>{{shapeNote}}</span>
     </div>
+    <sc-if value="{{hasShape}}">
     <div aria-hidden="true" style="display: grid; grid-template-columns: repeat({{holeN}}, minmax(0, 1fr)); column-gap: 3px; align-items: end; height: 26px; margin-top: 14px">
       <sc-for list="{{shape}}" as="h">
         <span style="height: {{h.h}}px; border-radius: 2px; background: {{h.c}}; transition: background .2s"></span>
@@ -123,6 +136,10 @@
         <span>{{h.label}}</span>
       </sc-for>
     </div>
+    </sc-if>
+    <sc-if value="{{hasOpenNote}}">
+      <p style="margin: 12px 0 0; font-size: 13px; text-wrap: balance; color: #8D8F96">The pars you set become this course’s card, for you and other players.</p>
+    </sc-if>
   </section>
 
   <div style="flex: 1; min-height: 20px"></div>

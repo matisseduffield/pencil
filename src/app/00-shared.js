@@ -73,6 +73,22 @@
     hasCard: function (c) { return c.par.length > 0; },
     // Where tapping a course goes when starting a round: straight in, or to typing its card first.
     playHref: function (c) { return c.par.length ? '#/new/' + c.id : '#/scan/for/' + c.id; },
+    // A round at a course with no card yet: nothing is scanned or typed first, and each hole is given its par
+    // as it is played (`round.openCard`; the hole screen offers 3, 4 and 5). What is learned is kept on the
+    // course as `draft`, a par a hole with 0 where none is known, until every hole has one: then it is the card.
+    openHref: function (c) { return '#/new/' + c.id + '/open'; },
+    draftOf: function (c) { return c && !c.par.length && Array.isArray(c.draft) && (c.draft.length === 9 || c.draft.length === 18) ? c.draft : null; },
+    // A round played that way has ended: its pars go into the course's draft, and a draft with every hole in it
+    // becomes the course's card, here and (returned, for sending on) in the library. Null when there is no new card.
+    settleCard: function (st, r) {
+      var c = st.courses[r.courseId], got = L.learnCard(c, r);
+      if (!got) return null;
+      if (!got.card) { c.draft = got.draft; return null; }
+      var card = got.card;
+      card.id = c.id; card.name = c.name; card.mine = true; card.lib = true;
+      st.courses[c.id] = card;
+      return card;
+    },
     courseLine: function (c) {
       if (!c.par.length) return 'No card yet';
       var par = c.par.reduce(function (t, p) { return t + p; }, 0);
@@ -206,6 +222,9 @@
       if (P.state.courses[c.id] && P.state.courses[c.id].mine) return;
       var saved = { id: c.id, name: c.name, par: c.par, si: c.si || null, tees: c.tees };
       if (c.lat != null && c.lng != null) { saved.lat = c.lat; saved.lng = c.lng; }
+      // Pars found by playing a course that still has no card stay with it (S.draftOf).
+      var draft = S.draftOf(P.state.courses[c.id]);
+      if (draft && !saved.par.length) saved.draft = draft;
       delete P.state.courses[c.id];                  // put back at the end: the most lately seen are kept longest
       P.state.courses[c.id] = saved;
     });

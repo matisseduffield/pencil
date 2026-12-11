@@ -416,3 +416,48 @@ test('an account copy joins with this phone: nothing played on either is lost', 
   // Nothing saved: this phone as it is.
   assert.equal(L.joinStates(here, null), here);
 });
+
+// ---- a course with no card, played anyway: each hole is given its par as it is played ----
+const BLANK_TEE = [{ name: '', dot: '#EAEAEA', m: null, rating: null, slope: null }];
+const noCard = (extra = {}) => ({ id: 'echunga', name: 'Echunga Golf Club', par: [], si: null, tees: BLANK_TEE, lat: -35.1, lng: 138.79, ...extra });
+const openRound = (par, extra = {}) => ({ id: 'o', date: '2026-12-12', done: true, play: 'all', courseId: 'echunga', openCard: true, course: { name: 'Echunga Golf Club', par, si: null, tee: BLANK_TEE[0] }, players: [{ name: 'Sam', me: true, s: par.map(p => p || null) }], ...extra });
+
+test('a round with a par on every hole gives a course with no card its card', () => {
+  const got = L.learnCard(noCard(), openRound(PAR));
+  assert.deepEqual(got.card.par, PAR);
+  assert.equal(got.card.name, 'Echunga Golf Club');
+  assert.equal(got.card.si, null);
+  assert.equal(got.card.lat, -35.1);
+  assert.equal(L.learnCard(noCard(), openRound(PAR.slice(0, 9))).card.par.length, 9);
+});
+
+test('pars for some of the holes are kept until the rest are known', () => {
+  const front = PAR.map((p, i) => (i < 9 ? p : 0));
+  const first = L.learnCard(noCard(), openRound(front, { play: 'front' }));
+  assert.equal(first.card, null);
+  assert.deepEqual(first.draft, front);
+  // The back nine another day: the two together are the card. A par given again replaces the old one.
+  const back = PAR.map((p, i) => (i >= 9 ? p : i === 0 ? 5 : 0));
+  const second = L.learnCard(noCard({ draft: first.draft }), openRound(back, { play: 'back' }));
+  assert.deepEqual(second.card.par, [5].concat(PAR.slice(1)));
+});
+
+test('nothing is learned from an ordinary round, a course that has its card, or a round with no pars', () => {
+  assert.equal(L.learnCard(noCard(), openRound(PAR, { openCard: undefined })), null);
+  assert.equal(L.learnCard(noCard({ par: PAR }), openRound(PAR)), null);
+  assert.equal(L.learnCard(undefined, openRound(PAR)), null);
+  assert.equal(L.learnCard(noCard(), openRound(PAR.map(() => 0))), null);
+  // A draft of another size (nine holes then, eighteen now) is not mixed in, and a par no hole has is left out.
+  const odd = L.learnCard(noCard({ draft: [3, 3, 3, 3, 3, 3, 3, 3, 3] }), openRound(PAR.map((p, i) => (i === 0 ? 9 : i === 1 ? 4 : 0))));
+  assert.deepEqual(odd.draft, [0, 4].concat(PAR.slice(2).map(() => 0)));
+  assert.equal(odd.card, null);
+});
+
+test('a round with holes that have no par yet still adds up', () => {
+  const r = openRound([4, 0, 3].concat(PAR.slice(3).map(() => 0)), { done: false });
+  r.players[0].s = [5, 6, 3].concat(PAR.slice(3).map(() => null));
+  const t = L.totals(r, 0);
+  assert.equal(t.strokes, 14);
+  assert.equal(t.thru, 3);
+  assert.equal(L.colorFor(6, 0), '#EAEAEA');
+});
