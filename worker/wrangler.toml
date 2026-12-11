@@ -30,6 +30,9 @@ AUTO_FROM = "2026-12-17"
 # From this day a course a player adds is matched to an unnamed course on the map for its position
 # (worker/place.mjs). The website said so the day before.
 PLACE_FROM = "2026-12-04"
+# From this day the AI first look at what players send (worker/vet.mjs) asks Claude Haiku; before it only the free
+# rule checks run. The privacy policy says so from 11 December 2026 (14 days' notice, as the terms promise).
+AI_FROM = "2026-12-25"
 # The owner's dashboard at /admin (worker/admin.mjs) opens only with a token from this Cloudflare Access team and
 # application (docs/dashboard.md). Neither is a secret. Store keys are secrets: see worker/stores.mjs.
 ACCESS_TEAM = "teloone.cloudflareaccess.com"
