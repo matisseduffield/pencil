@@ -4,7 +4,7 @@ import { memoryDb, seed, DEMO_COURSES } from '../scripts/d1.mjs';
 import { vetQueue, ownerDecides } from '../worker/vet.mjs';
 
 const PAR = [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 3, 5, 4, 4, 3, 4, 4, 5];
-const env = () => { const DB = memoryDb(); seed(DB, DEMO_COURSES); return { DB }; };
+const env = (extra = { AI_FROM: '2026-01-01' }) => { const DB = memoryDb(); seed(DB, DEMO_COURSES); return { DB, ...extra }; };
 // A pretend model: the verdict depends on the name it is shown.
 const model = (calls = []) => ({ messages: { create: async req => {
   calls.push(req);
@@ -74,4 +74,13 @@ test('plain rules turn down test names and key-mashing without asking the model,
   seed(e.DB, many);
   for (let k = 0; k < 5; k++) await vetQueue(e, { client: model(calls) });
   assert.equal(calls.length, 60);
+});
+
+test('before AI_FROM only the free rules run: nothing goes to the model', async () => {
+  const e = env({ AI_FROM: '2999-01-01' }), calls = [];
+  seed(e.DB, [{ id: 'wait000000000001', name: 'Royal Melbourne', par: PAR, status: 'new' }, { id: 'wait000000000002', name: 'Test Course', par: PAR, status: 'new' }]);
+  await vetQueue(e, { client: model(calls) });
+  assert.equal(calls.length, 0);
+  assert.equal(status(e, 'wait000000000001'), 'new');
+  assert.equal(status(e, 'wait000000000002'), 'no');
 });
