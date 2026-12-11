@@ -115,8 +115,13 @@
       try { port.postMessage(JSON.stringify(msg)); } catch (e) { return false; }
       return true;
     },
-    // A tick under the thumb, where the phone allows it.
-    tick: function () { P.app.send({ type: 'haptic' }); }
+    // A tick under the thumb, where the phone allows it: for a score key or a small change. The other
+    // three are for the moments that matter: a firm tap as something starts, the phone's "done" as
+    // something is saved, and its "no" when something could not be done.
+    tick: function () { P.app.send({ type: 'haptic' }); },
+    tap: function () { P.app.send({ type: 'haptic', kind: 'tap' }); },
+    ok: function () { P.app.send({ type: 'haptic', kind: 'ok' }); },
+    no: function () { P.app.send({ type: 'haptic', kind: 'no' }); }
   };
   // Hold to delete: a button marked data-hold fills up while it is pressed, and only once it is full does
   // its tap count. A quick tap just shows the fill start, so it is clear what to do.

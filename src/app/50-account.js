@@ -199,6 +199,7 @@
   var toast = 0;
   function done(ctx, first) {
     clearTimeout(toast);
+    P.app.ok();
     P.account.note = true;
     toast = setTimeout(function () { P.account.note = false; P.render(); }, 2200);
     if (first) ctx.go(P.state.me ? '#/' : '#/welcome/name', true);
@@ -212,9 +213,14 @@
     pending = null;
     if (!p || !p.ctx.live()) return;
     var ctx = p.ctx;
-    if (!msg || msg.error || !msg.idToken) return ctx.set({ busy: false, bad: msg && msg.error === 'cancel' ? '' : BAD.unavailable });
+    if (!msg || msg.error || !msg.idToken) {
+      // Closing Apple's or Google's sheet is a choice, not a failure.
+      var shut = msg && msg.error === 'cancel';
+      if (!shut) P.app.no();
+      return ctx.set({ busy: false, bad: shut ? '' : BAD.unavailable });
+    }
     call('/' + msg.provider, { method: 'POST', body: msg.nonce ? { idToken: msg.idToken, nonce: msg.nonce } : { idToken: msg.idToken } }).then(function (r) {
-      if (!r.ok) return ctx.live() && ctx.set({ busy: false, bad: BAD[r.why] || BAD.net });
+      if (!r.ok) { if (ctx.live()) { P.app.no(); ctx.set({ busy: false, bad: BAD[r.why] || BAD.net }); } return; }
       return arrive(r.data).then(function () { done(ctx, p.first); });
     });
   }
@@ -225,7 +231,7 @@
       var ui = ctx.ui, first = ctx.args[0] === 'first', step = ui.step || 'out';
       if (signedIn() && step === 'out') return { redirect: first ? '#/' : '#/account' };
       if (first) { try { localStorage.setItem(INTRO, '1'); } catch (e) { /* ignore */ } }
-      function say(why) { ctx.set({ busy: false, bad: BAD[why] || BAD.net }); }
+      function say(why) { P.app.no(); ctx.set({ busy: false, bad: BAD[why] || BAD.net }); }
       function send() {
         var email = String(ui.email || '').trim().toLowerCase();
         if (!okEmail(email)) return say('email');
@@ -234,6 +240,7 @@
           if (!ctx.live()) return;
           if (!r.ok) return say(r.why);
           ctx.set({ busy: false, step: 'code', code: '', email: email, sentAt: Date.now() });
+          P.app.tap();
           P.focus('code');
           tick();
         });
@@ -313,7 +320,7 @@
           ctx.set({ busy: true });
           remove().then(function (r) {
             if (!ctx.live()) return;
-            if (!r.ok) return ctx.set({ busy: false, sure: false, bad: BAD.delete });
+            if (!r.ok) { P.app.no(); return ctx.set({ busy: false, sure: false, bad: BAD.delete }); }
             ctx.go('#/settings', true);
           });
         }
