@@ -30,6 +30,8 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
     let config: ShellConfig
     private(set) var web: WKWebView!
     private let tick = UISelectionFeedbackGenerator()
+    private let tap = UIImpactFeedbackGenerator(style: .light)
+    private let note = UINotificationFeedbackGenerator()
 
     // "Courses near me": one reading at a time, to the nearest kilometre or so.
     private lazy var places: CLLocationManager = {
@@ -231,7 +233,13 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             // While the hole-by-hole screen is open, unless the player chose Auto-lock.
             UIApplication.shared.isIdleTimerDisabled = msg["on"] as? Bool ?? false
         case "haptic":
-            tick.selectionChanged()
+            // A tick by default (score keys), a light tap for a button, and the phone's own "done" and "no".
+            switch msg["kind"] as? String {
+            case "tap": tap.impactOccurred()
+            case "ok": note.notificationOccurred(.success)
+            case "no": note.notificationOccurred(.error)
+            default: tick.selectionChanged()
+            }
         case "review":
             // The page has seen real use: the App Store's own review sheet, if iOS shows it.
             StoreReview.ask(from: self)

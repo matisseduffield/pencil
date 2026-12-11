@@ -120,8 +120,8 @@ The screens are web code in `web/`. The app around them (Android now, iPhone nex
 - **`window.pencilApp`**, a message port (`postMessage(text)` out, `onmessage` in, JSON both ways). Without it the
   screens fall back to what a browser can do. `src/app/00-shared.js` wraps it as `P.app`.
   - page to app: `{type:'hello'}`, `{type:'share', text}`, `{type:'shareFile', name, mime, data}` (base64; a PNG
-    card picture, the CSV export or the JSON backup), `{type:'awake', on}` while the hole screen is open, `{type:'haptic'}` on a
-    score key, `{type:'forget'}` on Erase (the app deletes the last file it shared).
+    card picture, the CSV export or the JSON backup), `{type:'awake', on}` while the hole screen is open, `{type:'haptic', kind?}` (a tick on a
+    score key; `tap` as a round starts, `ok` when something is saved, `no` when something failed), `{type:'forget'}` on Erase (the app deletes the last file it shared).
   - app to page: `{type:'info', version, location, camera}` after hello and whenever it may have changed. The
     last two say what the phone has already allowed, so nearby courses can load and the camera can come on
     without asking again.

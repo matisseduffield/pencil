@@ -270,6 +270,7 @@
             s.friends = s.friends.slice(0, 12);
             Object.keys(s.hcps).forEach(function (name) { if (s.friends.indexOf(name) < 0) delete s.hcps[name]; });
           });
+          P.app.tap();
           ctx.go('#/round', true);
           ctx.done('play');
         }
@@ -449,6 +450,7 @@
           // A finished round opened to correct a score just goes back to its summary.
           if (r.done) return ctx.back('#/summary/' + r.id);
           if (!everyoneDone(r)) return ctx.go('#/end');
+          P.app.ok();
           ctx.update(function (s) { finish(s, r); });
           ctx.go('#/summary/' + r.id, true);
         }
@@ -476,6 +478,7 @@
         saveLabel: played === 0 ? 'Nothing to save' : partial ? 'Save ' + played + (played === 1 ? ' hole' : ' holes') : 'Save round',
         save: function () {
           if (!played) return;
+          P.app.ok();
           ctx.update(function (s) { finish(s, r); });
           ctx.go('#/summary/' + r.id, true);
           ctx.done('round');

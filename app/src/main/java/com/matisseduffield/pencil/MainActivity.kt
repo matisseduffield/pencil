@@ -379,8 +379,16 @@ class MainActivity : ComponentActivity() {
                 if (msg.optBoolean("on")) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
-            // System tap feedback; Android skips it if touch feedback is switched off.
-            "haptic" -> web.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            // System touch feedback; Android skips it if touch feedback is switched off. A tap by default, a tick
+            // for a small change, and from Android 11 its own "done" and "no" (a plain tap before that).
+            "haptic" -> web.performHapticFeedback(
+                when (msg.optString("kind")) {
+                    "tick" -> HapticFeedbackConstants.CLOCK_TICK
+                    "ok" -> if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
+                    "no" -> if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
+                    else -> HapticFeedbackConstants.VIRTUAL_KEY
+                },
+            )
             // The page has seen real use: Google Play's own review sheet, if Play shows it.
             "review" -> StoreReview.ask(this)
             // The round being played, in a notification that stays while it does (null: none is on).

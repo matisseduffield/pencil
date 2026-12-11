@@ -153,10 +153,11 @@
         pickFile: function (e) {
           var file = e.target.files && e.target.files[0];
           e.target.value = '';
-          if (!file || file.size > 8e6) return ctx.set({ found: null, bad: !!file });
+          if (!file || file.size > 8e6) { if (file) P.app.no(); return ctx.set({ found: null, bad: !!file }); }
           var reader = new FileReader();
           reader.onload = function () {
             var state = P.read(String(reader.result));
+            if (!state) P.app.no();
             ctx.set({ found: state, bad: !state });
           };
           reader.readAsText(file);

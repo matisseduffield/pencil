@@ -154,11 +154,13 @@
             S.scan = { course: out.course, unsure: out.unsure || [], photo: URL.createObjectURL(blob), back: '#/scan' + w.tail, base: w.base, typed: w.typed || '', fixing: !!w.fixing, proof: out.proof || null };
             ui.busy = false;
             if (ui.still) { URL.revokeObjectURL(ui.still); ui.still = null; }
+            P.app.ok();
             ctx.go('#/scan/check', true);
           });
         }).catch(function (err) {
           if (!ctx.live() || !/^#\/scan/.test(location.hash)) { ui.busy = false; return; }
           if (ui.still) { URL.revokeObjectURL(ui.still); ui.still = null; }
+          P.app.no();
           ctx.set({ busy: false, said: SAID[err && err.message] || UNAVAILABLE });
         });
       }
@@ -220,6 +222,7 @@
         course.mine = true;
         if (base) { course.name = base.name; course.lib = true; if (base.lat != null) { course.lat = base.lat; course.lng = base.lng; } }
         ctx.update(function (s) { s.courses[course.id] = course; });
+        P.app.ok();
         // The proof goes too: if the numbers are still the ones read, the server can share the card at once.
         var to = base ? (scan.fixing ? { fix: base.id } : { for: base.id }) : {};
         P.lib.add(Object.assign({ src: 'scan' }, to, scan.proof ? { proof: scan.proof } : {}, course));
