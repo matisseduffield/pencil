@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#171719">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0E1412">
 <title>Pencil: golf scoring</title>
 <meta name="description" content="Pencil is a golf scoring app for iPhone and Android. One tap a score in strokes or Stableford, scan a scorecard to add a course, and a handicap guide that keeps itself. On the App Store and Google Play.">
 <link rel="canonical" href="https://icant.golf/">
@@ -20,114 +21,54 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/img/touch-icon.png">
 <link rel="preload" href="/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=6">
+<link rel="stylesheet" href="/home.css?v=1">
 </head>
 <body>
-<ol class="strip round" aria-hidden="true">
-  <li class="p"></li><li class="g"></li><li class="p"></li><li class="p"></li><li class="b"></li><li class="g"></li>
-  <li class="p"></li><li class="p"></li><li class="d"></li><li class="g"></li><li class="p"></li><li class="p"></li>
-  <li class="g"></li><li class="p"></li><li class="b"></li><li class="p"></li><li class="g"></li><li class="p"></li>
-</ol>
-<main>
-  <header class="wrap hero">
-    <div class="pitch">
-      <img class="mark" src="/icon.svg" alt="" width="112" height="112">
-      <h1>Pencil</h1>
-      <p class="line">Keep score like it's on paper.</p>
-      <ul class="soon" aria-label="Where to get it">
-        <li><a href="https://apps.apple.com/au/app/pencil-golf-scorecard/id6840923291"><img src="/img/app-store-badge.svg" width="120" height="40" alt="Download on the App Store"></a></li>
-        <li class="play"><a href="https://play.google.com/store/apps/details?id=com.matisseduffield.pencil"><img src="/img/google-play-badge.png" width="646" height="250" alt="Get it on Google Play"></a></li>
-      </ul>
-    </div>
-    <div class="duo">
-      <figure class="phone reel"><img src="/img/hole.webp?v=2" width="780" height="1688" fetchpriority="high" alt="Scoring hole 7: a small scorecard for three players and a row of scores to tap, with par in the middle."><img src="/img/card.webp?v=2" width="780" height="1688" decoding="async" alt=""><img src="/img/summary.webp?v=2" width="780" height="1688" decoding="async" alt=""></figure>
-      <figure class="phone"><img src="/img/home.webp?v=2" width="780" height="1688" alt="The home screen: a handicap of 7.9, the last ten rounds as bars, and the best and average score."></figure>
-    </div>
-  </header>
-
-  <div class="wrap">
-    <ol class="strip" aria-hidden="true">
-      <li class="p"></li><li class="g"></li><li class="p"></li><li class="p"></li><li class="b"></li><li class="g"></li>
-      <li class="p"></li><li class="p"></li><li class="d"></li><li class="g"></li><li class="p"></li><li class="p"></li>
-      <li class="g"></li><li class="p"></li><li class="b"></li><li class="p"></li><li class="g"></li><li class="p"></li>
-    </ol>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wrap">
+  <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28"><span>Pencil</span></a>
+  <nav aria-label="Main">
+    <a href="/privacy/">Privacy</a>
+    <a href="/terms/">Terms</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+<main id="main" class="wrap">
+<section class="product">
+  <div class="pitch">
+    <img class="mark" src="/icon.svg" alt="" width="104" height="104">
+    <h1>Pencil</h1>
+    <p class="line">Golf scoring. Keep score like it's on paper.</p>
+    <div class="stores"><a class="badge" href="https://apps.apple.com/au/app/pencil-golf-scorecard/id6840923291"><img src="/img/app-store-badge.svg" alt="Download on the App Store" width="180" height="60"></a><a class="play art" href="https://play.google.com/store/apps/details?id=com.matisseduffield.pencil"><img src="/img/google-play-badge.png" alt="Get it on Google Play" width="646" height="250"></a></div>
   </div>
-
-  <div class="features">
-  <section class="wrap feature">
-    <div class="say">
-      <h2>One tap a score</h2>
-      <p>A card for up to four players.<span class="more"> Each score takes its colour from the result, or circles and squares if you'd rather.</span></p>
-    </div>
-    <figure class="phone"><img src="/img/card.webp?v=2" width="780" height="1688" loading="lazy" alt="Scoring hole 16: a scorecard for three players that is nearly full, each score coloured by its result."></figure>
-  </section>
-
-  <section class="wrap feature">
-    <div class="say">
-      <h2>Strokes or Stableford</h2>
-      <p>Play for points and Pencil does the sums.<span class="more"> Give each player a handicap for the day, and each score shows what it's worth before you tap it.</span></p>
-    </div>
-    <figure class="phone"><img src="/img/points.webp?v=2" width="780" height="1688" loading="lazy" alt="Scoring hole 7 in Stableford: each player's points so far, and the points each score would earn."></figure>
-  </section>
-
-  <section class="wrap feature">
-    <div class="say">
-      <h2>Scan the scorecard</h2>
-      <p>Point the camera at a course's card and Pencil reads the pars, indexes and lengths.<span class="more"> Anything it isn't sure of is marked for you to check before you save.</span> The photo is read by an AI service, not on your phone.</p>
-    </div>
-    <figure class="phone"><img src="/img/check.webp?v=2" width="780" height="1688" loading="lazy" alt="Checking a scanned card: every hole's par, index and length, with the numbers to check marked in amber."></figure>
-  </section>
-
-  <section class="wrap feature">
-    <div class="say">
-      <h2>A handicap that keeps itself</h2>
-      <p>Worked out on your phone from the best 8 of your last 20 rounds<span class="more">, using the tee's rating and slope once you've added them from the scorecard</span>. It's a guide for your group, not an official handicap.</p>
-    </div>
-    <figure class="phone"><img src="/img/handicap.webp?v=2" width="780" height="1688" loading="lazy" alt="The handicap screen: a handicap of 7.9, a chart of the last 20 rounds, and the best 8 listed."></figure>
-  </section>
-
-  <section class="wrap feature">
-    <div class="say">
-      <h2>A card worth sending</h2>
-      <p>Share your own card or the whole group's as a picture.</p>
-    </div>
-    <div class="duo">
-      <figure class="phone"><img src="/img/share.webp?v=2" width="780" height="1688" loading="lazy" alt="Sharing one player's card as a picture."></figure>
-      <figure class="phone"><img src="/img/summary.webp?v=2" width="780" height="1688" loading="lazy" alt="A round's summary: each player's total, both nines, and a line of the score against par hole by hole."></figure>
-    </div>
-  </section>
-
-  <section class="wrap feature">
-    <div class="say">
-      <h2>Your course is probably here</h2>
-      <p>About 20,000 courses across the US, the UK, Ireland, Canada, Australia, New Zealand and South Africa are listed by name, and about two in five already have their pars.<span class="more"> Where one has no card yet, the first player to add it fills it in for everyone. Spot a mistake on a card and you can correct it; once it's confirmed, everyone gets it.</span></p>
-    </div>
-    <figure class="phone"><img src="/img/courses.webp?v=2" width="780" height="1688" loading="lazy" alt="The courses list: courses already played with a best score, then others nearby."></figure>
-  </section>
-  </div>
-  <ol class="steps" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li></ol>
-
-  <div class="wrap">
-    <ul class="facts">
-      <li><span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.4"></circle><path d="M5.2 19.6c.6-3.4 3.3-5.3 6.8-5.3s6.2 1.9 6.8 5.3"></path><path class="gap" pathLength="1" d="M4.6 4.6l14.8 14.8"></path><path class="cut" pathLength="1" d="M4.6 4.6l14.8 14.8"></path></svg></span><strong>No account</strong><span class="more">Your rounds are never sent to us.</span></li>
-      <li><span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 19v-2.6"></path><path d="M9.8 19v-5.6"></path><path d="M14.2 19V9.8"></path><path d="M18.5 19V5.6"></path><path class="gap" pathLength="1" d="M4.6 4.6l14.8 14.8"></path><path class="cut" pathLength="1" d="M4.6 4.6l14.8 14.8"></path></svg></span><strong>No signal needed</strong><span class="more">Scoring works anywhere on the course.</span></li>
-      <li><span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 10.4v3.2l11 3.9V6.5z"></path><path d="M6.6 14.7l.9 3.9h2.3l-.8-3"></path><path d="M17.9 9.3a4.3 4.3 0 0 1 0 5.4"></path><path class="gap" pathLength="1" d="M4.6 4.6l14.8 14.8"></path><path class="cut" pathLength="1" d="M4.6 4.6l14.8 14.8"></path></svg></span><strong>No ads</strong><span class="more">And no tracking.</span></li>
-      <li><span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.4" y="11" width="13.2" height="8.8" rx="2.2"></rect><path d="M12 14.4v2"></path><path class="cut" pathLength="1" d="M8.6 11V8.1a3.4 3.4 0 0 1 6.7-.9"></path></svg></span><strong>No lock-in</strong><span class="more">Save every round to a file and take it to a new phone.</span></li>
-    </ul>
-
-    <footer>
-      <span>Pencil is made by Telo One in Adelaide.</span>
-      <nav aria-label="More">
-        <a href="/privacy/">Privacy</a>
-        <a href="/terms/">Terms</a>
-        <a href="mailto:support@teloone.au">support@teloone.au</a>
-      </nav>
-      <p class="credit">From 10 December 2026, when something goes wrong because of a fault in our code, Pencil and our server send us a short error report: the error, where in our code it happened, the version and the kind of device, with ids, links, numbers and email addresses blanked out. Nothing you type or save is in it, and it isn't linked to you. See <a href="/privacy/#error-reports">Error reports</a> in the privacy policy.</p>
-      <p class="credit">From 17 December 2026 the course library confirms corrections and new courses itself, by players who agree and by clean scans, and keeps a scrambled code of your connection with what you send while it waits. From 4 December 2026 a course you add takes its place from the map: our server looks for it near where it was sent from, using a rough guess from your connection, which isn't stored. From version 1.0.13 of the app, a course you add also carries your position, rounded to about a kilometre, if Pencil already has it, so the course can be found on the map; it isn't stored. See the <a href="/privacy/">privacy policy</a> and <a href="/terms/">terms</a>.</p>
-      <p class="credit"><span class="who">Course data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></span><span class="dot"> &middot; </span><a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a> &middot; <a href="/api/export">Download the data</a></p>
-    </footer>
-  </div>
+  <div class="duo"><figure class="stage"><div class="stage__tilt"><div class="reel__screen"><div class="reel__glass"><img src="/img/screen-1.webp?v=1" alt="Scoring hole 7: a small scorecard for three players and a row of scores to tap, with par in the middle" width="600" height="1298" fetchpriority="high"><img src="/img/screen-2.webp?v=1" alt="The home screen: a handicap of 7.9, the last ten rounds as bars, and the best and average score" width="600" height="1298"><img src="/img/screen-3.webp?v=1" alt="The handicap screen, with the last 20 rounds and the best 8" width="600" height="1298"><img src="/img/screen-4.webp?v=1" alt="Your courses, with your best score on each" width="600" height="1298"></div></div><span class="chip chip--label" aria-hidden="true"><i></i><span><b>One tap a score</b><b>Your form</b><b>Your handicap</b><b>Your courses</b></span></span><img class="chip chip--icon" src="/icon.svg" alt="" width="64" height="64"></div><div class="reel__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></div></figure></div>
+</section>
+<section class="shots">
+  <ul class="gallery" tabindex="0" aria-label="Pictures of Pencil"><li class="wide"><i id="shot-1"></i><img src="/img/panel-0.webp?v=1" alt="Keep score like it&#x27;s on paper. Up to four players, one card. 20,000 courses. Free, no ads." width="1912" height="880"></li><li id="shot-2"><i></i><img src="/img/panel-1.webp?v=1" alt="One tap, one score: the row of scores to tap, with par in the middle" width="660" height="1434" loading="lazy"></li><li id="shot-3"><i></i><img src="/img/panel-2.webp?v=1" alt="Your score on the lock screen" width="660" height="1434" loading="lazy"></li><li id="shot-4"><i></i><img src="/img/panel-3.webp?v=1" alt="Four players, one card: the card late in a round, each score coloured by its result" width="660" height="1434" loading="lazy"></li><li id="shot-5"><i></i><img src="/img/panel-4.webp?v=1" alt="Share the round as a picture" width="660" height="1434" loading="lazy"></li><li id="shot-6"><i></i><img src="/img/panel-5.webp?v=1" alt="20,000 courses in seven countries" width="660" height="1434" loading="lazy"></li><li id="shot-7"><i></i><img src="/img/panel-6.webp?v=1" alt="Add a course from a photo" width="660" height="1434" loading="lazy"></li><li id="shot-8"><i></i><img src="/img/panel-7.webp?v=1" alt="An unofficial handicap" width="660" height="1434" loading="lazy"></li><li id="shot-9"><i></i><img src="/img/panel-8.webp?v=1" alt="Your form, round by round" width="660" height="1434" loading="lazy"></li></ul>
+  <div class="dots-nav" aria-hidden="true"><a href="#shot-1" tabindex="-1"></a><a href="#shot-2" tabindex="-1"></a><a href="#shot-3" tabindex="-1"></a><a href="#shot-4" tabindex="-1"></a><a href="#shot-5" tabindex="-1"></a><a href="#shot-6" tabindex="-1"></a><a href="#shot-7" tabindex="-1"></a><a href="#shot-8" tabindex="-1"></a><a href="#shot-9" tabindex="-1"></a></div>
+</section>
+<section aria-labelledby="what">
+  <h2 id="what" class="vh">What it does</h2>
+  <ul class="facts"><li class="w"><h3>One tap a score</h3><div class="mini" role="img" aria-label="A card for up to four players. Each score takes its colour from the result, or circles and squares if you&#x27;d rather."><div class="pc-card"><p class="pc-h"><span>Hole</span><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i></p><p class="pc-par"><span>Par</span><i>4</i><i>4</i><i>3</i><i>5</i><i>4</i><i>4</i><i>3</i><i>4</i><i>5</i></p><p class="pc-me"><span>Sam</span><i class="s3">4</i><i class="s4">5</i><i class="s3">3</i><i class="s3">5</i><i class="s3">4</i><i class="s4">5</i><i class="s3">3</i><i>·</i><i>·</i></p></div><div class="pc-keys"><p class="s2"><b>2</b><small>Eagle</small></p><p class="s2"><b>3</b><small>Birdie</small></p><p class="s3 par"><b>4</b><small>Par</small></p><p class="s4"><b>5</b><small>Bogey</small></p><p class="s5"><b>6</b><small>Double</small></p></div></div></li><li><h3>Strokes or Stableford</h3><div class="mini" role="img" aria-label="Play for points and Pencil does the sums. Give each player a handicap for the day, and each score shows what it&#x27;s worth before you tap it."><div class="pc-stab"><div class="seg"><span>Strokes</span><span class="on">Stableford</span></div><div class="pc-card sm pc-pts"><p class="pc-h"><span>Hole</span><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i></p><p class="pc-me"><span>Points</span><i class="s3">2</i><i class="s2">3</i><i class="s3">2</i><i class="s4">1</i><i class="s3">2</i><i class="s2">3</i></p></div><p class="pc-big">36<small>points</small></p></div></div></li><li><h3>Scan the scorecard</h3><div class="mini" role="img" aria-label="Point the camera at a course&#x27;s card and Pencil reads the pars, indexes and lengths. Anything it isn&#x27;t sure of is marked for you to check before you save. The photo is read by an AI service, not on your phone."><div class="pc-scan"><div class="pc-card sm"><p class="pc-h"><span>Hole</span><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i></p><p class="pc-par"><span>Par</span><i>4</i><i>4</i><i>3</i><i>5</i><i>4</i><i>4</i></p><p><span>White</span><i>348</i><i>325</i><i>151</i><i>457</i><i class="chk">376</i><i>332</i></p></div><p class="pc-pill">Check White 5</p></div></div></li><li class="w"><h3>A handicap that keeps itself</h3><div class="mini" role="img" aria-label="Worked out on your phone from the best 8 of your last 20 rounds, using the tee&#x27;s rating and slope once you&#x27;ve added them from the scorecard. It&#x27;s a guide for your group, not an official handicap."><div class="pc-hc"><p class="pc-big">7.9<small>From your best 8 of 20</small></p><div class="pc-bars"><i class="h8"></i><i class="h2 on"></i><i class="h8"></i><i class="h5"></i><i class="h6"></i><i class="h7"></i><i class="h3 on"></i><i class="h4"></i><i class="h2 on"></i><i class="h7"></i><i class="h10"></i><i class="h2 on"></i><i class="h5"></i><i class="h3 on"></i><i class="h8"></i><i class="h2 on"></i><i class="h4"></i><i class="h6"></i><i class="h2 on"></i><i class="h3 on"></i></div></div></div></li><li class="w"><h3>A card worth sending</h3><div class="mini" role="img" aria-label="Share your own card or the whole group&#x27;s as a picture."><div class="pc-share"><p class="pc-sh"><b>Riverside</b><small>Sun 15 Nov</small></p><p class="pc-score">78<small>+6</small></p><p class="pc-strip"><i class="s3"></i><i class="s4"></i><i class="s3"></i><i class="s3"></i><i class="s2"></i><i class="s4"></i><i class="s3"></i><i class="s3"></i><i class="s5"></i><i class="s3"></i><i class="s4"></i><i class="s3"></i><i class="s3"></i><i class="s4"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i><i class="s3"></i></p></div></div></li><li><h3>Your course is probably here</h3><div class="mini" role="img" aria-label="About 20,000 courses across the US, the UK, Ireland, Canada, Australia, New Zealand and South Africa are listed by name, and about two in five already have their pars. Where one has no card yet, the first player to add it fills it in for everyone. Spot a mistake on a card and you can correct it; once it&#x27;s confirmed, everyone gets it."><div class="pc-list"><p class="pc-search">Search 20,000 courses</p><p><span><b>Riverside</b><small>Par 72 · 16 rounds</small></span><em>78</em></p><p><span><b>Lakeside</b><small>Par 72 · 8 rounds</small></span><em>80</em></p></div></div></li></ul>
+</section>
+<section aria-labelledby="not">
+  <h2 id="not" class="vh">What it doesn't do</h2>
+  <ul class="promise"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.4"></circle><path d="M5.2 19.6c.6-3.4 3.3-5.3 6.8-5.3s6.2 1.9 6.8 5.3"></path><path class="gap" pathLength="1" d="M4.6 4.6l14.8 14.8"></path><path class="cut" pathLength="1" d="M4.6 4.6l14.8 14.8"></path></svg><strong>No account needed</strong><span>Sign in only if you want your rounds on another phone.</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 19v-2.6"></path><path d="M9.8 19v-5.6"></path><path d="M14.2 19V9.8"></path><path d="M18.5 19V5.6"></path><path class="gap" pathLength="1" d="M4.6 4.6l14.8 14.8"></path><path class="cut" pathLength="1" d="M4.6 4.6l14.8 14.8"></path></svg><strong>No signal needed</strong><span>Scoring works anywhere on the course.</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 10.4v3.2l11 3.9V6.5z"></path><path d="M6.6 14.7l.9 3.9h2.3l-.8-3"></path><path d="M17.9 9.3a4.3 4.3 0 0 1 0 5.4"></path><path class="gap" pathLength="1" d="M4.6 4.6l14.8 14.8"></path><path class="cut" pathLength="1" d="M4.6 4.6l14.8 14.8"></path></svg><strong>No ads</strong><span>And no tracking.</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.4" y="11" width="13.2" height="8.8" rx="2.2"></rect><path d="M12 14.4v2"></path><path class="cut" pathLength="1" d="M8.6 11V8.1a3.4 3.4 0 0 1 6.7-.9"></path></svg><strong>No lock-in</strong><span>Save every round to a file and take it to a new phone.</span></li></ul>
+</section>
 </main>
+<footer class="foot wrap" id="contact">
+  <p class="who"><span class="brand"><svg class="face" viewBox="0 0 64 64" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="30" fill="#ff654e"/><g class="face-eyes"><circle cx="23" cy="25" r="3" fill="#fff"/><circle cx="41" cy="25" r="3" fill="#fff"/></g><path d="M20 37c6 8 18 8 24 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><span>telo one</span></span><span>Pencil is made by Telo One in Adelaide.</span></p>
+  <nav aria-label="Contact and legal">
+    <a href="mailto:support@teloone.au">support@teloone.au</a>
+    <a href="/privacy/">Privacy</a>
+    <a href="/terms/">Terms</a>
+  </nav>
+</footer>
+<div class="notes wrap">
+  <p>Scanned scorecards are read by an AI service, not on your phone. The handicap is a guide for your group, not an official handicap.</p>
+  <p>From 10 December 2026, when something goes wrong because of a fault in our code, Pencil and our server send us a short error report: the error, where in our code it happened, the version and the kind of device, with ids, links, numbers and email addresses blanked out. Nothing you type or save is in it, and it isn't linked to you. See <a href="/privacy/#error-reports">Error reports</a> in the privacy policy.</p>
+  <p>From 17 December 2026 the course library confirms corrections and new courses itself, by players who agree and by clean scans, and keeps a scrambled code of your connection with what you send while it waits. From 4 December 2026 a course you add takes its place from the map: our server looks for it near where it was sent from, using a rough guess from your connection, which isn't stored. From version 1.0.13 of the app, a course you add also carries your position, rounded to about a kilometre, if Pencil already has it, so the course can be found on the map; it isn't stored. See the <a href="/privacy/">privacy policy</a> and <a href="/terms/">terms</a>.</p>
+  <p>Course data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> &middot; <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a> &middot; <a href="/api/export">Download the data</a></p>
+</div>
 </body>
 </html>

@@ -1,0 +1,336 @@
+/* The home page of icant.golf. It is laid out like Pencil's page on teloone.au (teloone-web/styles.css, the
+   app-page part): the same colours, type, phone at the top, row of pictures and tiles. That page moves its
+   parts with a script; this site runs none, so everything that moves here is done in this file. */
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("/fonts/hanken-grotesk-latin.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+:root {
+  --bg: #0E1412; --surface: #18211E; --ink: #E4EAE5; --muted: #8C9992; --line: #2E3A35;
+  --accent: #85A2FF; --accent-soft: rgba(133, 162, 255, .24); --on-ink: #0E1412;
+  --tint: #3E7A4C; --pop: color-mix(in oklab, var(--tint) 55%, var(--ink));
+  /* A score's colours, as the app colours them: birdie, par, bogey, double, worse. */
+  --pc-b: #5B8DEF; --pc-p: #4CC07A; --pc-g: #F2B33D; --pc-d: #F28A3C; --pc-t: #EF6B6B;
+  --font: "Hanken Grotesk", "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+  /* The phone at the top shows each screen for --hold, and goes round all four in --loop. */
+  --hold: 3.6s; --loop: 14.4s;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; overflow-x: clip; }
+html { scrollbar-color: var(--line) var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--ink); font: 400 1rem/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent-soft); }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+h1, h2, h3 { font-weight: 600; overflow-wrap: break-word; min-width: 0; }
+img, svg { display: block; }
+a { color: var(--accent); font-weight: 600; text-decoration: none; text-underline-offset: .2em; }
+@media (hover: hover) { a:hover { text-decoration: underline; } }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.wrap { width: min(100% - 32px, 880px); margin-inline: auto; }
+.vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: 16px; top: 8px; z-index: 1; padding: 8px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 7px; transform: translateY(-200%); }
+.skip:focus { transform: none; }
+
+/* ---- the bar across the top, and the links at the foot ---- */
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; padding-block: 12px; }
+.brand { display: flex; align-items: center; gap: 9px; min-height: 44px; color: var(--ink); font-size: 1.22rem; font-weight: 600; letter-spacing: -0.015em; }
+.brand img { width: 28px; height: 28px; border-radius: 22%; }
+@media (hover: hover) { .brand:hover { text-decoration: none; } }
+.top nav, .foot nav { display: flex; gap: 20px; }
+.top nav a, .foot nav a {
+  display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: .94rem; font-weight: 400;
+  background: linear-gradient(currentcolor, currentcolor) left calc(50% + .8em) / 0 1px no-repeat;
+  transition: color .2s, background-size .35s cubic-bezier(.2, .7, .2, 1);
+}
+@media (hover: hover) { .top nav a:hover, .foot nav a:hover { color: var(--ink); background-size: 100% 1px; text-decoration: none; } }
+@media (max-width: 420px) { .top nav { gap: 16px; } }
+
+/* ---- the top: the name and the stores on the left, a phone on the right ---- */
+main > section + section { padding-block: 0 40px; }
+.product { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: center; gap: 40px; padding-block: clamp(32px, 7vh, 64px) 64px; }
+.pitch { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.mark { width: 104px; height: 104px; border-radius: 22%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 18px 30px -10px rgba(0, 0, 0, .6); }
+.pitch h1 { margin-top: 28px; font-size: clamp(3.6rem, 9vw, 5.6rem); line-height: .95; letter-spacing: -0.045em; }
+.pitch .line { margin-top: 20px; max-width: 26rem; font-size: 1.3rem; line-height: 1.35; color: var(--muted); text-wrap: pretty; }
+/* The two stores' own badges side by side at one height (--bh). Google's picture has clear space around it,
+   which is cut away so both badges are the same size. */
+.stores { --bh: 52px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-top: 40px; }
+.badge { display: inline-flex; border-radius: 10px; line-height: 0; }
+.badge img { width: auto; height: var(--bh, 52px); }
+.play { display: inline-flex; border-radius: 10px; }
+.play.art { width: calc(var(--bh, 52px) * 564 / 168); line-height: 0; }
+.play.art img { width: 114.54%; max-width: none; height: auto; margin: -7.27%; }
+
+/* The phone: a real phone's shape, with four screens of the app shown in turn, the name of each on a label
+   beside it, and four short bars under it that fill as each screen has its time. */
+.duo { display: flex; justify-content: center; min-width: 0; perspective: 1400px; }
+.stage { margin: 0; display: grid; justify-items: center; gap: 22px; width: min(60%, 280px); }
+.stage__tilt { position: relative; width: 100%; transform-style: preserve-3d; }
+.reel__screen {
+  position: relative; width: 100%; padding: 3.2%; border-radius: 17% / 7.9%;
+  background: linear-gradient(150deg, #3A3A3F 0%, #0B0B0C 18%, #0B0B0C 78%, #2A2A2E 100%);
+  box-shadow: 0 0 0 1px #2E2E31, inset 0 0 0 1.5px rgba(255, 255, 255, .09), 0 40px 70px -26px rgba(0, 0, 0, .8);
+}
+.reel__glass { position: relative; width: 100%; aspect-ratio: 390 / 844; border-radius: 14% / 6.5%; overflow: hidden; background: #000; isolation: isolate; }
+.reel__glass img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.reel__glass img:first-child { opacity: 1; }
+.chip { position: absolute; z-index: 3; pointer-events: none; }
+.chip--label {
+  right: 97%; top: 12%; display: flex; align-items: center; gap: 9px; padding: 10px 16px 10px 12px; border-radius: 999px;
+  background: rgba(24, 33, 30, .92); box-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 18px 30px -12px rgba(0, 0, 0, .7);
+  font-size: .95rem; white-space: nowrap; transform: translateZ(70px);
+}
+.chip--label i { width: 9px; height: 9px; border-radius: 50%; background: var(--tint); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tint) 30%, transparent); }
+/* The four names sit on top of one another, so the label is as wide as the longest; one shows at a time. */
+.chip--label span { display: grid; }
+.chip--label b { grid-area: 1 / 1; font-weight: 600; opacity: 0; }
+.chip--label b:first-child { opacity: 1; }
+.chip--icon { right: -21%; bottom: 9%; width: 64px; height: 64px; border-radius: 15px; box-shadow: 0 20px 34px -12px rgba(0, 0, 0, .75); transform: translateZ(110px); }
+.reel__bars { display: flex; gap: 6px; }
+.reel__bars i { position: relative; width: 26px; height: 3px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.reel__bars i::after { content: ""; position: absolute; inset: 0; background: var(--ink); transform: scaleX(0); transform-origin: left center; }
+.reel__bars i:first-child::after { transform: scaleX(1); }
+
+/* ---- the row of pictures: the app's store screenshots, swiped sideways, with dots under it ---- */
+.gallery { --gh: 400px; display: flex; gap: 16px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding-bottom: 8px; list-style: none; scrollbar-width: none; }
+.gallery::-webkit-scrollbar { display: none; }
+.gallery li { position: relative; flex: 0 0 auto; scroll-snap-align: start; scroll-margin-top: calc(50vh - var(--gh) / 2); }
+/* A link to a picture brings it only just into view, at the right-hand edge, and the row would then spring
+   back. Room kept to the right of each picture, as wide as the rest of the row, makes "just into view"
+   mean "at the left edge". --row is the row's width and --w a picture's. */
+.shots { container-type: inline-size; }
+.gallery { --row: 100cqw; }
+.gallery li { --w: calc(var(--gh) * 660 / 1434); scroll-margin-right: max(0px, calc(var(--row) - var(--w))); }
+.gallery li.wide { --w: calc(var(--gh) * 1912 / 880); }
+/* The first picture is wider than a phone, so a link to it would stop at its right-hand end. Its link
+   points at the marker on its left edge instead. */
+.gallery li > i[id] { scroll-margin-top: calc(50vh - var(--gh) / 2); }
+.gallery img { height: var(--gh); width: auto; border-radius: 18px; outline: 1px solid var(--line); outline-offset: -1px; -webkit-user-drag: none; }
+.gallery:focus-visible { outline-offset: 4px; }
+/* A dot for each picture. Each is a link to its picture, which is how a mouse moves along the row. Where the
+   browser can tie a style to how far something has scrolled, the dot of the picture at the left edge is
+   drawn longer and brighter: each picture carries a marker one pixel wide at its left edge (li > i), and
+   its dot follows that marker as it passes the edge. The last pictures never reach the left edge, so the
+   last dot follows the row itself and lights at its far end. */
+.dots-nav { display: flex; justify-content: center; gap: 7px; margin-top: 4px; }
+.dots-nav a { width: 6px; height: 6px; padding: 0; border-radius: 3px; background: color-mix(in srgb, var(--ink) 28%, transparent); }
+.gallery li > i { position: absolute; left: 0; top: 0; width: 1px; height: 1px; pointer-events: none; }
+@supports (animation-timeline: view()) and (timeline-scope: --a) {
+  .shots { timeline-scope: --s1, --s2, --s3, --s4, --s5, --s6, --s7, --s8, --s9, --row; }
+  .gallery { scroll-timeline: --row inline; }
+  .gallery { --near: 70px; --pad: 0px; }
+  .gallery li > i { view-timeline-axis: inline; view-timeline-inset: calc(var(--pad) - var(--near)) calc(100% - var(--pad) - var(--near) - 1px); }
+  .gallery li:nth-child(1) > i { view-timeline-name: --s1; }
+  .gallery li:nth-child(2) > i { view-timeline-name: --s2; }
+  .gallery li:nth-child(3) > i { view-timeline-name: --s3; }
+  .gallery li:nth-child(4) > i { view-timeline-name: --s4; }
+  .gallery li:nth-child(5) > i { view-timeline-name: --s5; }
+  .gallery li:nth-child(6) > i { view-timeline-name: --s6; }
+  .gallery li:nth-child(7) > i { view-timeline-name: --s7; }
+  .gallery li:nth-child(8) > i { view-timeline-name: --s8; }
+  .gallery li:nth-child(9) > i { view-timeline-name: --s9; }
+  .dots-nav a { animation: dot linear both; }
+  .dots-nav a:nth-child(1) { animation-timeline: --s1; }
+  .dots-nav a:nth-child(2) { animation-timeline: --s2; }
+  .dots-nav a:nth-child(3) { animation-timeline: --s3; }
+  .dots-nav a:nth-child(4) { animation-timeline: --s4; }
+  .dots-nav a:nth-child(5) { animation-timeline: --s5; }
+  .dots-nav a:nth-child(6) { animation-timeline: --s6; }
+  .dots-nav a:nth-child(7) { animation-timeline: --s7; }
+  .dots-nav a:nth-child(8) { animation-timeline: --s8; }
+  .dots-nav a:nth-child(9) { animation-name: dot-last; animation-timeline: --row; }
+  @keyframes dot { 0%, 15%, 85%, 100% { width: 6px; background: color-mix(in srgb, var(--ink) 28%, transparent); } 40%, 60% { width: 16px; background: var(--ink); } }
+  @keyframes dot-last { 0%, 94% { width: 6px; background: color-mix(in srgb, var(--ink) 28%, transparent); } 99%, 100% { width: 16px; background: var(--ink); } }
+}
+
+/* ---- what it does: six tiles, each a small piece of the app drawn in the app's own colours ---- */
+.facts, .promise { list-style: none; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: dense; gap: 10px; }
+.facts .w { grid-column: span 2; }
+.facts > li { display: grid; grid-template-rows: auto 1fr; gap: 14px; padding: 20px 20px 0; border-radius: 20px; overflow: hidden; background: color-mix(in srgb, var(--tint) 7%, var(--surface)); box-shadow: inset 0 0 0 1px var(--line); }
+.facts > li > h3 { font-size: 1rem; line-height: 1.25; letter-spacing: -0.005em; text-wrap: balance; }
+.mini { display: grid; place-items: end center; align-content: center; align-self: end; gap: 12px; padding: 0 0 20px; font-size: .82rem; font-weight: 600; line-height: 1.2; cursor: default; user-select: none; -webkit-user-select: none; }
+.mini:has(> :only-child:is(.pc-list, .pc-hc)) { padding-bottom: 0; }
+.mini > .pc-hc { padding-bottom: 20px; }
+.mini p { margin: 0; }
+.mini .seg { display: flex; padding: 3px; border-radius: 999px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+.mini .seg span { padding: 5px 10px; border-radius: 999px; color: var(--muted); }
+.mini .seg .on { background: var(--pop); color: var(--on-ink); }
+.mini [class*="pc-"] { font-variant-numeric: tabular-nums; }
+.mini .s2 { color: var(--pc-b); }
+.mini .s3 { color: var(--pc-p); }
+.mini .s4 { color: var(--pc-g); }
+.mini .s5 { color: var(--pc-d); }
+.mini .s6 { color: var(--pc-t); }
+.mini .pc-card { display: grid; gap: 2px; width: 100%; max-width: 380px; padding: 10px 12px; border-radius: 12px; background: #171719; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); font-weight: 500; }
+.mini .pc-card p { display: grid; grid-template-columns: 46px repeat(9, 1fr); align-items: center; height: 26px; }
+.mini .pc-card.sm p { grid-template-columns: 46px repeat(6, 1fr); }
+.mini .pc-card span { color: var(--muted); font-size: .74rem; text-align: left; }
+.mini .pc-card i { font-style: normal; text-align: center; font-size: .86rem; }
+.mini .pc-h i, .mini .pc-par i { color: var(--muted); font-size: .74rem; }
+.mini .pc-par { border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.mini .pc-me span { color: var(--pc-d); font-weight: 700; }
+.mini .pc-me { background: rgba(255, 255, 255, .04); border-radius: 6px; }
+.mini .pc-keys { display: flex; justify-content: center; gap: 4px; width: 100%; max-width: 380px; margin-top: 4px; }
+.mini .pc-keys p { flex: 1 1 0%; display: grid; justify-items: center; gap: 2px; padding: 8px 0 6px; border-radius: 10px; background: #171719; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
+/* Par is the key in the middle, ringed. */
+.mini .pc-keys p.par { box-shadow: inset 0 0 0 1.5px var(--pc-p); }
+.mini .pc-keys b { font-size: 1.25rem; font-weight: 500; }
+.mini .pc-keys small { color: var(--muted); font-size: .66rem; font-weight: 500; }
+.mini .pc-big { display: flex; align-items: baseline; gap: 10px; font-size: 3rem; font-weight: 500; line-height: 1; letter-spacing: -0.03em; color: var(--ink); }
+.mini .pc-big small { font-size: .8rem; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.mini .pc-stab { display: grid; justify-items: center; gap: 12px; }
+.mini .pc-pts { max-width: 230px; }
+.mini .pc-hc { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 22px; width: 100%; }
+.mini .pc-hc .pc-big { display: grid; gap: 6px; }
+.mini .pc-bars { display: flex; align-items: flex-end; gap: 4px; height: 92px; }
+.mini .pc-bars i { flex: 1 1 0%; border-radius: 3px 3px 1px 1px; background: rgba(255, 255, 255, .14); }
+.mini .pc-bars i.on { background: var(--ink); }
+.mini .pc-bars .h2 { height: 44%; }
+.mini .pc-bars .h3 { height: 51%; }
+.mini .pc-bars .h4 { height: 58%; }
+.mini .pc-bars .h5 { height: 65%; }
+.mini .pc-bars .h6 { height: 72%; }
+.mini .pc-bars .h7 { height: 79%; }
+.mini .pc-bars .h8 { height: 86%; }
+.mini .pc-bars .h10 { height: 100%; }
+.mini .pc-scan { position: relative; display: grid; justify-items: center; gap: 10px; width: 100%; }
+.mini .pc-scan .pc-card { max-width: 260px; }
+.mini .pc-card .chk { border-radius: 5px; box-shadow: inset 0 0 0 1.5px var(--pc-g); color: var(--pc-g); }
+.mini .pc-pill { padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--pc-g) 16%, transparent); color: var(--pc-g); font-size: .76rem; }
+.mini .pc-share { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; width: 100%; max-width: 380px; padding: 16px 18px; border-radius: 16px; background: #171719; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07), 0 18px 30px -18px rgba(0, 0, 0, .8); transform: rotate(-2deg); }
+.mini .pc-sh { display: grid; gap: 3px; }
+.mini .pc-sh b { font-size: 1.15rem; font-weight: 600; }
+.mini .pc-sh small { color: var(--muted); font-weight: 500; }
+.mini .pc-score { display: grid; justify-items: end; font-size: 2.1rem; font-weight: 500; line-height: 1; }
+.mini .pc-score small { font-size: .78rem; color: var(--pc-g); }
+.mini .pc-strip { grid-column: 1 / -1; display: flex; gap: 3px; }
+.mini .pc-strip i { flex: 1 1 0%; height: 8px; border-radius: 2px; background: currentcolor; }
+.mini .pc-list { display: grid; gap: 6px; width: 100%; }
+.mini .pc-list p { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-radius: 10px; background: #171719; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
+.mini > .pc-list p:last-child { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.mini .pc-list span { display: grid; gap: 2px; text-align: left; }
+.mini .pc-list b { font-weight: 600; }
+.mini .pc-list small { color: var(--muted); font-size: .7rem; font-weight: 500; }
+.mini .pc-list em { font-style: normal; font-size: 1.3rem; font-weight: 500; }
+.mini .pc-list .pc-search { justify-content: flex-start; color: var(--muted); border-radius: 999px; font-weight: 500; }
+@media (min-width: 701px) { .facts > li { min-height: 210px; } }
+
+/* ---- four things Pencil doesn't do, in a row under the tiles ---- */
+.promise { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.promise li { display: grid; align-content: start; gap: 4px; padding: 18px 20px 20px; border-radius: 20px; background: color-mix(in srgb, var(--tint) 7%, var(--surface)); box-shadow: inset 0 0 0 1px var(--line); }
+.promise svg { width: 26px; height: 26px; margin-bottom: 8px; color: var(--ink); }
+.promise svg .cut { stroke: var(--pc-d); }
+.promise svg .gap { stroke: color-mix(in srgb, var(--tint) 7%, var(--surface)); stroke-width: 4.4; }
+.promise strong { font-size: 1rem; font-weight: 600; line-height: 1.25; }
+.promise span { color: var(--muted); font-size: .88rem; line-height: 1.4; text-wrap: pretty; }
+
+/* ---- the foot: who makes it, where to write, and the notices the site owes its readers ---- */
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px; margin-top: 16px; padding-block: 18px 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+.foot .who { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
+.foot .brand { gap: 8px; font-size: .98rem; }
+.foot .face { width: 22px; height: 22px; }
+.foot nav a { font-size: .9rem; }
+.foot nav { flex-wrap: wrap; gap: 0 22px; }
+.foot[id] { scroll-margin-top: 16px; }
+.notes { padding-bottom: 32px; color: color-mix(in srgb, var(--muted) 82%, var(--bg)); font-size: .8rem; line-height: 1.55; }
+.notes p + p { margin-top: 10px; }
+.notes a { color: inherit; font-weight: 400; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent); }
+@media (hover: hover) { .notes a:hover { color: var(--ink); } }
+.face-eyes { transform-box: fill-box; transform-origin: center; }
+
+/* ---- narrower windows ---- */
+@media (max-width: 960px) {
+  /* One column: the name and stores in the middle, then the pictures. The phone gives way to them. */
+  .product { grid-template-columns: minmax(0, 1fr); gap: 48px; padding-block: 28px 48px; }
+  .pitch { align-items: center; text-align: center; }
+  .pitch .line { font-size: 1.15rem; }
+  .stores { justify-content: center; }
+  .duo { display: none; }
+}
+@media (max-width: 760px) {
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .promise { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gallery { --gh: 300px; --pad: 16px; gap: 12px; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
+  .gallery img { border-radius: 16px; }
+  .gallery:focus-visible { outline-offset: -2px; }
+  .foot { flex-direction: column; align-items: flex-start; gap: 0; }
+  .foot .who { gap: 0 14px; }
+  .foot .who .brand { flex-basis: 100%; }
+}
+@media (max-width: 560px) {
+  .stores { --bh: min(52px, calc((100vw - 48px) / 6.36)); display: grid; grid-template-columns: repeat(2, auto); justify-content: center; margin-top: 32px; }
+}
+@media (max-width: 520px) {
+  .mark { width: 88px; height: 88px; }
+  .pitch h1 { margin-top: 20px; }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .facts .w { grid-column: auto; }
+}
+
+/* ---- movement, only for readers who haven't asked their device for less of it ---- */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .gallery { scroll-behavior: smooth; }
+  /* The phone sways slowly. */
+  .stage__tilt { animation: sway 17s ease-in-out infinite alternate; }
+  @keyframes sway { from { transform: rotateY(-7deg) rotateX(2deg); } to { transform: rotateY(7deg) rotateX(-2deg); } }
+  /* Its screens: each fades in over the one before, stays for its time and fades away. The first starts
+     already shown (a start in the past), and the others follow a quarter of the way round apart. */
+  .reel__glass img { animation: screen var(--loop) infinite both; }
+  .reel__glass img:nth-child(1) { animation-delay: -.72s; }
+  .reel__glass img:nth-child(2) { animation-delay: calc(var(--hold) - .72s); }
+  .reel__glass img:nth-child(3) { animation-delay: calc(var(--hold) * 2 - .72s); }
+  .reel__glass img:nth-child(4) { animation-delay: calc(var(--hold) * 3 - .72s); }
+  @keyframes screen {
+    0% { opacity: 0; transform: scale(1.03); }
+    5%, 25% { opacity: 1; transform: none; }
+    30%, 100% { opacity: 0; transform: scale(.98); }
+  }
+  /* The label's names, in step with the screens. */
+  .chip--label b { animation: name var(--loop) infinite both; }
+  .chip--label b:nth-child(1) { animation-delay: -.3s; }
+  .chip--label b:nth-child(2) { animation-delay: calc(var(--hold) - .3s); }
+  .chip--label b:nth-child(3) { animation-delay: calc(var(--hold) * 2 - .3s); }
+  .chip--label b:nth-child(4) { animation-delay: calc(var(--hold) * 3 - .3s); }
+  @keyframes name {
+    0% { opacity: 0; transform: translateY(6px); }
+    2.1%, 23% { opacity: 1; transform: none; }
+    25%, 100% { opacity: 0; transform: translateY(6px); }
+  }
+  /* The bars: each fills while its screen is up and stays full until all four have had their turn. */
+  .reel__bars i::after { animation: var(--loop) linear infinite both; }
+  .reel__bars i:nth-child(1)::after { animation-name: bar-1; }
+  .reel__bars i:nth-child(2)::after { animation-name: bar-2; }
+  .reel__bars i:nth-child(3)::after { animation-name: bar-3; }
+  .reel__bars i:nth-child(4)::after { animation-name: bar-4; }
+  @keyframes bar-1 { 0% { transform: scaleX(0); } 25%, 100% { transform: scaleX(1); } }
+  @keyframes bar-2 { 0%, 25% { transform: scaleX(0); } 50%, 100% { transform: scaleX(1); } }
+  @keyframes bar-3 { 0%, 50% { transform: scaleX(0); } 75%, 100% { transform: scaleX(1); } }
+  @keyframes bar-4 { 0%, 75% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+  /* The face at the foot blinks now and then. */
+  .face-eyes { animation: face-blink 7s ease-in-out infinite; }
+  @keyframes face-blink { 0%, 92%, 100% { transform: none; } 94% { transform: scaleY(.12); } 96% { transform: none; } }
+}
+/* Under a pointer, a tile lifts its picture a little and its parts spring. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .facts > li, .promise li { transition: background-color .35s, box-shadow .35s; }
+  .facts > li:hover, .promise li:hover { background: color-mix(in srgb, var(--tint) 11%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent); }
+  .facts > li > .mini > * { transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+  .facts > li:hover > .mini > * { transform: translateY(-6px); }
+  .facts > li:hover .pc-share { transform: rotate(0deg) translateY(-6px); }
+  .mini .pc-bars i { transform-origin: center bottom; }
+  .facts > li:hover .pc-bars i { animation: grow .6s cubic-bezier(.2, .7, .2, 1) both; }
+  .facts > li:hover .pc-bars i:nth-child(2n) { animation-delay: .05s; }
+  .facts > li:hover .pc-bars i:nth-child(3n) { animation-delay: .1s; }
+  @keyframes grow { 0% { transform: scaleY(.2); } }
+  .facts > li:hover :is(.pc-strip i, .pc-keys p, .chk) { animation: pop .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+  .facts > li:hover :is(.pc-strip, .pc-keys) > :nth-child(n+2) { animation-delay: .04s; }
+  .facts > li:hover :is(.pc-strip, .pc-keys) > :nth-child(n+4) { animation-delay: .08s; }
+  .facts > li:hover :is(.pc-strip, .pc-keys) > :nth-child(n+6) { animation-delay: .12s; }
+  .facts > li:hover :is(.pc-strip, .pc-keys) > :nth-child(n+8) { animation-delay: .16s; }
+  @keyframes pop { 40% { transform: scale(1.15); } }
+}
