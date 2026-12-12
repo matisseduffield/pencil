@@ -275,7 +275,7 @@ There is no "More apps" row: the privacy policy says what the home page links to
 - `site/img/screen-1..4.webp` (600 x 1298): the phone's screens. Each is the app at 414 x 810, twice as
   sharp, dark, in metres (`?demo=playing`, `?demo=all`), with a status bar and home bar drawn on.
 - `site/img/panel-0..8.webp`: the store pictures as teloone.au shows them (the wide one first). 0, 1 and 3
-  were made again from the app on 12 December 2026 because the store's still show the Card page the app no longer has;
+  were made again from the app on 12 December 2026 because the store's then still showed the Card page the app no longer has (the store's own, `store/ios/screenshots` and `store/play`, were replaced with the same three the same day);
   the rest are teloone.au's files.
 Picture addresses carry `?v=1`; change it when a picture changes. The design boards of the home page
 (`SiteHome`, `SiteHomePhone`) are still the old page: `scripts/boards.mjs` reads only `styles.css`, and
