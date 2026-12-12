@@ -214,7 +214,9 @@ Package `com.matisseduffield.pencil`, minimum Android 8.1.
   and `latest.json`; the published file was downloaded and checked (checksum, release certificate, version code
   10001). To release again: an annotated tag whose message has a "- " line for each thing that is new (they become
   the GitHub release notes), then `git push origin vX.Y.Z`. Before each release the policy and terms are checked
-  against the code (`play-store/pencil/policy-check.md`).
+  against the code (`play-store/pencil/policy-check.md`). Store notes (`store/ios/metadata/*/release_notes.txt`,
+  and the same text on Google Play) are a few short lines on what a player will notice that is new. Fixes are
+  never listed one by one: a last line, "Bug fixes and improvements.", covers them all (the owner's rule, 12 Dec 2026).
 - The owner's phone took the in-app update to 1.0.2 on 30 November 2026 ("it updated"), so the update prompt,
   download and install are confirmed on a real phone. The emulator does not run on this computer.
 - The website's hero shows the two stores' badges and no longer links to the Android file (since 1 December 2026).
