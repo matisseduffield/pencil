@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- The picture a chat app shows beside a link to icant.golf (site/img/share-card.png, 1200 x 630).
+     To redraw it: run `node dev.mjs`, open this file in a browser window 1200 x 630 and take a picture of it.
+     The phone shows the app's own scoring screen with the made-up round, so it follows the app. -->
+<meta charset="utf-8">
+<title>Pencil share card</title>
+<style>
+@font-face { font-family: "Hanken Grotesk"; src: url(../site/fonts/hanken-grotesk-latin.woff2) format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Source Serif 4"; src: url(../site/fonts/source-serif-4-latin.woff2) format("woff2"); font-weight: 200 900; }
+html, body { margin: 0; }
+body { position: relative; width: 1200px; height: 630px; overflow: hidden; background: radial-gradient(620px 520px at 1040px 380px, #18201B, #141414 70%); font-family: "Hanken Grotesk", system-ui, sans-serif; color: #EAEAEA; }
+.icon { position: absolute; left: 84px; top: 132px; width: 96px; height: 96px; }
+h1 { position: absolute; left: 84px; top: 252px; margin: 0; font-family: "Source Serif 4", Georgia, serif; font-weight: 400; font-size: 128px; line-height: 1; letter-spacing: -0.015em; }
+p { position: absolute; left: 84px; top: 405px; margin: 0; font-size: 32px; line-height: 1.4; color: #A3A5AB; }
+.phone { position: absolute; left: 741px; top: 61px; width: 350px; height: 760px; border: 1.5px solid #4A4A4E; border-radius: 46px; overflow: hidden; background: #161616; }
+.phone iframe { display: block; width: 390px; height: 844px; border: 0; transform: scale(.8974); transform-origin: 0 0; }
+</style>
+<img class="icon" src="../site/icon.svg" alt="">
+<h1>Pencil</h1>
+<p>Keep score like it's on paper.</p>
+<div class="phone"><iframe src="http://localhost:5198/?demo=playing#/round" scrolling="no"></iframe></div>
