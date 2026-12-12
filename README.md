@@ -262,10 +262,27 @@ Bundle id `com.matisseduffield.pencil`, iPhone only, iOS 17 or later, dark only.
 `site/` is plain HTML and CSS (no scripts; the headers forbid them). `site/index.html` is written by hand;
 `node scripts/site.mjs` writes the privacy and terms pages from `play-store/pencil/`. It only lays the words out
 (numbered sections, a contents list that stays in view on a computer and folds away on a phone, and a small table for
-each "**Name**" followed by "Label: text" lines); it never changes them. It also writes the not-found page. Its pictures are real
-screens of the app: `node scripts/shots.mjs <folder> <names>` takes them (the preview must be running), and
-they are saved to `site/img/` as WebP, 780 pixels wide. The picture chat apps show beside a link (`site/img/share-card.png`, 1200 x 630) is `scripts/share-card.html` opened at that size: the name, one line and nine holes of a card, laid out like Muster's and Dailies' pictures (drawn on 12 December 2026). `node scripts/serve-site.mjs 5199` (launch entry
-`pencil-site`) shows the site on this computer. The Worker serves `site/` when it is deployed. The site as it stands (new page layouts, fresh pictures, movement) went live on 30 November 2026. Its phone pictures were taken again from version 1.1.8 on 12 December 2026, in metres; `card.webp` is now the scoring screen late in a round (hole 16, the card nearly full), because the app no longer has a Card page. The picture addresses in `site/index.html` carry `?v=2` so a browser that kept the old ones fetches these.
+each "**Name**" followed by "Label: text" lines); it never changes them. It also writes the not-found page.
+
+The home page is laid out like Pencil's page on teloone.au (since 12 December 2026): the name and the store
+badges beside a phone that changes screen, a row of the store pictures with dots under it, six "What it does"
+tiles and four "What it doesn't do" tiles. Its styles are `site/home.css`, taken from that page's; the other
+pages keep `site/styles.css`, which still holds the old home page's rules, unused. teloone.au moves its page
+with a script and icant.golf has none, so here the phone's screens, the label beside it and the bars under it
+change on timed CSS animations, the dots are links to the pictures (a mouse cannot drag the row), and the
+lit dot follows the row with scroll-driven animations where the browser has them (plain dots where not).
+There is no "More apps" row: the privacy policy says what the home page links to. The pictures:
+- `site/img/screen-1..4.webp` (600 x 1298): the phone's screens. Each is the app at 414 x 810, twice as
+  sharp, dark, in metres (`?demo=playing`, `?demo=all`), with a status bar and home bar drawn on.
+- `site/img/panel-0..8.webp`: the store pictures as teloone.au shows them (the wide one first). 0, 1 and 3
+  were made again from the app on 12 December 2026 because the store's still show the Card page the app no longer has;
+  the rest are teloone.au's files.
+Picture addresses carry `?v=1`; change it when a picture changes. The design boards of the home page
+(`SiteHome`, `SiteHomePhone`) are still the old page: `scripts/boards.mjs` reads only `styles.css`, and
+`design/site-assets.json` lists the old pictures.
+
+The picture chat apps show beside a link (`site/img/share-card.png`, 1200 x 630) is `scripts/share-card.html` opened at that size: the name, one line and nine holes of a card, laid out like Muster's and Dailies' pictures (drawn on 12 December 2026). `node scripts/serve-site.mjs 5199` (launch entry
+`pencil-site`) shows the site on this computer. The Worker serves `site/` when it is deployed. The privacy, terms and not-found pages went live as they stand on 30 November 2026.
 Cloudflare was adding its Web Analytics script to every page it served to a browser. The site's headers now
 carry `Cache-Control: no-transform` on its pages, which makes Cloudflare serve them untouched: checked on
 30 November 2026, no page carries the script. The cost is that Cloudflare no longer compresses those pages

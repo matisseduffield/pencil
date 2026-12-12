@@ -13,8 +13,9 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const policies = path.join(root, '../play-store/pencil');
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-// The stylesheet's address carries a number so a changed sheet is fetched afresh. site/index.html names it too.
-const SHEET = '/styles.css?v=6';
+// The stylesheet's address carries a number so a changed sheet is fetched afresh. The home page (site/index.html,
+// written by hand) has a sheet of its own, site/home.css, numbered the same way.
+const SHEET = '/styles.css?v=7';
 
 function inline(text) {
   return esc(text)
@@ -126,7 +127,7 @@ const head = title => `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#171719">
+<meta name="theme-color" content="#0E1412">
 <title>${esc(title)}</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -171,7 +172,7 @@ ${FOOTER}
 // written on an element itself would be refused.
 // "no-transform" tells Cloudflare to serve each page exactly as it is. Without it Cloudflare adds its own
 // analytics script to every page (the policy above refuses to run it, but it should not be there at all).
-// It also stops Cloudflare compressing what it serves, so it is kept off the stylesheet, where nothing is added
+// It also stops Cloudflare compressing what it serves, so it is kept off the stylesheets, where nothing is added
 // anyway. If Web Analytics is ever switched off for icant.golf in Cloudflare, "no-transform" can go and the
 // pages will be compressed again.
 const HEADERS = `/*
@@ -183,6 +184,9 @@ const HEADERS = `/*
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 
 /styles.css
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+/home.css
   ! Cache-Control
   Cache-Control: public, max-age=0, must-revalidate
 /fonts/*
