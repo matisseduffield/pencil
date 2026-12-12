@@ -259,7 +259,10 @@ Bundle id `com.matisseduffield.pencil`, iPhone only, iOS 17 or later, dark only.
 each "**Name**" followed by "Label: text" lines); it never changes them. It also writes the not-found page. Its pictures are real
 screens of the app: `node scripts/shots.mjs <folder> <names>` takes them (the preview must be running), and
 they are saved to `site/img/` as WebP, 780 pixels wide. `node scripts/serve-site.mjs 5199` (launch entry
-`pencil-site`) shows the site on this computer. The Worker serves `site/` when it is deployed. The site as it stands (new page layouts, fresh pictures, movement) went live on 30 November 2026.
+`pencil-site`) shows the site on this computer. The picture a chat app shows beside a link to the site is
+`site/img/share-card.png`, drawn from `scripts/share-card.html` (1200 x 630, the same layout as Muster's and
+Dailies' cards); when it is redrawn, raise the `?v=` after its name in `site/index.html` so chat apps fetch it again.
+The Worker serves `site/` when it is deployed. The site as it stands (new page layouts, fresh pictures, movement) went live on 30 November 2026.
 Cloudflare was adding its Web Analytics script to every page it served to a browser. The site's headers now
 carry `Cache-Control: no-transform` on its pages, which makes Cloudflare serve them untouched: checked on
 30 November 2026, no page carries the script. The cost is that Cloudflare no longer compresses those pages

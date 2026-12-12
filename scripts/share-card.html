@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- The picture a chat app shows beside a link to icant.golf (site/img/share-card.png, 1200 x 630).
+     To redraw it: open this file in a browser window 1200 x 630 and take a picture of the page, or
+       msedge --headless --hide-scrollbars --window-size=1200,630 --screenshot=site\img\share-card.png scripts\share-card.html
+     It uses the site's own fonts, icon and score colours, and the same layout as Muster's and Dailies' cards:
+     the name, one bold line with a marked phrase, and one row from the app. -->
+<meta charset="utf-8">
+<style>
+@font-face { font-family: "Hanken Grotesk"; src: url("../site/fonts/hanken-grotesk-latin.woff2") format("woff2"); font-weight: 400 600; }
+@font-face { font-family: "Source Serif 4"; src: url("../site/fonts/source-serif-4-latin.woff2") format("woff2"); font-weight: 400 600; }
+* { margin: 0; box-sizing: border-box; }
+body { width: 1200px; height: 630px; overflow: hidden; font-family: "Hanken Grotesk", sans-serif; color: #F1F1F2;
+  background: radial-gradient(120% 90% at 50% -20%, #25382C 0%, #1B211D 45%, #171719 100%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 38px; }
+.brand { display: flex; align-items: center; gap: 20px; font-size: 52px; font-weight: 600; letter-spacing: -.01em; }
+.brand img { width: 76px; height: 76px; border-radius: 18px; box-shadow: 0 0 0 1px #33473A; }
+h1 { font-size: 86px; line-height: 1.16; font-weight: 600; letter-spacing: -.02em; text-align: center; -webkit-text-stroke: 1.5px #F1F1F2; }
+h1 b { font-weight: 600; display: inline-block; padding: 0 22px 6px; border-radius: 18px; background: #FF8C4A; color: #1D140E; -webkit-text-stroke: 1.5px #1D140E; }
+.card { display: flex; gap: 10px; padding: 14px; border-radius: 26px; background: #222225; box-shadow: 0 0 0 1px #37373B; }
+.card i { width: 76px; height: 76px; border-radius: 14px; display: grid; place-items: center; font-style: normal;
+  font-family: "Source Serif 4", serif; font-variant-numeric: lining-nums; font-size: 50px; font-weight: 600; line-height: 1; padding-bottom: 5px;
+  background: #24382D; color: #4DBB7F; }
+.card .g { background: #3B3423; color: #E9B949; }
+.card .b { background: #253346; color: #6AA8F0; }
+.card .out { width: 112px; background: none; color: #F1F1F2; }
+</style>
+<div class="brand"><img src="../site/icon.svg" alt="">Pencil</div>
+<h1>Keep score like<br>it’s <b>on paper</b></h1>
+<!-- A front nine on pars 4 4 3 5 4 4 3 4 5: green is par, gold a bogey, blue a birdie, as the app colours them. -->
+<div class="card"><i>4</i><i class="g">5</i><i>3</i><i>5</i><i class="b">3</i><i class="g">5</i><i>3</i><i>4</i><i>5</i><i class="out">37</i></div>
