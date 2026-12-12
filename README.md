@@ -258,7 +258,7 @@ Bundle id `com.matisseduffield.pencil`, iPhone only, iOS 17 or later, dark only.
 (numbered sections, a contents list that stays in view on a computer and folds away on a phone, and a small table for
 each "**Name**" followed by "Label: text" lines); it never changes them. It also writes the not-found page. Its pictures are real
 screens of the app: `node scripts/shots.mjs <folder> <names>` takes them (the preview must be running), and
-they are saved to `site/img/` as WebP, 780 pixels wide. `node scripts/serve-site.mjs 5199` (launch entry
+they are saved to `site/img/` as WebP, 780 pixels wide. The picture chat apps show beside a link (`site/img/share-card.png`, 1200 x 630) is `scripts/share-card.html` opened at that size: the name, one line and nine holes of a card, laid out like Muster's and Dailies' pictures (drawn on 12 December 2026). `node scripts/serve-site.mjs 5199` (launch entry
 `pencil-site`) shows the site on this computer. The Worker serves `site/` when it is deployed. The site as it stands (new page layouts, fresh pictures, movement) went live on 30 November 2026.
 Cloudflare was adding its Web Analytics script to every page it served to a browser. The site's headers now
 carry `Cache-Control: no-transform` on its pages, which makes Cloudflare serve them untouched: checked on
