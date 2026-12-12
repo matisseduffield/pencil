@@ -97,7 +97,8 @@
       done.forEach(function (r) { var y = r.date.slice(0, 4); if (years.indexOf(y) < 0) years.push(y); });
       years.sort().reverse();
       var year = ctx.ui.year && years.indexOf(ctx.ui.year) >= 0 ? ctx.ui.year : years[0];
-      var list = done.filter(function (r) { return r.date.slice(0, 4) === year; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+      // Newest first; of two rounds on one day, the one added later comes first.
+      var list = done.filter(function (r) { return r.date.slice(0, 4) === year; }).reverse().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
       var scores = list.filter(full).map(L.myScore), best = scores.length ? Math.min.apply(null, scores) : null;
       var months = [];
       list.forEach(function (r) {

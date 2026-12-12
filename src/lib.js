@@ -435,7 +435,8 @@
         name: String(t.name || '').trim().slice(0, 16),
         dot: /^#[0-9A-Fa-f]{6}$/.test(t.dot || '') ? t.dot : '#EAEAEA',
         m: m,
-        rating: rating >= 50 && rating <= 85 ? round1(rating) : null,
+        // A nine-hole card may print the rating for the nine on its own, in the thirties (ratingOf above).
+        rating: rating >= (n === 9 ? 25 : 50) && rating <= 85 ? round1(rating) : null,
         slope: slope >= 55 && slope <= 155 ? slope : null
       };
     });
@@ -510,7 +511,8 @@
   // have keeping the copy changed last (`at`), else the finished one, else the one with more scores; the
   // courses, friends and handicaps of both, this phone's winning a tie. This phone's name and settings stay,
   // unless it has no player yet (a new phone): then it takes the saved ones. A round deleted on either phone
-  // (its id in `gone`) stays deleted. Neither state is changed.
+  // (its id in `gone`) stays deleted. Neither state is changed. What this phone has keeps its order, with
+  // anything new from the saved copy after it, so a copy that brings nothing new changes nothing at all.
   var GONE_KEPT = 500;
   function scoresIn(r) {
     var n = 0;
@@ -521,6 +523,20 @@
     if ((a.at || 0) !== (b.at || 0)) return (b.at || 0) > (a.at || 0) ? b : a;
     if (!a.done !== !b.done) return b.done ? b : a;
     return scoresIn(b) > scoresIn(a) ? b : a;
+  }
+  // A course both have: this phone's copy stays, unless the saved one has a card and this phone's has none,
+  // or the saved one is a card this player typed in or scanned and this phone's is only the library's.
+  function betterCourse(here, saved) {
+    var card = function (c) { return !!(c && c.par && c.par.length); };
+    if (!card(saved)) return here;
+    return !card(here) || (saved.mine && !here.mine) ? saved : here;
+  }
+  // The keys of both, this phone's first and in its order; `pick` settles a key both have.
+  function joinMaps(here, saved, pick) {
+    var out = {};
+    Object.keys(here || {}).forEach(function (k) { out[k] = saved && k in saved && pick ? pick(here[k], saved[k]) : here[k]; });
+    Object.keys(saved || {}).forEach(function (k) { if (!(k in out)) out[k] = saved[k]; });
+    return out;
   }
   function joinStates(here, saved) {
     if (!saved || typeof saved !== 'object') return here;
@@ -538,17 +554,19 @@
     var rounds = order.map(function (id, i) { return { r: byId[id], i: i }; })
       .sort(function (a, b) { return a.r.date < b.r.date ? -1 : a.r.date > b.r.date ? 1 : a.i - b.i; })
       .map(function (x) { return x.r; });
-    var fresh = !here.me, friends = [];
+    var fresh = !here.me, friends = [], me = fresh ? saved.me || null : here.me;
+    // The handicap given on first launch is asked for once: a phone set up without one takes the saved one.
+    if (!fresh && me.hcp == null && saved.me && typeof saved.me.hcp === 'number') me = Object.assign({}, me, { hcp: saved.me.hcp });
     (here.friends || []).concat(saved.friends || []).forEach(function (f) { if (friends.indexOf(f) < 0) friends.push(f); });
     var open = function (id) { return id && byId[id] && !byId[id].done ? id : null; };
     return {
       v: 1,
-      me: fresh ? saved.me || null : here.me,
+      me: me,
       settings: fresh ? Object.assign({}, here.settings, saved.settings) : here.settings,
       rounds: rounds,
-      courses: Object.assign({}, saved.courses, here.courses),
+      courses: joinMaps(here.courses, saved.courses, betterCourse),
       friends: friends,
-      hcps: Object.assign({}, saved.hcps, here.hcps),
+      hcps: joinMaps(here.hcps, saved.hcps),
       current: open(here.current) || open(saved.current),
       seen: fresh ? saved.seen || here.seen || null : here.seen,
       gone: gone.slice(-GONE_KEPT)

@@ -242,6 +242,13 @@ test('cleaning a typed course', () => {
   assert.equal(part.course.si[0], 1);
   assert.equal(part.course.si[1], null);
   assert.equal(bare.course.tees.length, 1);
+  // A rating has to be one a course could have. A nine-hole card may give the nine's own, in the thirties.
+  const rated = (par, rating) => L.cleanCourse({ name: 'Pinecrest', par, tees: [{ name: 'Men', rating, slope: 117 }] }).course.tees[0].rating;
+  assert.equal(rated(PAR, 33.8), null);
+  assert.equal(rated(PAR, 71.25), 71.3);
+  assert.equal(rated(PAR.slice(0, 9), 33.8), 33.8);
+  assert.equal(rated(PAR.slice(0, 9), 67.6), 67.6);
+  assert.equal(rated(PAR.slice(0, 9), 12), null);
 });
 
 test('dates and numbers', () => {
@@ -415,6 +422,27 @@ test('an account copy joins with this phone: nothing played on either is lost', 
   assert.deepEqual(fresh.rounds.map(x => x.id), ['9', '2', '3']);
   // Nothing saved: this phone as it is.
   assert.equal(L.joinStates(here, null), here);
+});
+
+test('joining keeps a card typed on the other phone, and changes nothing when the copy brings nothing new', () => {
+  const card = (extra = {}) => ({ name: 'A', par: [4, 4, 3, 5, 4, 4, 3, 4, 5], si: null, tees: [{}], ...extra });
+  const base = { v: 1, me: { name: 'Sam', hcp: null }, settings: { units: 'm' }, rounds: [], friends: [], current: null, seen: null, gone: [] };
+  const here = { ...base, hcps: { Jo: 12, Al: 20 }, courses: { z: card(), a: card({ par: [] }), lib: card(), own: card({ mine: true, name: 'Mine here' }) } };
+  const saved = { ...base, me: { name: 'Sam', hcp: 14.2 }, hcps: { Al: 9, Jo: 3 }, courses: { own: card({ mine: true, name: 'Mine there' }), lib: card({ mine: true, name: 'Typed there' }), a: card({ name: 'Card there' }), z: card({ par: [] }), n: card() } };
+  const out = L.joinStates(here, saved);
+  assert.equal(out.courses.a.name, 'Card there');          // the saved copy has the card this phone lacks
+  assert.equal(out.courses.lib.name, 'Typed there');       // the player's own card, over the library's
+  assert.equal(out.courses.own.name, 'Mine here');         // both the player's own: this phone's
+  assert.equal(out.courses.z.par.length, 9);               // never a card lost to a copy without one
+  assert.deepEqual(Object.keys(out.courses), ['z', 'a', 'lib', 'own', 'n']);    // this phone's order, new ones after
+  assert.deepEqual(Object.keys(out.hcps), ['Jo', 'Al']);
+  assert.deepEqual(out.hcps, { Jo: 12, Al: 20 });
+  // A phone set up without a starting handicap takes the saved one; one that has its own keeps it.
+  assert.equal(out.me.hcp, 14.2);
+  assert.equal(L.joinStates({ ...here, me: { name: 'Sam', hcp: 20 } }, saved).me.hcp, 20);
+  // Joined again with the same copy, in whatever order that copy keeps things: exactly what is here already.
+  assert.equal(JSON.stringify(L.joinStates(out, saved)), JSON.stringify(out));
+  assert.equal(JSON.stringify(L.joinStates(out, JSON.parse(JSON.stringify(out)))), JSON.stringify(out));
 });
 
 // ---- a course with no card, played anyway: each hole is given its par as it is played ----

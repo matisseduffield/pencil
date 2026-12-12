@@ -1,2 +1,4 @@
-Play a course that has no card yet: tap Skip, then set each hole's par as you play.
-Feel it work: a gentle buzz when a round or course is saved, a firm tap as a round starts, and a different buzz when something doesn't work, like a scorecard that couldn't be read.
+Signed in? Your rounds are safer. Pencil now reads what your account holds before it saves, so a patchy connection on the course, or setting up a new phone, can never replace your saved rounds.
+A card you typed or scanned on one phone now shows on your other phone too.
+A nine-hole course keeps the rating printed for its nine.
+Small fixes.
