@@ -1,4 +1,5 @@
-Signed in? Your rounds are safer. Pencil now reads what your account holds before it saves, so a patchy connection on the course, or setting up a new phone, can never replace your saved rounds.
+Signed in? Your rounds are safer: Pencil reads what your account holds before it saves, so a patchy connection or a new phone can never replace your saved rounds.
 A card you typed or scanned on one phone now shows on your other phone too.
-A nine-hole course keeps the rating printed for its nine.
+Play a course that has no card yet: tap Skip, then set each hole's par as you play.
+A gentle buzz when a round or course is saved, and a different one when something doesn't work.
 Small fixes.
