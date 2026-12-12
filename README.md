@@ -45,10 +45,14 @@ stored again and that list updated. Privacy and Terms are far too long for a boa
   (dailies repo, `worker/worker.js` and `docs/accounts.md`), with Pencil's copy under "pencil". Email code, Apple
   (iPhone, `ios/Shell/SignIn.swift`) or Google (both; Android through `GoogleSignIn.kt`; OAuth clients in Google Cloud project telo-one: "Pencil iPhone" and three "Pencil Android" for the Play signing keys and the APK key). Shown once
   (`account.intro`): to a new phone after the welcome's first screen, to a phone with a player on its next launch;
-  then Settings' first row. Signed in, the whole of `pencil.v1` (less unplayed library courses) is kept, saved 15
-  seconds after a change and when the app leaves the front, read back on launch and return. Two phones are joined,
+  then Settings' first row. Signed in, the whole of `pencil.v1` (less unplayed library courses) is kept, saved a
+  few minutes after a change and when the app leaves the front, read back on launch and return. Two phones are joined,
   never overwritten (`L.joinStates`): a round edited is stamped `at`, a deleted one's id goes in `gone`.
-  Erase signs the phone out.
+  Since 1.1.9 nothing is sent before the account's copy has been read and joined (on sign-in, on coming to the
+  front, and again before a save if that read is over five minutes old): a read that fails is never followed by
+  a save, which could otherwise replace the account's rounds with a new phone's empty copy. A backup put back is
+  the one thing that replaces the account's copy outright (`replace` in `account.v1` until it has been taken).
+  `tests/account.test.js` runs that file against a stand-in page and server. Erase signs the phone out.
 - Handicap is World Handicap System arithmetic (best 8 of the last 20 differentials, net double bogey cap,
   the short-record table from 3 rounds). It is a guide for a group, not an official handicap. A course with no
   rating or slope counts as rated at its par with slope 113. Finished rounds count, nines as the World Handicap

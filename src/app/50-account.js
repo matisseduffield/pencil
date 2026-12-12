@@ -30,7 +30,8 @@
     var st = P.state, used = {};
     st.rounds.forEach(function (r) { if (r.courseId) used[r.courseId] = 1; });
     var courses = {};
-    Object.keys(st.courses).forEach(function (id) { var c = st.courses[id]; if (c.mine || used[id]) courses[id] = c; });
+    // In id order: the order courses were last seen in changes with every search, and is not worth a save.
+    Object.keys(st.courses).sort().forEach(function (id) { var c = st.courses[id]; if (c.mine || used[id]) courses[id] = c; });
     var copy = Object.assign({}, st, { courses: courses });
     var out = {};
     out[STATE] = JSON.stringify(copy);
@@ -65,50 +66,82 @@
     }, function () { return { ok: false, why: 'net' }; });
   }
 
+  // The account's copy is read (and joined with what is here) before anything is sent: after signing in, each
+  // time the app comes to the front, and again before a save if the last read is more than a few minutes old
+  // (`readAt` is when). A copy is only ever sent on top of one just read, so a read that failed (no signal on
+  // the course, a busy server) is never followed by a save that wipes out what another phone, or this one
+  // before a reinstall, kept there; and a phone left open does not save over what another has sent meanwhile.
+  // `gen` moves on at a sign in, a sign out and a backup put back: a reply asked for before that is dropped.
+  var readAt = 0, gen = 0, pulling = null, retry = 0, tries = 0, RETRY = [15000, 60000], FRESH = 5 * 60 * 1000;
+  function fresh() { var d = Date.now() - readAt; return readAt > 0 && d >= 0 && d < FRESH; }
+  function forget() { gen++; readAt = 0; pulling = null; clearTimeout(retry); retry = 0; tries = 0; }
+
   // Signed in: keep the session, bring back what was saved, then save what is here.
   function arrive(data) {
+    forget();
     keep({ token: data.token, email: data.email || '', via: data.via || 'email', saved: 0 });
-    return pull().then(push);
+    return both();
   }
+  // Read the account's copy, then send what is here if the two differ.
+  function both() { return pull().then(function (ok) { return ok ? push() : false; }); }
   // A reply is used only while the phone is still signed in with the session that asked: not after a sign out,
   // an erase or a switch to another account.
   function same(token) { var m = me(); return !!(m && m.token === token); }
   function pull() {
     var m = me();
     if (!m) return Promise.resolve(false);
-    var token = m.token;
-    return call('/data/' + APP, { token: token }).then(function (r) {
-      if (!same(token)) return false;
-      if (!r.ok) { if (r.why === 'signed-out') { keep(null); P.render(); } return false; }
+    // A backup put back here has not reached the account yet: it takes the place of the copy there, so that
+    // copy is not read (and joined in) first.
+    if (m.replace) return push().then(function (ok) { if (ok) readAt = Date.now(); return ok; });
+    if (pulling) return pulling;
+    var token = m.token, g = gen;
+    clearTimeout(retry); retry = 0;
+    var mine = pulling = call('/data/' + APP, { token: token }).then(function (r) {
+      if (pulling === mine) pulling = null;
+      if (!same(token) || g !== gen) return false;
+      if (!r.ok) {
+        if (r.why === 'signed-out') { keep(null); forget(); P.render(); }
+        // Not reached: tried again shortly, twice, while the app is still open.
+        else if (tries < RETRY.length && !document.hidden) retry = setTimeout(both, RETRY[tries++]);
+        return false;
+      }
+      tries = 0;
       var text = r.data.data && r.data.data[STATE];
-      // The account's copy isn't the one this phone last sent (another phone saved since): send this phone's
-      // next time, even if nothing changed here.
-      var now = me();
-      if (now && now.sum && (typeof text !== 'string' || sum(text) !== now.sum)) { delete now.sum; keep(now); }
+      // `sum` is the fingerprint of the copy the account holds, as far as this phone knows: the one just read.
+      // If another phone saved since this one did, what is here no longer matches it and is sent again.
+      var now = me(), print = typeof text === 'string' ? sum(text) : undefined;
+      if (now && now.sum !== print) { if (print) now.sum = print; else delete now.sum; keep(now); }
       if (typeof text === 'string') {
         // What comes from the account is not a change made here, so it keeps its own times (see mark).
         joining = true;
         try { P.join(JSON.parse(text)); } catch (e) { /* unreadable: keep what is here */ } finally { joining = false; }
       }
+      readAt = Date.now();
       return true;
     });
+    return mine;
   }
   // One save at a time. A change made while one is on its way is sent straight after it. A copy the same as
-  // the last one the account took isn't sent at all.
+  // the last one the account took isn't sent at all. Nothing is sent before the account's copy has been read.
   var pushing = null, again = false, timer = 0;
   function push() {
     var m = me();
     clearTimeout(timer); timer = 0;
     if (!m) return Promise.resolve(false);
     if (pushing) { again = true; return pushing; }
+    if (!fresh() && !m.replace) return both();
     var token = m.token, data = snapshot(), print = sum(data[STATE]);
     again = false;
-    if (m.sum === print) return Promise.resolve(true);
+    if (m.sum === print && !m.replace) {
+      // The account already holds exactly this (a phone that has just signed in and brought it all back).
+      if (!m.saved) { keep(Object.assign(m, { saved: Date.now() })); if (/^#\/account/.test(location.hash)) P.render(); }
+      return Promise.resolve(true);
+    }
     pushing = call('/data/' + APP, { method: 'PUT', token: token, body: { data: data } }).then(function (r) {
       pushing = null;
       if (!same(token)) return false;
-      if (r.ok) { var now = me(); if (now) keep(Object.assign(now, { saved: Date.now(), sum: print })); }
-      else if (r.why === 'signed-out') { keep(null); again = false; }
+      if (r.ok) { var now = me(); if (now) { delete now.replace; keep(Object.assign(now, { saved: Date.now(), sum: print })); } }
+      else if (r.why === 'signed-out') { keep(null); forget(); again = false; }
       if (/^#\/account/.test(location.hash)) P.render();
       if (again) push();
       return r.ok;
@@ -118,6 +151,7 @@
   function signOut() {
     var m = me();
     keep(null);
+    forget();
     clearTimeout(timer); timer = 0; again = false;
     if (m) call('/signout', { method: 'POST', token: m.token });
   }
@@ -125,7 +159,7 @@
     var m = me();
     if (!m) return Promise.resolve({ ok: true });
     return call('', { method: 'DELETE', token: m.token }).then(function (r) {
-      if (r.ok || r.why === 'signed-out') { keep(null); return { ok: true }; }
+      if (r.ok || r.why === 'signed-out') { keep(null); forget(); return { ok: true }; }
       return r;
     });
   }
@@ -151,14 +185,25 @@
     if (!signedIn()) return;
     if (!timer) timer = setTimeout(push, EVERY);
   };
-  document.addEventListener('visibilitychange', function () { if (signedIn()) (document.hidden ? push() : pull()); });
+  // Back at the front: another phone may have saved since, so the account's copy is read again, and what is
+  // here is sent straight after if the two differ (a change that did not get out last time, say).
+  function sync() { readAt = 0; tries = 0; return both(); }
+  document.addEventListener('visibilitychange', function () {
+    if (!signedIn()) return;
+    if (document.hidden) push(); else sync();
+  });
 
   // Erase: what is on this phone goes, and this phone is signed out (the account and its copy stay).
   var reset = P.reset;
   P.reset = function () { signOut(); try { localStorage.removeItem(INTRO); } catch (e) { /* ignore */ } reset(); };
   // A backup put back replaces what is here, and the account's copy with it.
   var restore = P.restore;
-  P.restore = function (state) { restore(state); marks = null; mark(P.state); if (signedIn()) push(); };
+  // (`replace` is kept until the account has taken it, so a save that fails now is not joined with the old copy later.)
+  P.restore = function (state) {
+    restore(state); marks = null; mark(P.state);
+    var m = me();
+    if (m && m.token) { forget(); keep(Object.assign(m, { replace: 1 })); push(); }
+  };
 
   // ---- the screens ----
   var VIA = { apple: 'Apple', google: 'Google', email: 'email' };
@@ -351,5 +396,5 @@
     if (/^(#\/?)?$/.test(location.hash)) P.go('#/signin/first');
   }
   document.addEventListener('DOMContentLoaded', function () { setTimeout(firstLook, 0); });
-  if (signedIn()) pull();
+  if (signedIn()) sync();
 })();

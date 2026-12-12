@@ -18,11 +18,12 @@
   // Make sure every part is there and is the right kind of thing, whatever saved it: this phone, an older
   // version, or a backup file that may have been damaged or made by hand. Null if it is not Pencil's.
   // Anything that would stop a screen drawing is left out, not mended.
+  var DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
   function isList(v, each) { return Array.isArray(v) && v.every(each); }
   function numOrNone(v) { return v == null || typeof v === 'number'; }
   function okTee(t) { return t && typeof t === 'object' && (t.m == null || isList(t.m, numOrNone)); }
   function okRound(r) {
-    return r && typeof r.id === 'string' && typeof r.date === 'string' && r.course && typeof r.course.name === 'string'
+    return r && typeof r.id === 'string' && typeof r.date === 'string' && DATE.test(r.date) && r.course && typeof r.course.name === 'string'
       && isList(r.course.par, numOrNone) && (r.course.si == null || isList(r.course.si, numOrNone)) && (r.course.tee == null || okTee(r.course.tee))
       && Array.isArray(r.players) && r.players.length > 0
       && r.players.every(function (p) { return p && typeof p.name === 'string' && isList(p.s, numOrNone) && numOrNone(p.hcp); });
@@ -44,7 +45,13 @@
     var hcps = {}, had = s.hcps && typeof s.hcps === 'object' ? s.hcps : {};
     Object.keys(had).forEach(function (name) { if (typeof had[name] === 'number') hcps[name] = had[name]; });
     s.hcps = hcps;
-    if (!s.rounds.some(function (r) { return r.id === s.current && !r.done; })) s.current = null;
+    // The round being played. If that is none, but a round with scores on it was left unfinished (two phones on
+    // one account, each part-way through a round: the saved copy brings the other's), the latest of those is
+    // taken up again, so it can be finished or discarded and is never left where no screen shows it.
+    if (!s.rounds.some(function (r) { return r.id === s.current && !r.done; })) {
+      var left = s.rounds.filter(function (r) { return !r.done && r.players.some(function (p) { return p.s.some(function (v) { return v != null; }); }); });
+      s.current = left.length ? left[left.length - 1].id : null;
+    }
     // Rounds deleted here, so a signed-in phone's saved copy can't bring them back (src/app/50-account.js).
     s.gone = Array.isArray(s.gone) ? s.gone.filter(function (id) { return typeof id === 'string'; }).slice(-500) : [];
     return s;
