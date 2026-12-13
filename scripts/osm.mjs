@@ -8,7 +8,7 @@ const NOT_A_COURSE = /driving range|mini.?golf|minigolf|putt.?putt|disc golf|fri
 // that borrow golf's name (football golf, disc golf, swin golf, farmers' golf, Japan's and Korea's park golf and
 // ground golf, screen golf). One list for every country: none of these words is in a real course's name.
 const NOT_A_COURSE_ABROAD = new RegExp([
-  'driving.?range', 'golf.?range', 'indoor.?golf', 'golf.?indoor', 'golf.?lounge', 'гольф.?(lounge|лаунж)', 'golfhalle', 'golf.?hub\\b', '^park ?golf$', 'chip.{0,3}(n|and|&).{0,3}putt', 'golf.?simulat', 'screen.?golf', 'golfodrom',
+  'driving.?range', 'golf.?range', 'indoor.?golf', 'golf.?indoor', 'golf.?lounge', 'гольф.?(lounge|лаунж)', 'golfhalle', 'golf.?hub\\b', 'golf driving\\b', 's[âa]n t[ậâa]p', '^park ?golf$', 'chip.{0,3}(n|and|&).{0,3}putt', 'golf.?simulat', 'screen.?golf', 'golfodrom',
   'mini.?golfe?\\b', 'miniatur', 'golf miniature', 'midget.?golf', 'bangolf', 'bahnengolf', 'kleingolf', 'pit.?pat\\b', 'golfito\\b',
   'abenteuer.?golf', 'adventure.?golf', '[aä]ventyrs.?golf', 'seikkailu.?golf', 'short.?golf', 'fotbalpark',
   'disc.?golf', 'disk.?golf', 'frisbee', 'frisbeegolf',
@@ -118,7 +118,8 @@ export function latinName(tags) {
 // What a course is called in the library. A name in other writing gives way to its Latin one where the map has
 // one (the name as written stays as another name, so it is still found by typing it); otherwise it stays.
 export function nameOf(tags) {
-  const said = tidy(tags.name || '', 60), [latin, written] = bothWays(said);
+  // "Gezira Club Golf Course;Gezira Golf Course": two names in one tag, the first is the one to go by.
+  const said = tidy(String(tags.name || '').split(';')[0], 60), [latin, written] = bothWays(said);
   if (written) return foreign(written) && latinName(tags) || latin;
   if (!said || !foreign(said)) return said;
   return latinName(tags) || said;
@@ -304,6 +305,9 @@ export function build(data, code, cards = [], today) {
       // The gate, the office or the federation's rooms drawn as the course; a golf school with no course to its name.
       : across < SMALL_WEST && /\bentrance\b|\bentrada\b|\bacceso\b|administra[cç]i[oó]n|\bcasa club\b|\bsede\b|federa[cç][aã]o|federaci[oó]n|asociaci[oó]n|associa[cç][aã]o/i.test(name) ? 'an office or a gate'
       : !east && across < SMALL && /academy|academia|acad[ée]mie|escuela|[ée]cole|escola|\bschool\b/i.test(name) && !/club|course|links|country|campo/i.test(name) ? 'a school'
+      // One hole of a course drawn as a course ("Achimota Golf Club No15"); a club with no word for what it plays.
+      : across < SMALL && /\bno\.? ?\d{1,2}\s*$/i.test(name) ? 'one hole'
+      : /^(the )?(sports?|social|recreation(al)?) club$/i.test(name.trim()) ? 'no name'
       // A point called only "Golf Club", "Country Club" or "Campos de Golf" has no name to find it by.
       : across < SMALL_WEST && /^((the|golf|golfe|club|clube|country|campos?|de|del|y|e|and|&)\b\W*)+$/i.test(name.trim()) ? 'no name'
       // An outline no bigger than a building or a putting course ("Golfmania", "Dschungel Golf", "Golf City
