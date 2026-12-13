@@ -24,6 +24,12 @@ for (let k = -400; k < 0; k++) {
   if (k < -300) continue;
   db.prepare('INSERT INTO daily VALUES (?, ?, ?, ?)').run(day(k), 'search', phones, phones * 4);
   db.prepare('INSERT INTO daily VALUES (?, ?, ?, ?)').run(day(k), 'scan', Math.round(rand() * 4), Math.round(rand() * 6));
+  if (rand() < 0.3) db.prepare('INSERT INTO daily VALUES (?, ?, ?, ?)').run(day(k), 'add', 1, 1 + Math.round(rand() * 2));
+  // And who was left out (worker/who.mjs): a store's test devices in bursts around an upload, the owner most days, a few scripts.
+  const upload = (k + 400) % 9 < 2, robots = Math.round((upload ? 14 : 2) + rand() * (upload ? 12 : 4));
+  db.prepare('INSERT INTO daily VALUES (?, ?, ?, ?)').run(day(k), 'search-robot', robots, robots * 4);
+  if (rand() < 0.8) db.prepare('INSERT INTO daily VALUES (?, ?, ?, ?)').run(day(k), 'search-owner', 1 + Math.round(rand()), 6);
+  if (rand() < 0.5) db.prepare('INSERT INTO daily VALUES (?, ?, ?, ?)').run(day(k), 'search-other', 1 + Math.round(rand() * 3), 5);
   for (const [store, name, app, base] of [['apple', 'Pencil', '1', 6], ['play', 'Pencil', 'com.matisseduffield.pencil', 4], ['apple', 'Dailies', '2', 9], ['play', 'Dailies', 'com.matisseduffield.ladder', 7], ['apple', 'Muster', '3', 3], ['play', 'Muster', 'com.matisseduffield.muster', 2], ['apple', 'Nudge', '4', 1]]) {
     if (k > -3) continue;                        // the stores run a couple of days behind
     const v = Math.round(base * (0.5 + rand() * 1.2) * (1 + (k + 182) / 400) + (k > -12 ? base * 0.6 : 0));
@@ -91,8 +97,11 @@ const { chromium } = pw;
 const browser = await chromium.launch();
 fs.mkdirSync(out, { recursive: true });
 const VIEWS = [['overview', ''], ['players', '?view=players'], ['courses', '?view=courses'], ['downloads', '?view=downloads']];
-for (const [view, q] of VIEWS) for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }], ['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }]]) {
-  const page = await browser.newPage(opts);
+// Every page, on a computer and on a phone, in the dark and in the light.
+const SIZES = [['desktop', { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }], ['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }]];
+for (const [view, q] of VIEWS) for (const [size, opts] of SIZES) for (const scheme of ['dark', 'light']) {
+  const name = size + '-' + scheme;
+  const page = await browser.newPage({ ...opts, colorScheme: scheme });
   await page.goto(`http://localhost:${port}/admin${q}`);
   await page.evaluate(() => document.fonts.ready);
   // A whole-page picture: the dock sits at the bottom of the page rather than of the window.
@@ -100,7 +109,7 @@ for (const [view, q] of VIEWS) for (const [name, opts] of [['desktop', { viewpor
   await page.evaluate(() => document.documentElement.classList.add('pin'));
   await page.screenshot({ path: path.join(out, view + '-' + name + '.png'), fullPage: true });
   await page.evaluate(() => document.documentElement.classList.toggle('pin', false));
-  if (view === 'overview' && name === 'desktop') {
+  if (view === 'overview' && name === 'desktop-dark') {
     // The dock as the pointer passes over it.
     const box = await (await page.$$('.dock .di'))[1].boundingBox();
     await page.mouse.move(box.x + box.width / 2 + 8, box.y + box.height / 2);
