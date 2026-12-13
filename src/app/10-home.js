@@ -163,11 +163,11 @@
         Object.assign(v, P.runChart(lr, me));
       }
 
-      var year = S.today().slice(0, 4);
+      // One short word under each figure, so the three tiles always match. Rounds counts every round played.
       v.stats = [
         { v: scores.length ? Math.min.apply(null, scores) : S.DASH, label: 'Best' },
         { v: S.num(L.average(form)), label: 'Average' },
-        { v: done.filter(function (r) { return r.date.slice(0, 4) === year; }).length, label: 'Rounds in ' + year }
+        { v: done.length, label: done.length === 1 ? 'Round' : 'Rounds' }
       ].map(function (x, i) { x.rule = i ? '1px solid #3A3A3D' : '0'; return x; });
 
       return v;
