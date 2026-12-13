@@ -481,10 +481,16 @@
 
   // A name as it is searched: small letters and digits only, one space between words. "St Michael's" and
   // "st michaels" come out the same, as do "Ōhope" and "ohope", "Coolangatta & Tweed" and "coolangatta and tweed".
+  // Letters that stripping the accents leaves alone are spelt out the way they are typed without them ("Rønne" is
+  // found by "ronne", "Weißer" by "weisser"). Names in other writing (Japanese, Korean, Chinese, Thai, Greek,
+  // Cyrillic, Arabic and so on) keep their own letters, so they are found by typing them as they are written.
+  var PLAIN = { 'ø': 'o', 'æ': 'ae', 'œ': 'oe', 'ß': 'ss', 'ł': 'l', 'đ': 'd', 'ð': 'd', 'þ': 'th', 'ı': 'i' };
   function searchKey(text) {
     var s = String(text == null ? '' : text);
     if (s.normalize) s = s.normalize('NFD').replace(/[̀-ͯ]/g, '');
-    return s.toLowerCase().replace(/&/g, ' and ').replace(/['’`.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    return s.toLowerCase().replace(/[øæœßłđðþı]/g, function (ch) { return PLAIN[ch]; })
+      .replace(/&/g, ' and ').replace(/['’`.]/g, '')
+      .replace(/[^a-z0-9Ͱ-῿ぁ-ヺー-ヿ㐀-鿿가-힯豈-﫿０-９Ａ-Ｚａ-ｚｦ-ﾟ]+/g, ' ').trim();
   }
   // Whether every word typed is somewhere in the name, in any order. `key` has been through searchKey().
   function found(key, typed) {

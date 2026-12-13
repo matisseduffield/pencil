@@ -4,18 +4,88 @@ import L from '../src/lib.js';
 import { DOTS, LENGTHS, fullIndex, checkCard } from '../worker/rules.mjs';
 
 const NOT_A_COURSE = /driving range|mini.?golf|minigolf|putt.?putt|disc golf|frisbee|foot.?golf|pitch.?(and|&|n).?putt?|pitch.?(and|&|n).?kick|golf games|simulator|adventure golf|crazy golf|putting green|\btopgolf\b|practice (ground|area|range|facility)|champ de pratique|golf range\b/i;
+// The same in the other languages the map is written in: ranges and practice grounds, mini golf, and the games
+// that borrow golf's name (football golf, disc golf, swin golf, farmers' golf, Japan's and Korea's park golf and
+// ground golf, screen golf). One list for every country: none of these words is in a real course's name.
+const NOT_A_COURSE_ABROAD = new RegExp([
+  'driving.?range', 'golf.?range', 'indoor.?golf', 'golf.?indoor', 'golf.?lounge', 'гольф.?(lounge|лаунж)', 'golfhalle', 'golf.?hub\\b', 'golf driving\\b', 's[âa]n t[ậâa]p', '^park ?golf$', 'chip.{0,3}(n|and|&).{0,3}putt', 'golf.?simulat', 'screen.?golf', 'golfodrom',
+  'mini.?golfe?\\b', 'miniatur', 'golf miniature', 'midget.?golf', 'bangolf', 'bahnengolf', 'kleingolf', 'pit.?pat\\b', 'golfito\\b',
+  'abenteuer.?golf', 'adventure.?golf', '[aä]ventyrs.?golf', 'seikkailu.?golf', 'short.?golf', 'fotbalpark',
+  'disc.?golf', 'disk.?golf', 'frisbee', 'frisbeegolf',
+  'fu(ß|ss)ball.?golf', 'soccer.?golf', 'soccer.?park', 'voetgolf', 'voetbalgolf', 'fodbold.?golf', 'fotbolls.?golf', 'fotball.?golf', 'futis.?golf', 'jalkapallo.?golf', 'fotbal.?golf', 'f[uú]tbol.?golf', 'footgolf',
+  'swin.?golf', 'bauern.?golf', 'boeren.?golf', 'farmer.?golf', 'krolf\\b', 'snag.?golf',
+  'pitch.?(and|&|n|und|en|et|y|e|og|och).?putt', 'p ?& ?p\\b', 'putting', 'putter.?golf',
+  '[üu]bungs(platz|anlage|wiese|gel[äa]nde)', 'oefen(baan|terrein)', 'ovnings(bana|f[aä]lt|omr[aå]de)', 'övnings(bana|fält|område)', 'harjoitus(alue|rata)', 'treningsbane', 'træningsbane',
+  '\\bpractice\\b', 'campo de pr[aá]cticas?', 'cancha de pr[aá]ctica', 'campo pratica', 'campo de treinos?', 'zone? d.entra[iî]nement',
+  // Japanese: park golf, ground golf, mallet golf, putter golf, practice ranges, mini golf, disc and foot golf.
+  'グラウンド.?ゴルフ', 'グランド.?ゴルフ', 'マレット.?ゴルフ', 'パター.?ゴルフ', 'パット.?ゴルフ', 'ミニ.?ゴルフ', 'ディスク.?ゴルフ', 'フット.?ゴルフ', 'スナッグ.?ゴルフ', 'ターゲット.?(バード.?)?ゴルフ', 'ゲート.?ボール',
+  '練習場', 'れんしゅうじょう', '打ちっ?[ぱば]なし', 'ドライビング.?レンジ', 'ゴルフ.?レンジ', 'ゴルフ.?ドーム', 'シミュレーション', 'インドア',
+  // Korean: park golf, screen golf, practice ranges, ground golf, mini golf.
+  '스크린', '연습장', '그라운드.?골프', '미니.?골프', '드라이빙.?레인지', '인도어',
+  // Chinese: practice ranges, mini golf.
+  '练习场', '練習場', '迷你', '模拟', '模擬',
+  // Thai: driving ranges, mini golf.
+  'ไดร์ฟ', 'มินิ',
+  // Russian and its neighbours: mini golf, ranges.
+  'мини.?гольф', 'міні.?гольф', 'диск.?гольф', 'драйвинг', 'strzelnica',
+].join('|'), 'i');
+// What the map's own tags say: a place drawn as a golf course whose sport is another one, or that says it is
+// only a range, a mini golf or a pitch and putt.
+// Japanese names that are a range or a park golf ground when drawn small, and a real course when drawn the size
+// of one: "golf centre" and "golf garden" (the Island Golf Garden courses), and "park golf", which is also how
+// "Deer Park Golf Club" is written.
+const RANGE_UNLESS_BIG = /ゴルフ.?センター|ゴルフ.?ガーデン/, PARK_GOLF = /パーク[・･]?ゴルフ|파크 ?골프/, PARK_GOLF_EN = /park golf (course|field)/i, PARK_GOLF_CLUB = /クラブ|倶楽部|俱楽部|カントリー|클럽|컨트리/;
+const RANGE_IS_A_NAME = new Set(['DE', 'AT']);
+const OTHER_SPORT = /^(disc_golf|miniature_golf|minigolf|footgolf|soccer_golf|football_golf|park_golf|ground_golf|swin_golf|swingolf|pitch_and_putt|croquet|gateball|archery|shooting|model_aerodrome)$/;
+export function notGolf(tags) {
+  const sports = String(tags.sport || '').split(';').map(v => v.trim().toLowerCase()).filter(Boolean);
+  if (sports.length && !sports.includes('golf') && sports.some(v => OTHER_SPORT.test(v))) return true;
+  return /^(driving_range|pitch_and_putt|miniature|minigolf|disc_golf|footgolf|practice)$/.test(String(tags['golf:course'] || tags.golf || '').toLowerCase())
+    || tags.indoor === 'yes';
+}
 // A course the map says has closed: by its name, or by the tags mappers use for a place that is gone.
 // A name made only of words every course at a venue might have.
 const GENERIC = /^(\s|the|short|par|3|three|wee|main|new|old|academy|nine|9|18|hole|holes|executive|championship|practice|course|east|west|north|south|red|blue|white|yellow|green|-)*$/i;
+// The same abroad: a name made only of the words for golf course, short course, nine holes and so on ("Golfplatz",
+// "Öffentlicher 9-Loch Platz", "Parcours 9 trous", "ゴルフ場") says nothing of where it is either.
+const GENERIC_ABROAD = new Set(('golf golfe ground field clubhouse house golfplatz golfanlage golfclub golfpark golfbana golfbanan golfbane golfbanen golfbaan golfklubb golfklub golfkentta golfterrein golfcourse public '
+  + 'platz kurzplatz kurzspielplatz ubungsplatz meisterschaftsplatz akademieplatz akademie akademi kurs anlage loch locher offentlicher offentliche off alter neuer nord sud ost kurz grosser kleiner '
+  + 'parcours terrain de du des le la les l d trou trous compact ecole grand petit pitch campo campos hoyos hoyo buracos buche recorrido percorso corto corta el los '
+  + 'baan korte grote kleine bana banan bane korthalsbana korthalsbanan korthal hal haler hull huller hul stora lilla store lille pay play og och en et ett and kentta pieni iso pole golfowe hriste golfove h').split(' '));
+const GENERIC_WRITTEN = /^(ゴルフ|場|コース|ショート|ロング|クラブハウス|クラブ|倶楽部|練習|パブリック|ミニ|ホール|番|東|西|南|北|新|골프|장|코스|클럽|하우스|高尔夫|高爾夫|球场|球場|练习|สนาม|กอล์ฟ|ဂေါက်ကွင်း|ဂေါက်သီးရိုက်ကစားကွင်း|гольфклуб|гольфа|гольф|клуб|поле|для|[a-z]|[0-9]|\s)+$/;
+const PURE = /^(the|golf|golfplatz|golfanlage|golfclub|golfpark|golfbana|golfbanan|golfbane|golfbanen|golfbaan|golfklubb|golfklub|golfkentta|golfterrein|golfcourse|course|platz|terrain|de|campo|pole|golfowe|ゴルフ場|ゴルフコース|ゴルフ|골프장|골프|高尔夫球场|高爾夫球場|สนามกอล์ฟ|ဂေါက်ကွင်း|ဂေါက်သီးရိုက်ကစားကွင်း|гольфклуб|гольфа|гольф|клуб|поле|для|ground|field|club ?house| )+$/;
+export function generic(name) {
+  if (GENERIC.test(name)) return true;
+  const key = L.searchKey(name);
+  if (!key) return true;
+  if (GENERIC_WRITTEN.test(key) && /[^\x00-\x7f]/.test(key)) return true;
+  return key.split(' ').every(w => GENERIC_ABROAD.has(w) || /^\d+[a-z]{0,6}$/.test(w) || GENERIC.test(w));
+}
+// One hole drawn as a course of its own ("12H", "Hole 7", "Bahn 16", "9H/97y", "3H Green").
+const HOLE_NAME = /out of bounds|^\s*((hole|loch|bahn|trou|hoyo|buca|h[åa]l|hul|hull|no\.?|nr\.?|#)\s*\d{1,2}|\d{1,2}\s*(h|番|番ホール|ホール)(\s*green|\/\d+\s*y(ds?)?)?)\s*$/i;
+// The words a course's name has: club, country, course, links, and golf itself. In Japan, Korea and China a
+// range, an indoor studio or a shop is drawn as a golf course as often as not and is called "... Golf" too, so
+// there the name has to say club, country, course or links.
+const COURSE_WORD = /golf|links|country|course|gôn|völlur|ゴルフ|倶楽部|俱楽部|クラブ|カントリー|골프|클럽|컨트리|高尔夫|高爾夫|球场|球場|球会|球會|俱乐部|俱樂部|กอล์ฟ|ဂေါက်|гольф|γκολφ|גולף|جولف|غولف|गोल्फ/i;
+const COURSE_WORD_EAST = /club|links|country|course|\bg\.?c\b|\bc\.?c\b|ＧＣ|ＣＣ|倶楽部|俱楽部|クラブ(?!ハウス)|カントリー|カンツリー|リンクス|コース|ゴルフ場|클럽|컨트리|씨씨|골프장|링크스|링스|코스|체력단련장|球场|球場|球会|球會|俱乐部|俱樂部|乡村|鄉村/i;
+const NEEDS_WORD = new Set(['CN']);
+const EAST = new Set(['JP', 'KR', 'CN', 'TW', 'HK', 'MO']);
+const SMALL = 450, SMALL_WEST = 300;      // metres across: nine holes, even short ones, are drawn bigger than this
+
 const CLOSED_NAME = /\b(closed|former|abandoned|disused|defunct)\b|\(old\)/i;
-export const closed = tags => CLOSED_NAME.test(tags.name || '') || ['disused', 'abandoned'].some(k => tags[k] === 'yes')
+const CLOSED_ABROAD = /ehemalig|geschlossen|stillgelegt|(?<!\p{L})ancien golf|(?<!\p{L})(ferm[ée]e?|cerrado|chiuso|gesloten)(?!\p{L})|clausurado|dismesso|nedlagt|nedlagd|opgeheven|lakkautettu|бывш|заброш|閉鎖|閉場|廃業|廃止|跡地|폐업|폐장|ปิดกิจการ/iu;
+export const closed = tags => CLOSED_NAME.test(tags.name || '') || CLOSED_ABROAD.test(tags.name || '') || ['disused', 'abandoned'].some(k => tags[k] === 'yes')
   || /^closed$/i.test(tags.opening_hours || '') || (/^\d{4}/.test(tags.end_date || '') && tags.end_date.slice(0, 4) <= String(new Date().getFullYear()));
 const NOT_A_CLUB_SITE = /(^|\.)(facebook|instagram|twitter|x|linkedin|youtube|tripadvisor|google|wikipedia)\.[a-z.]+$/i;
 const EMPTY_TEE = { name: '', dot: DOTS.white, m: null, rating: null, slope: null };
 
 const km = (a, b) => L.km(a.lat, a.lng, b.lat, b.lng);
 // A name without the words every course has: "Camperdown Golf Club" and "Camperdown Golf Course" are one place.
-const core = name => L.searchKey(name).replace(/\b(the|golf|club|course|links|country|inc)\b/g, ' ').replace(/ +/g, ' ').trim();
+// The same words in the other languages of the map, so "Golfclub Altötting" and "Golfplatz Altötting", or
+// "Golf de Chantilly" and "Golf Club de Chantilly", are one place too.
+const core = name => L.searchKey(name).replace(/\b(the|golf|club|course|links|country|inc)\b/g, ' ')
+  .replace(/\b(golfclub|golfplatz|golfanlage|golfpark|golfresort|gc|ev|e v|golfbana|golfklubb|gk|golfklub|golfbane|golfbaan|golfkentta|golfseura|ry|golfe?|campo|club de|clube de|de|du|des|d|le|la|les|el|los|las|di|del|della|il|resort|and|und|et|y|e|og|och|en|cc|kulubu|klub|pole golfowe)\b/g, ' ')
+  .replace(/ゴルフ|倶楽部|クラブ|カントリー|コース|場|골프|클럽|컨트리|씨씨|高尔夫|高爾夫|球场|球場|俱乐部|俱樂部|สนามกอล์ฟ|กอล์ฟ|คลับ/g, ' ').replace(/ +/g, ' ').trim();
 const tidy = (v, max) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, max);
 
 // The club's own website, if the map has one. Social pages are not a club's website.
@@ -31,10 +101,44 @@ export function website(tags) {
   } catch (e) { return null; }
 }
 
+// A name written in letters the app's readers may not read (Japanese, Korean, Chinese, Thai, Cyrillic, Greek,
+// Arabic, Hebrew): more of its letters are outside the Latin alphabet than in it.
+const LATIN = /\p{Script=Latin}/gu, LETTER = /\p{L}/gu;
+export const foreign = name => { const all = (String(name).match(LETTER) || []).length, latin = (String(name).match(LATIN) || []).length; return all > 0 && latin * 2 < all; };
+// The name the map gives such a course in Latin letters, if it has one: its English name first, then its
+// international name, then the name spelt out in Latin letters (romaji, pinyin and the like).
+export function latinName(tags) {
+  const keys = ['name:en', 'int_name', 'official_name:en', ...Object.keys(tags).filter(k => /^name:[a-z]{2,3}[-_](Latn|rm|pinyin)$/i.test(k)).sort(), 'alt_name:en'];
+  for (const k of keys) {
+    const v = tidy(String(tags[k] || '').split(';')[0], 60);
+    if (v.length >= 3 && !foreign(v) && /\p{Script=Latin}{2}/u.test(v)) return v;
+  }
+  return '';
+}
+// What a course is called in the library. A name in other writing gives way to its Latin one where the map has
+// one (the name as written stays as another name, so it is still found by typing it); otherwise it stays.
+export function nameOf(tags) {
+  // "Gezira Club Golf Course;Gezira Golf Course": two names in one tag, the first is the one to go by.
+  const said = tidy(String(tags.name || '').split(';')[0], 60), [latin, written] = bothWays(said);
+  if (written) return foreign(written) && latinName(tags) || latin;
+  if (!said || !foreign(said)) return said;
+  return latinName(tags) || said;
+}
+// "奈良カントリークラブ (Nara Country Club)": a name the map gives both ways at once, as [Latin, as written].
+export function bothWays(name) {
+  const m = /^(.{2,}?)\s*[(（]([^()（）]{3,})[)）]\s*$/.exec(String(name));
+  if (!m) return [];
+  const a = m[1].trim(), b = m[2].trim();
+  return foreign(a) && !foreign(b) && /\p{Script=Latin}{3}/u.test(b) ? [b, a] : !foreign(a) && foreign(b) && /\p{Script=Latin}{3}/u.test(a) ? [a, b] : [];
+}
+
 // Other names the map gives a course, without the one it already goes by.
 export function otherNames(tags, name) {
   const out = [];
-  for (const k of ['official_name', 'alt_name', 'short_name', 'loc_name', 'old_name']) {
+  // The half of a two-way name that is not shown comes first, so it is searched too.
+  const [, written] = bothWays(tags.name || '');
+  if (written && written.toLowerCase() !== name.toLowerCase()) out.push(tidy(written, 60));
+  for (const k of [...(written ? [] : ['name']), 'name:en', 'int_name', 'official_name', 'alt_name', 'short_name', 'loc_name', 'old_name', 'alt_name:en', 'official_name:en']) {
     for (const part of String(tags[k] || '').split(';')) {
       const v = tidy(part, 60);
       if (v.length >= 2 && v.toLowerCase() !== name.toLowerCase() && !out.some(o => o.toLowerCase() === v.toLowerCase())) out.push(v);
@@ -46,14 +150,20 @@ export function otherNames(tags, name) {
 // Which course at a venue a hole belongs to, where the map says: "Moonah 7" is Moonah, "Classic Nine #3"
 // is Classic Nine. A hole with only a number, or no name, says nothing.
 export function labelOf(tags) {
-  const said = tags['golf:course:name'] || String(tags.name || '').replace(/#?\b\d+[a-z]?\b/gi, ' ').replace(/\b(hole|no|number)\b\.?/gi, ' ');
+  // "Bahn 7", "Loch 7", "Trou 7", "7番ホール" are only the hole's number, in the language of the place.
+  const said = tags['golf:course:name'] || String(tags.name || '').replace(/#?\b\d+(st|nd|rd|th|[a-z])?\b/gi, ' ').replace(/\b(hole|no|number|bahn|loch|spielbahn|trou|hoyo|buca|buraco|hul|hull|nr|jamka|szakasz|lyuk|rupa|rada|lubang|braut|hola)\b\.?/gi, ' ')
+    .replace(/h[åa]l|reik[äa]|v[äa]yl[äa]|do[łl]ek|лунка|番|ホール|홀|洞|หลุม|hố|lỗ/gi, ' ');
   return tidy(said.replace(/[^\p{L}' ]+/gu, ' '), 30);
 }
 
 // A length written on the map, in metres. Plain numbers are metres; "410 yd" is converted.
 // Where cards are printed in yards, a plain number on the map may be yards or metres (mappers write both, and
 // the two differ by only 9%), so there a length is taken only when its unit is written.
-const YARD_COUNTRIES = ['US', 'GB', 'CA'];
+// Only where cards are known to be printed in metres is a plain number taken as metres: Australia, New Zealand,
+// Ireland, southern Africa, the European mainland, Malaysia and Singapore. Everywhere else (the Americas, most of
+// Asia, the Gulf, and the rest) it may be either, as in the United States, Britain and Canada.
+const METRE_COUNTRIES = new Set(('AU NZ IE ZA ZW NA BW MU MA TN MY SG '
+  + 'AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GL GR HR HU IS IT LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM TR UA VA XK').split(' '));
 let plainIsUnclear = false;
 function metres(v) {
   if (plainIsUnclear && /^\s*\d+(\.\d+)?\s*$/.test(String(v))) return null;
@@ -155,28 +265,68 @@ export function cardOf(holes, courseTags = {}) {
 //   data: the answer to QUERY (scripts/osm-import.mjs); code: the country; cards: worker/cards/<code>.json;
 //   today: 'YYYY-MM-DD'. Gives { rows, report }.
 export function build(data, code, cards = [], today) {
-  plainIsUnclear = YARD_COUNTRIES.includes(code);
+  plainIsUnclear = !METRE_COUNTRIES.has(code);
   const places = [], holes = [], unnamed = [];
   // A course drawn on the map with no name is left out, unless a club's entry names that drawing.
   const named = new Map(cards.filter(c => c.id && c.name && !c.at).map(c => [c.id, c.name]));
+  // `"keep": true` in a club's entry: the course is real though its name reads like something that is not one.
+  const kept = new Set(cards.filter(c => c.keep).map(c => c.id));
+  const report = { code, courses: 0, spots: 0, spotsWithPars: 0, withCard: 0, withIndex: 0, withLengths: 0, rated: 0, withWebsite: 0, withOtherNames: 0, split: 0, fromClubs: 0, indexFromMap: 0, parTagDisagrees: [], turnedAway: [], left: [] };
   for (const e of data.elements) {
     if (!e.tags) continue;
     const at = e.center ? { lat: e.center.lat, lng: e.center.lon } : e.lat != null ? { lat: e.lat, lng: e.lon }
       : e.bounds ? { lat: (e.bounds.minlat + e.bounds.maxlat) / 2, lng: (e.bounds.minlon + e.bounds.maxlon) / 2 } : null;
     if (!at) continue;
     if (e.tags.golf === 'hole') { holes.push({ at, tags: e.tags, len: drawnLength(e.geometry) }); continue; }
-    const name = tidy(e.tags.name || (e.tags.leisure === 'golf_course' && named.get('osm' + e.type[0] + e.id)) || '', 60);
+    const name = nameOf(e.tags) || tidy((e.tags.leisure === 'golf_course' && named.get('osm' + e.type[0] + e.id)) || '', 60);
     const b = e.bounds || { minlat: at.lat, maxlat: at.lat, minlon: at.lng, maxlon: at.lng };
     // A course drawn with no name is kept apart, as a place a player's course can be matched to (worker/place.mjs).
     if (!e.tags.name && !name && e.tags.leisure === 'golf_course') { unnamed.push({ id: 'osm' + e.type[0] + e.id, at, b, area: (b.maxlat - b.minlat) * (b.maxlon - b.minlon) }); continue; }
-    if (name.length < 3 || NOT_A_COURSE.test(name) || closed(e.tags)) continue;
+    // Two letters are a whole name in Chinese or Japanese writing.
+    const every = [name, e.tags.name, e.tags['name:en']].filter(Boolean).join(' | ');
+    // How far across it is drawn, in metres (a point is nothing across).
+    const across = Math.max((b.maxlat - b.minlat) * 111000, (b.maxlon - b.minlon) * 111000 * Math.cos(at.lat * Math.PI / 180));
+    // "GolfRange" and "Golf Lounge" are ranges, and in Germany and Austria also the names of public courses:
+    // one drawn the size of a course there is a course.
+    const said = RANGE_IS_A_NAME.has(code) && across >= SMALL - 50 ? every.replace(/golf.?range|golf.?lounge/ig, ' ') : every;
+    // A short description that only names the game ("Swingolf") counts; a long one may list a club's side games.
+    const east = EAST.has(code), about = said + ' | ' + (String(e.tags.description || '').length < 15 ? e.tags.description || '' : '');
+    // Drawn the size of eighteen holes, a place is a course whatever a stray tag says, and a name like
+    // "Old Airport Golf Course and driving range" is the course with its range.
+    const big = across >= 2 * SMALL, byName = NOT_A_COURSE.test(about) || NOT_A_COURSE_ABROAD.test(about);
+    const courseToo = big && /golf (course|club)|country club/i.test(about.replace(/(and|&|\+)?\s*driving range/ig, ' ')) && !NOT_A_COURSE_ABROAD.test(about.replace(/driving.?range/ig, ' ')) && !NOT_A_COURSE.test(about.replace(/driving range/ig, ' '));
+    const why = kept.has('osm' + e.type[0] + e.id) ? '' : name.length < (foreign(name) ? 2 : 3) ? 'no name'
+      : (byName && !courseToo) || (notGolf(e.tags) && !big) ? 'not a course'
+      : RANGE_UNLESS_BIG.test(every) && across < 2 * SMALL ? 'a range'
+      : (PARK_GOLF.test(every) || (east && PARK_GOLF_EN.test(every))) && !(across >= 1000 && PARK_GOLF_CLUB.test(every)) ? 'park golf'
+      : closed(e.tags) ? 'closed' : HOLE_NAME.test(e.tags.name || name) ? 'one hole'
+      // The clubhouse drawn as the course, and a town park drawn as one ("Public Park", "Munshi Park").
+      : across < SMALL_WEST && /\bclub ?house\b|\bclub building\b/i.test(name) ? 'a clubhouse'
+      // The gate, the office or the federation's rooms drawn as the course; a golf school with no course to its name.
+      : across < SMALL_WEST && /\bentrance\b|\bentrada\b|\bacceso\b|administra[cç]i[oó]n|\bcasa club\b|\bsede\b|federa[cç][aã]o|federaci[oó]n|asociaci[oó]n|associa[cç][aã]o/i.test(name) ? 'an office or a gate'
+      : !east && across < SMALL && /academy|academia|acad[ée]mie|escuela|[ée]cole|escola|\bschool\b/i.test(name) && !/club|course|links|country|campo/i.test(name) ? 'a school'
+      // One hole of a course drawn as a course ("Achimota Golf Club No15"); a club with no word for what it plays.
+      : across < SMALL && /\bno\.? ?\d{1,2}\s*$/i.test(name) ? 'one hole'
+      : /^(the )?(sports?|social|recreation(al)?) club$/i.test(name.trim()) ? 'no name'
+      // A point called only "Golf Club", "Country Club" or "Campos de Golf" has no name to find it by.
+      : across < SMALL_WEST && /^((the|golf|golfe|club|clube|country|campos?|de|del|y|e|and|&)\b\W*)+$/i.test(name.trim()) ? 'no name'
+      // An outline no bigger than a building or a putting course ("Golfmania", "Dschungel Golf", "Golf City
+      // Centar") needs more than the word golf.
+      : !east && across > 0 && across < 150 && !/club|klub|links|country|course|campo|parcours|golfplatz|golfbana|golfbaan|golfbane|kentt[äa]|\b[gc]\.?c\b/i.test(every) ? 'small, and no word for a course'
+      : !east && across < 2 * SMALL && /^(public|city|town|municipal|children'?s?) park$/i.test(name.trim()) ? 'a park'
+      : !east && across < SMALL && /\b(park|garden|gardens|playground)\s*$/i.test(name) && !COURSE_WORD.test(every + ' ' + (website(e.tags) || '')) ? 'small, and no word for a course'
+      // A point, or an outline too small for nine holes, is a course only if its name says so (or, outside the
+      // east, its website does): a range, a studio, a practice green and a clubhouse are drawn like that too.
+      : across < (east ? SMALL : SMALL_WEST) && !(east ? COURSE_WORD_EAST.test(every) : COURSE_WORD.test(every + ' ' + (website(e.tags) || ''))) ? 'small, and no word for a course'
+      // In China a sports park, an estate or a street address drawn as a golf course is common: the name has to say golf.
+      : NEEDS_WORD.has(code) && !COURSE_WORD.test(every) ? 'no word for a course' : '';
+    if (why) { if (name) report.left.push(`${e.type[0]}${e.id} ${Math.round(across)}m ${why}: ${every}`); continue; }
     places.push({
       id: 'osm' + e.type[0] + e.id, name, at, b, area: (b.maxlat - b.minlat) * (b.maxlon - b.minlon), tags: e.tags, holes: [],
       website: website(e.tags), aka: otherNames(e.tags, name),
       place: tidy(e.tags['addr:suburb'] || e.tags['addr:city'] || e.tags['addr:town'] || e.tags['addr:village'] || e.tags['addr:hamlet'], 40) || null,
     });
   }
-  const report = { code, courses: 0, spots: 0, spotsWithPars: 0, withCard: 0, withIndex: 0, withLengths: 0, rated: 0, withWebsite: 0, withOtherNames: 0, split: 0, fromClubs: 0, indexFromMap: 0, parTagDisagrees: [], turnedAway: [] };
   // The same course is sometimes mapped twice (an outline and a point): keep the bigger one, and anything
   // only the smaller one knew.
   places.sort((a, b) => b.area - a.area || a.id.localeCompare(b.id));
@@ -196,27 +346,49 @@ export function build(data, code, cards = [], today) {
   // The venue is the smallest one whose outline holds all of the course's; failing that, for a name that says
   // nothing else, the nearest venue within a kilometre (the course is drawn beside the club's own outline).
   const holds = (v, p) => p.b.minlat >= v.b.minlat && p.b.maxlat <= v.b.maxlat && p.b.minlon >= v.b.minlon && p.b.maxlon <= v.b.maxlon;
-  const clubby = n => /\b(golf|club|links|clubhouse)\b/i.test(n);
+  // "Golfclub", "Golfplatz", "golfbana" and the like are one word, and other writing has its own words for golf and club.
+  const clubby = n => /\b(golf|club|links|clubhouse)\b/i.test(n) || /golf|\b(klub|klubb|kulübü|clube|country)\b|ゴルフ|倶楽部|クラブ|カントリー|골프|클럽|컨트리|高尔夫|高爾夫|球场|球場|俱乐部|กอล์ฟ|ဂေါက်|гольф|γκολφ|גולף|جولف|غولف/i.test(n);
+  // A club runs its own courses; a company that runs many (a chain, a hotel group) is not where a course is.
+  const A_CLUB = /club|klub|クラブ|倶楽部|俱楽部|클럽|\be\. ?v\b/i, A_COMPANY = /gmbh|\b(co|kg|ag|inc|corp|ltd|llc|sa|sl|ab|as|oy|bv|nv|srl|spa)\b|company|group|holding|management|株式会社|（株）|\(株\)|㈱|有限会社|주식회사|\(주\)|公司/i;
   const renames = [], byOutline = grid();
   for (const v of venues) byOutline.add(v, v.b);
   for (const p of venues) {
-    if (clubby(p.name)) continue;
-    let around = byOutline.near(p.at).filter(v => v !== p && clubby(v.name) && v.area > p.area * 1.5 && holds(v, p)).sort((a, b) => a.area - b.area)[0];
+    const bare = generic(p.name);
+    if (clubby(p.name) && !bare) continue;
+    // Whatever it is called, a bigger course outline that holds this one is its venue ("La Cala Resort" holds "Campo América").
+    // The smallest outline that holds it and is named like a club; failing that, the smallest that holds it at all.
+    const holding = byOutline.near(p.at).filter(v => v !== p && !generic(v.name) && v.area > p.area * 1.5 && holds(v, p)).sort((a, b) => a.area - b.area);
+    let around = holding.find(v => clubby(v.name)) || holding[0];
     // Who runs it, or the town, says where a course called only "Old Course" is: "Royal Troon Golf Club (Old Course)".
     const owner = tidy(String(p.tags.operator || '').replace(/,? *\b(trust|ltd|limited|plc|llc|inc)\.?$/i, ''), 50);
-    if (!around && GENERIC.test(p.name) && (owner.length >= 3 || p.place)) { renames.push([p, owner.length >= 3 ? owner : p.place]); continue; }
-    if (!around && GENERIC.test(p.name)) around = byPlace.near(p.at, 1).filter(v => v !== p && clubby(v.name) && km(v.at, p.at) < 1).sort((a, b) => km(a.at, p.at) - km(b.at, p.at))[0];
-    if (around) renames.push([p, around.name]); else if (GENERIC.test(p.name)) p.drop = true;
+    // Called only "Golfplatz", and the map says which club runs it: it goes by the club's name.
+    if (!around && owner.length >= 3 && PURE.test(L.searchKey(p.name)) && A_CLUB.test(owner) && !A_COMPANY.test(owner)) { p.aka.unshift(p.name); p.aka = p.aka.slice(0, 4); p.name = owner; continue; }
+    if (!around && bare && (owner.length >= 3 || p.place)) { renames.push([p, owner.length >= 3 ? owner : p.place]); continue; }
+    // A course with a name of its own but no word for golf in it ("Fontane Course", "Forest Pines") goes under the
+    // club that runs it, where the map says which club that is.
+    if (!around && !bare && owner.length >= 3 && A_CLUB.test(owner) && !A_COMPANY.test(owner) && !generic(owner)) { renames.push([p, owner]); continue; }
+    if (!around && bare) around = byPlace.near(p.at, 1).filter(v => v !== p && clubby(v.name) && !generic(v.name) && km(v.at, p.at) < 1).sort((a, b) => km(a.at, p.at) - km(b.at, p.at))[0];
+    // A drawing called only "Golfplatz" or "ゴルフ場" inside a club's outline is that club's course, drawn twice.
+    if (around && PURE.test(L.searchKey(p.name))) { p.drop = 'the course of ' + around.name + ', drawn twice'; continue; }
+    // With nothing to say where it is, it is left out, unless it has a word for golf and more ("West Golf").
+    if (around) renames.push([p, around.name]); else if (bare && (!clubby(p.name) || PURE.test(L.searchKey(p.name)))) p.drop = true;
   }
   for (const [p, venue] of renames) { p.aka.unshift(p.name); p.aka = p.aka.slice(0, 4); p.name = tidy(venue + ' (' + p.name + ')', 60); }
-  for (let i = venues.length - 1; i >= 0; i--) if (venues[i].drop) { report.turnedAway.push(venues[i].id + ' ' + venues[i].name + ': a course name that says nothing of where it is'); venues.splice(i, 1); }
+  for (let i = venues.length - 1; i >= 0; i--) if (venues[i].drop) { report.turnedAway.push(venues[i].id + ' ' + venues[i].name + ': ' + (venues[i].drop === true ? 'a course name that says nothing of where it is' : venues[i].drop)); venues.splice(i, 1); }
 
   const byBox = grid();
   for (const v of venues) byBox.add(v, v.b);
   // A hole belongs to the smallest course outline it sits inside.
   for (const h of holes) {
     const inside = byBox.near(h.at).filter(c => c.area > 0 && h.at.lat >= c.b.minlat && h.at.lat <= c.b.maxlat && h.at.lng >= c.b.minlon && h.at.lng <= c.b.maxlon);
-    if (inside.length) inside.sort((a, b) => a.area - b.area)[0].holes.push(h);
+    if (!inside.length) continue;
+    inside.sort((a, b) => a.area - b.area);
+    // Where courses lie in among each other their boxes overlap, and the smallest box is not always the hole's
+    // own course. A hole that says which course it is on ("Faldo 16th", golf:course:name=Majlis Course) goes to
+    // the outline of that name.
+    const says = L.searchKey(labelOf(h.tags));
+    const named = says.length >= 3 ? inside.find(c => (' ' + L.searchKey(c.name) + ' ').includes(' ' + says + ' ')) : null;
+    (named || inside[0]).holes.push(h);
   }
 
   // The unnamed drawings: one per place (an outline and a point of the same course: the bigger), none inside a
@@ -244,6 +416,9 @@ export function build(data, code, cards = [], today) {
     for (const h of v.holes) { const l = labelOf(h.tags); const k = l.toLowerCase(); if (!groups.has(k)) groups.set(k, Object.assign([], { label: l })); groups.get(k).push(h); }
     // A name that is only the venue's own ("Lost Farm 7" at Barnbougle Lost Farm) tells nothing apart.
     for (const [k, g] of [...groups]) if (k && (g.length < 9 || L.searchKey(v.name).includes(L.searchKey(k)))) { groups.get('').push(...g); groups.delete(k); }
+    // One name on every named hole and no other holes: the word is most likely "hole" in a language not listed
+    // above, or the venue's only course. Either way the holes are the venue's own.
+    if (groups.size === 2 && groups.get('').length < 9) { const [k, g] = [...groups].find(([key]) => key); groups.get('').push(...g); groups.delete(k); }
     let whole = cardOf(groups.get(''), v.tags);
     // The total par the map gives for the course is a second opinion on the holes. Where the two disagree,
     // one of them is wrong and there is no telling which, so the course goes in without a card.

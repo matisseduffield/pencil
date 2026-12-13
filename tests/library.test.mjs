@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import L from '../src/lib.js';
 import { checkCard, fullIndex } from '../worker/rules.mjs';
-import { build, toSql, cardOf, labelOf, website, otherNames } from '../scripts/osm.mjs';
+import { build, toSql, cardOf, labelOf, website, otherNames, nameOf, notGolf } from '../scripts/osm.mjs';
 import { memoryDb } from '../scripts/d1.mjs';
 
 const PAR = [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 3, 5, 4, 4, 3, 4, 4, 5];           // 36 + 36
@@ -19,6 +19,15 @@ test('a search key ignores case, accents, apostrophes and punctuation', () => {
   assert.equal(L.searchKey('Coolangatta & Tweed Heads'), 'coolangatta and tweed heads');
   assert.equal(L.found(L.searchKey('Royal Adelaide Golf Course Seaton'), 'adelaide royal'), true);
   assert.equal(L.found(L.searchKey('Royal Adelaide Golf Course'), 'royal perth'), false);
+});
+
+test('a search key spells out letters with no plain twin, and keeps other writing as it is', () => {
+  assert.equal(L.searchKey('Rønne Golfklub'), 'ronne golfklub');
+  assert.equal(L.searchKey('Golfclub Weißer Hirsch'), 'golfclub weisser hirsch');
+  assert.equal(L.searchKey('太平洋クラブ・御殿場コース').split(' ').length, 2);
+  assert.equal(L.found(L.searchKey('太平洋クラブ・御殿場コース'), '太平洋クラブ'), true);
+  assert.equal(L.found(L.searchKey('Taiheiyo Club Gotemba Course 太平洋クラブ御殿場コース'), '御殿場'), true);
+  assert.equal(L.found(L.searchKey('Гольф-клуб «Сколково»'), 'сколково'), true);
 });
 
 test('a club card is taken only when it adds up to what the club prints', () => {
@@ -259,4 +268,22 @@ test('a club entry can take away a card the club\'s own figures show is wrong', 
   const { rows, after } = build(MAP, 'AU', [{ id: 'osmw1', nocard: true }], '2026-12-09');
   assert.equal(rows.find(r => r.id === 'osmw1').card, null);
   assert.ok(after.some(a => a.clear === 'osmw1'));
+});
+
+test('other countries: a name in other writing gives way to its Latin one, and games that borrow golf\'s name stay out', () => {
+  assert.equal(nameOf({ name: '太平洋クラブ御殿場コース', 'name:en': 'Taiheiyo Club Gotemba Course' }), 'Taiheiyo Club Gotemba Course');
+  assert.equal(nameOf({ name: '東京ゴルフ倶楽部' }), '東京ゴルフ倶楽部');
+  assert.equal(nameOf({ name: 'Golf de Chantilly', 'name:en': 'Chantilly Golf Club' }), 'Golf de Chantilly');
+  assert.deepEqual(otherNames({ name: '남서울 컨트리클럽', 'name:en': 'Namseoul Country Club' }, 'Namseoul Country Club'), ['남서울 컨트리클럽']);
+  assert.equal(notGolf({ leisure: 'golf_course', sport: 'disc_golf' }), true);
+  assert.equal(notGolf({ leisure: 'golf_course', sport: 'golf;footgolf' }), false);
+  const far = (id, name, lat, extra) => ({ type: 'way', id, bounds: { minlat: lat - 0.004, maxlat: lat + 0.004, minlon: 10 - 0.004, maxlon: 10 + 0.004 }, tags: { leisure: 'golf_course', name, ...extra } });
+  const { rows, report } = build({ elements: [
+    far(1, 'Golfclub Altötting', 48.0), far(2, 'Fußballgolf Altötting', 48.1), far(3, 'Minigolf am See', 48.2), far(4, 'Swingolf Hof', 48.3),
+    far(5, '美唄パークゴルフ場', 43.3), far(6, '札幌ゴルフ倶楽部', 43.0, { 'name:en': 'Sapporo Golf Club' }), far(7, '○○ゴルフ練習場', 43.1),
+    far(8, '파주 파크골프장', 37.7), far(9, 'Hyde Park Golf Club', 51.5), far(10, 'Golf de Lyon (fermé)', 45.7), far(11, 'Golf du Lac', 45.8, { sport: 'disc_golf' }),
+  ] }, 'DE', [], '2026-12-13');
+  assert.deepEqual(rows.map(r => r.name), ['Golfclub Altötting', 'Sapporo Golf Club', 'Hyde Park Golf Club']);
+  assert.equal(rows[1].aka, '札幌ゴルフ倶楽部');
+  assert.equal(report.left.length, 8);
 });
