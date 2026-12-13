@@ -4,9 +4,12 @@
 //   that lets in the owner's email address alone, signed in by a one-time code). See docs/dashboard.md.
 // - This code checks Access's signed token as well (ACCESS_TEAM and ACCESS_AUD in wrangler.toml), so if Access
 //   were ever switched off by mistake the page would refuse everyone instead of opening to everyone.
-// It only reads: nothing here changes a course, a correction or a count.
+// It only reads the numbers. What it writes: the owner's decisions on what players sent (worker/vet.mjs), and a
+// scrambled code for the connection it was opened from, so the owner's own phones stay out of the players' counts
+// (worker/who.mjs).
 import { connected, refreshStores } from './stores.mjs';
 import { vetQueue, ownerDecides } from './vet.mjs';
+import { saltOf, network, ownerIsHere } from './who.mjs';
 
 const TZ = 'Australia/Adelaide';
 const RANGES = [7, 30, 90, 365];
@@ -100,7 +103,11 @@ export async function admin(request, env, url, fetcher = fetch) {
   }
   const o = options(url);
   if (p === '/api/admin/stats') return new Response(JSON.stringify(await gather(env, o.days)), { headers: { ...PAGE_HEADERS, 'content-type': 'application/json; charset=utf-8' } });
-  if (p === '/admin') return new Response(render(await gather(env, o.days), o), { headers: PAGE_HEADERS });
+  if (p === '/admin') {
+    // Whoever opens this page is the owner: Pencil used from the same connection is not counted as a player.
+    await ownerIsHere(env, await saltOf(env), network(request.headers.get('cf-connecting-ip') || 'local')).catch(() => {});
+    return new Response(render(await gather(env, o.days), o), { headers: PAGE_HEADERS });
+  }
   return new Response('Not found', { status: 404 });
 }
 
