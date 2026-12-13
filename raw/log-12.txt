@@ -1,0 +1,48 @@
+FJ: 15
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+PG: 97
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+https://overpass-api.de/api/interpreter answered 504
+SB: 1
+VU: 4
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+NC: 58
+PF: 47
+WS: 48
+TO: 1
+TV: 0
+https://overpass-api.de/api/interpreter answered 502
+KI: 0
+NR: 0
+FM: 0
+MH: 2
+PW: 0
+https://overpass-api.de/api/interpreter answered 502
+GU: 68
+MP: 24
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+https://overpass-api.de/api/interpreter answered 502
+AS: 2
+https://overpass-api.de/api/interpreter answered 502
+CK: 2
+NU: 10
+TK: 0
+WF: 1
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+NF: 10
+PN: 0
+CX: 11
+CC: 0
