@@ -9,7 +9,17 @@ icant.golf/admin shows, for the owner only:
   the day's request counts (scrambled codes kept two days, as before) into one row a day, and only the totals stay.
 - **Downloads** for every app, from the App Store and Google Play, once their keys are set (below).
 
-It only reads. Code: `worker/admin.mjs` (page), `worker/stores.mjs` (store reports), tables `daily`,
+**Who is counted.** Players only (`worker/who.mjs`). Every counted request goes on one of four counters:
+a *player* (Pencil itself, on a phone, from an ordinary connection); a *store test device* (Pencil on a known
+tester, an emulator, or a connection from a cloud data centre or Apple's own network: the devices Google Play and
+App Review open each upload on); the *owner* (any connection this page was opened from in the last 30 days, so
+home wifi covers the owner's phones); and *other* (not Pencil at all: scripts, crawlers, browsers). The page's
+numbers are the players'; the other three are kept beside them (`daily.kind` = `search-robot`, `search-owner`,
+`search-other`, and the same for `scan` and `add`) so the page can say what it left out. What a store test device
+saves to the library is not kept. In the first week (6 to 13 December 2026) about two thirds of all course lookups
+were one Google Play tester and almost all the rest were the owner's own phones.
+
+It only reads the numbers. Code: `worker/admin.mjs` (page), `worker/stores.mjs` (store reports), tables `daily`,
 `store_daily`, `store_seen` (`worker/migrate-5.sql`). Pictures with made-up numbers: `node scripts/admin-shots.mjs` (set COURSES_FIXTURE to a JSON list of `[lat, lng, cc, status, src, holes, card_src]` to draw the real map).
 
 Pages (a floating dock along the bottom: tiles grow as the pointer passes, like the macOS dock): Overview, Players (phones, week shape, year calendar, a paged table by day), Courses (tabs for waiting, sent, scanned, approved, turned down and library changes, 12 a page; map; where cards come from) and Downloads (per day with a 7-day average, by country, per app). Ranges 7 days to a year, each against the period before.

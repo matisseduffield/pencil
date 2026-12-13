@@ -6,7 +6,7 @@ import { readAppleReport, readPlayCsv, windowDays, windowMonths, shortName } fro
 import { memoryDb, seed, DEMO_COURSES } from '../scripts/d1.mjs';
 
 const env = (extra = {}) => { const DB = memoryDb(); seed(DB, DEMO_COURSES); return { DB, ...extra }; };
-const call = (e, path, init = {}) => worker.fetch(new Request('https://icant.golf' + path, { ...init, headers: { 'cf-connecting-ip': '203.0.113.7', ...(init.headers || {}) } }), e);
+const call = (e, path, init = {}) => worker.fetch(new Request('https://icant.golf' + path, { ...init, headers: { 'cf-connecting-ip': '203.0.113.7', origin: 'https://appassets.androidplatform.net', ...(init.headers || {}) } }), e);
 const b64url = b => Buffer.from(b).toString('base64url');
 
 // A pretend Access team: its key, its certs and a token it would sign.
@@ -53,6 +53,43 @@ test('searches are counted per phone, and the nightly run keeps only the day tot
   e.DB.raw.prepare("INSERT INTO limits VALUES ('scan:all', ?, 5)").run(yesterday);
   await rollUp(e);
   assert.deepEqual(e.DB.raw.prepare('SELECT day, kind, callers, requests FROM daily').all().map(r => ({ ...r })), [{ day: yesterday, kind: 'search', callers: 2, requests: 3 }]);
+});
+
+test('only players are counted: test devices, the owner and scripts each go on a counter of their own', async () => {
+  const e = env({ ADMIN_OPEN: 'local' });
+  const ANDROID = 'Mozilla/5.0 (Linux; Android 14; moto g play - 2024 Build/U1TFS34; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Mobile Safari/537.36';
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+  const TESTER = 'Mozilla/5.0 (Linux; Android 11; OnePlus8Pro Build/QKR1.191246.002; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/90.0.4430.210 Mobile Safari/537.36';
+  const from = (ip, ua, cf, path = '/api/courses?q=river', init = {}) => {
+    const req = new Request('https://icant.golf' + path, { ...init, headers: { 'cf-connecting-ip': ip, 'user-agent': ua, ...(init.headers || {}) } });
+    if (cf) Object.defineProperty(req, 'cf', { value: cf });
+    return worker.fetch(req, e);
+  };
+  await from('198.51.100.1', ANDROID);                                          // a player on Android
+  await from('198.51.100.2', IPHONE);                                           // a player on iPhone
+  await from('198.51.100.2', IPHONE);
+  await from('198.51.100.3', TESTER);                                           // the tester that comes with a Play upload
+  await from('198.51.100.4', ANDROID.replace('moto g play - 2024', 'sdk_gphone64_arm64'));   // an emulator
+  await from('198.51.100.5', IPHONE, { asn: 714 });                             // App Review, on Apple's network
+  await from('198.51.100.6', ANDROID, { asn: 15169 });                          // a test device in a Google data centre
+  await from('198.51.100.7', 'curl/8.23.0');                                    // a script
+  await from('198.51.100.8', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36');
+  await from('198.51.100.9', IPHONE.replace('Mobile/15E148', 'Version/18.0 Mobile/15E148 Safari/604.1'));   // Safari is not Pencil
+  // The owner opens the dashboard at home; Pencil on the same connection is then theirs, not a player's.
+  assert.equal((await worker.fetch(new Request('http://localhost/admin', { headers: { 'cf-connecting-ip': '203.0.113.50' } }), e)).status, 200);
+  await from('203.0.113.50', ANDROID);
+  await from('203.0.113.50', 'curl/8.23.0');
+  const counts = Object.fromEntries(e.DB.raw.prepare("SELECT substr(key, 1, instr(key, ':') - 1) AS kind, COUNT(*) AS callers, SUM(n) AS requests FROM limits GROUP BY 1").all().map(r => [r.kind, [r.callers, r.requests]]));
+  assert.deepEqual(counts, { search: [2, 3], 'search-robot': [4, 4], 'search-other': [3, 3], 'search-owner': [1, 2] });
+  assert.ok(!JSON.stringify(e.DB.raw.prepare('SELECT * FROM meta').all()).includes('203.0.113.50'));
+
+  // What a test device saves is not kept; what a player saves is.
+  const send = (ip, ua, name) => from(ip, ua, null, '/api/courses', { method: 'POST', body: JSON.stringify({ name, par: [4, 4, 4, 4, 4, 4, 4, 4, 4] }) });
+  assert.equal((await send('198.51.100.3', TESTER, 'ztsymr')).status, 200);
+  assert.equal((await send('198.51.100.1', ANDROID, 'Pinecrest')).status, 200);
+  assert.deepEqual(e.DB.raw.prepare("SELECT name FROM courses WHERE status = 'new'").all().map(r => r.name), ['Pinecrest']);
+  const adds = e.DB.raw.prepare("SELECT substr(key, 1, instr(key, ':') - 1) AS kind FROM limits WHERE key LIKE 'add%' ORDER BY 1").all().map(r => r.kind);
+  assert.deepEqual(adds, ['add', 'add-robot']);
 });
 
 test('the page shows the library and the activity, with nothing about the caller', async () => {
