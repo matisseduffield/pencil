@@ -8,7 +8,7 @@ const NOT_A_COURSE = /driving range|mini.?golf|minigolf|putt.?putt|disc golf|fri
 // that borrow golf's name (football golf, disc golf, swin golf, farmers' golf, Japan's and Korea's park golf and
 // ground golf, screen golf). One list for every country: none of these words is in a real course's name.
 const NOT_A_COURSE_ABROAD = new RegExp([
-  'driving.?range', 'golf.?range', 'indoor.?golf', 'golf.?indoor', 'golf.?lounge', 'гольф.?(lounge|лаунж)', 'golfhalle', 'golf.?simulat', 'screen.?golf', 'golfodrom',
+  'driving.?range', 'golf.?range', 'indoor.?golf', 'golf.?indoor', 'golf.?lounge', 'гольф.?(lounge|лаунж)', 'golfhalle', 'golf.?hub\\b', '^park ?golf$', 'chip.{0,3}(n|and|&).{0,3}putt', 'golf.?simulat', 'screen.?golf', 'golfodrom',
   'mini.?golfe?\\b', 'miniatur', 'golf miniature', 'midget.?golf', 'bangolf', 'bahnengolf', 'kleingolf', 'pit.?pat\\b', 'golfito\\b',
   'abenteuer.?golf', 'adventure.?golf', '[aä]ventyrs.?golf', 'seikkailu.?golf', 'short.?golf', 'fotbalpark',
   'disc.?golf', 'disk.?golf', 'frisbee', 'frisbeegolf',
@@ -66,7 +66,7 @@ const HOLE_NAME = /out of bounds|^\s*((hole|loch|bahn|trou|hoyo|buca|h[åa]l|hul
 // The words a course's name has: club, country, course, links, and golf itself. In Japan, Korea and China a
 // range, an indoor studio or a shop is drawn as a golf course as often as not and is called "... Golf" too, so
 // there the name has to say club, country, course or links.
-const COURSE_WORD = /golf|club|klub|links|country|course|gôn|kelab|völlur|ゴルフ|倶楽部|俱楽部|クラブ|カントリー|골프|클럽|컨트리|高尔夫|高爾夫|球场|球場|球会|球會|俱乐部|俱樂部|กอล์ฟ|ဂေါက်|гольф|γκολφ|גולף|جولف|غولف|गोल्फ/i;
+const COURSE_WORD = /golf|links|country|course|gôn|völlur|ゴルフ|倶楽部|俱楽部|クラブ|カントリー|골프|클럽|컨트리|高尔夫|高爾夫|球场|球場|球会|球會|俱乐部|俱樂部|กอล์ฟ|ဂေါက်|гольф|γκολφ|גולף|جولف|غولف|गोल्फ/i;
 const COURSE_WORD_EAST = /club|links|country|course|\bg\.?c\b|\bc\.?c\b|ＧＣ|ＣＣ|倶楽部|俱楽部|クラブ(?!ハウス)|カントリー|カンツリー|リンクス|コース|ゴルフ場|클럽|컨트리|씨씨|골프장|링크스|링스|코스|체력단련장|球场|球場|球会|球會|俱乐部|俱樂部|乡村|鄉村/i;
 const NEEDS_WORD = new Set(['CN']);
 const EAST = new Set(['JP', 'KR', 'CN', 'TW', 'HK', 'MO']);
@@ -301,6 +301,11 @@ export function build(data, code, cards = [], today) {
       : closed(e.tags) ? 'closed' : HOLE_NAME.test(e.tags.name || name) ? 'one hole'
       // The clubhouse drawn as the course, and a town park drawn as one ("Public Park", "Munshi Park").
       : across < SMALL_WEST && /\bclub ?house\b|\bclub building\b/i.test(name) ? 'a clubhouse'
+      // The gate, the office or the federation's rooms drawn as the course; a golf school with no course to its name.
+      : across < SMALL_WEST && /\bentrance\b|\bentrada\b|\bacceso\b|administra[cç]i[oó]n|\bcasa club\b|\bsede\b|federa[cç][aã]o|federaci[oó]n|asociaci[oó]n|associa[cç][aã]o/i.test(name) ? 'an office or a gate'
+      : !east && across < SMALL && /academy|academia|acad[ée]mie|escuela|[ée]cole|escola|\bschool\b/i.test(name) && !/club|course|links|country|campo/i.test(name) ? 'a school'
+      // A point called only "Golf Club", "Country Club" or "Campos de Golf" has no name to find it by.
+      : across < SMALL_WEST && /^((the|golf|golfe|club|clube|country|campos?|de|del|y|e|and|&)\b\W*)+$/i.test(name.trim()) ? 'no name'
       // An outline no bigger than a building or a putting course ("Golfmania", "Dschungel Golf", "Golf City
       // Centar") needs more than the word golf.
       : !east && across > 0 && across < 150 && !/club|klub|links|country|course|campo|parcours|golfplatz|golfbana|golfbaan|golfbane|kentt[äa]|\b[gc]\.?c\b/i.test(every) ? 'small, and no word for a course'
