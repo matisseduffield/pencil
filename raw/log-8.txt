@@ -1,0 +1,90 @@
+PL: 464
+SK: 237
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+HU: 95
+SI: 100
+HR: 97
+https://overpass-api.de/api/interpreter answered 502
+BA: 6
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+file:///home/runner/work/pencil/pencil/scripts/osm-import.mjs:34
+        try { resolve(JSON.parse(text)); } catch (e) { reject(new Error(url + ': ' + ((/<remark>([^<]*)/.exec(text) || /<p>([^<]*)/.exec(text) || [])[1] || text.slice(0, 200)).trim())); }
+                                                              ^
+
+Error: https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+    at IncomingMessage.<anonymous> (file:///home/runner/work/pencil/pencil/scripts/osm-import.mjs:34:63)
+    at IncomingMessage.emit (node:events:526:24)
+    at endReadableNT (node:internal/streams/readable:1783:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+
+Node.js v24.22.3
+RS: no answer
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+ME: 20
+MK: 0
+AL: 0
+XK: 1
+https://overpass-api.de/api/interpreter answered 502
+BG: 104
+https://overpass-api.de/api/interpreter answered 502
+RO: 19
+MD: 2
+UA: 19
+BY: 5
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+https://overpass-api.de/api/interpreter answered 502
+RU: 130
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+EE: 143
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+LV: 67
+LT: 26
+GR: 61
+CY: 153
+MT: 19
+TR: 199
+https://overpass-api.de/api/interpreter answered 502
+AD: 30
+MC: 0
+SM: 0
+LI: 18
+VA: 0
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+IM: 149
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+JE: 9
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+https://overpass-api.de/api/interpreter answered 502
+GG: 5
+GI: 0
+FO: 10
+AX: 63
+GL: 12
+SJ: the map has no such country
