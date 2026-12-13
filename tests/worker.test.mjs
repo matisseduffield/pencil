@@ -10,7 +10,7 @@ function env(extra = {}) {
   return { DB, ...extra };
 }
 const call = (e, path, init = {}, cf) => {
-  const req = new Request('https://icant.golf' + path, { ...init, headers: { 'cf-connecting-ip': '203.0.113.7', ...(init.headers || {}) } });
+  const req = new Request('https://icant.golf' + path, { ...init, headers: { 'cf-connecting-ip': '203.0.113.7', origin: 'https://appassets.androidplatform.net', ...(init.headers || {}) } });
   if (cf) Object.defineProperty(req, 'cf', { value: cf });
   return worker.fetch(req, e);
 };

@@ -16,6 +16,8 @@
 // who or what they typed). What it keeps about a caller: a scrambled form of their
 // IP address, for two days, to count requests (see fingerprint()); and, from AUTO_FROM, another scrambled code of
 // it on a correction or course they sent while that waits, so that two senders can be told apart (senderOf()).
+// Each counted request also goes on the counter for its kind of caller (a player, a store's test device, the owner,
+// or anything else: worker/who.mjs), so the dashboard counts players only; nothing more is kept for that.
 import Anthropic from '@anthropic-ai/sdk';
 import L from '../src/lib.js';
 import { DOTS, LENGTHS, doubts } from './rules.mjs';
@@ -25,6 +27,7 @@ import { admin } from './admin.mjs';
 import { refreshStores } from './stores.mjs';
 import { vetQueue } from './vet.mjs';
 import { oopsReport, oopsServer, oopsTidy } from './oops.mjs';
+import { saltOf, network, groupOf, counterOf } from './who.mjs';
 
 const CORS = { 'access-control-allow-origin': '*' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -55,7 +58,8 @@ export default {
       if (url.pathname === '/api/oops' && request.method === 'POST') return await oopsReport(request, env);
       if (url.pathname === '/api/courses' && request.method === 'GET') {
         // Counted, not limited: how many phones look up courses in a day is the dashboard's measure of use.
-        const counting = allow(env, 'search', request, Infinity).catch(() => {});
+        // Players only: a store's test device, the owner or a script goes on a counter of its own (worker/who.mjs).
+        const counting = groupFor(env, request).then(group => allow(env, counterOf('search', group), request, Infinity)).catch(() => {});
         if (ctx && ctx.waitUntil) ctx.waitUntil(counting); else await counting;
         return await search(url, request, env);
       }
@@ -217,7 +221,8 @@ const sameCard = (a, b) => {
 const auto = env => !!env.AUTO_FROM && dayString(0) >= env.AUTO_FROM;
 
 async function add(request, env) {
-  if (!(await allow(env, 'add', request, ADDS_A_DAY))) return json({ error: 'slow_down' }, 429);
+  const group = await groupFor(env, request);
+  if (!(await allow(env, counterOf('add', group), request, ADDS_A_DAY))) return json({ error: 'slow_down' }, 429);
   const text = await request.text();
   if (text.length > 20000) return json({ error: 'too_big' }, 413);
   let body;
@@ -225,6 +230,9 @@ async function add(request, env) {
   const out = L.cleanCourse(body || {});
   if (out.error) return json({ error: out.error }, 400);
   const c = out.course;
+  // A store's test device taps through Pencil and saves whatever it typed ("ztsymr", "Test Course", every hole par
+  // 4). Its own phone keeps that, as any phone does; the library does not, so none of it waits to be looked at.
+  if (group === 'robot') return json({ id: /^[a-z0-9]{16}$/.test(body.id || '') ? body.id : L.newId() });
   const deciding = auto(env), who = deciding ? await senderOf(env, request) : null;
   const fixing = typeof body.fix === 'string' && body.fix.length <= 40;
   const target = fixing ? body.fix : typeof body.for === 'string' && body.for.length <= 40 ? body.for : null;
@@ -539,7 +547,7 @@ async function scan(request, env) {
   if (Number(request.headers.get('content-length')) > MAX_PHOTO) return json({ error: 'too_big' }, 413);
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (!bytes.length || bytes.length > MAX_PHOTO) return json({ error: 'too_big' }, 413);
-  if (!(await allow(env, 'scan', request, SCANS_A_DAY))) return json({ error: 'slow_down' }, 429);
+  if (!(await allow(env, counterOf('scan', await groupFor(env, request)), request, SCANS_A_DAY))) return json({ error: 'slow_down' }, 429);
   if (!(await allowAll(env, 'scan:all', Number(env.SCANS_A_DAY_ALL) || SCANS_A_DAY_ALL))) return json({ error: 'busy' }, 503);
 
   const client = env.CLAUDE || new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
@@ -570,19 +578,6 @@ async function scan(request, env) {
 
 function dayString(offset) {
   return new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
-}
-// Kept in memory once read: it never changes, and every request needs it (one row read less a request).
-let SALT = null;
-async function saltOf(env) {
-  if (SALT && SALT.db === env.DB) return SALT.v;
-  let row = await env.DB.prepare("SELECT v FROM meta WHERE k = 'salt'").first();
-  if (!row) {
-    const v = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
-    await env.DB.prepare("INSERT OR IGNORE INTO meta (k, v) VALUES ('salt', ?)").bind(v).run();
-    row = await env.DB.prepare("SELECT v FROM meta WHERE k = 'salt'").first();
-  }
-  SALT = { db: env.DB, v: row.v };
-  return row.v;
 }
 // The caller's IP address mixed with a secret and today's date, then hashed and cut short. The address
 // itself is never stored, and tomorrow's value for the same address is different.
@@ -616,14 +611,6 @@ async function senderOf(env, request) {
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode((await saltOf(env)) + '|who|' + ip));
   return Array.from(new Uint8Array(hash).slice(0, 8), b => b.toString(16).padStart(2, '0')).join('');
 }
-// An IPv6 home or phone has a whole /64 network of addresses, so those are counted as one caller:
-// the address is written out in full (the "::" shorthand expanded) and its first four groups kept.
-function network(ip) {
-  if (!ip.includes(':')) return ip;
-  const [head, tail] = ip.split('::'), h = head ? head.split(':') : [], t = tail ? tail.split(':') : [];
-  const groups = tail === undefined ? h : h.concat(Array(Math.max(0, 8 - h.length - t.length)).fill('0'), t);
-  return groups.slice(0, 4).map(g => g.replace(/^0+(?=.)/, '').toLowerCase()).join(':');
-}
 // Finished days' counts, one row a kind: the number of different phones (scrambled codes) and of requests. Only
 // the two numbers are kept. The shared counters ('scan:all', 'auto:all') are not a phone and are left out.
 async function rollUp(env) {
@@ -638,4 +625,8 @@ async function allowAll(env, key, max) {
 }
 async function allow(env, kind, request, max) {
   return allowAll(env, kind + ':' + (await fingerprint(env, request, dayString(0))), max);
+}
+// Player, store test device, owner or something else (worker/who.mjs): which counter a request goes on.
+async function groupFor(env, request) {
+  return groupOf(env, request, await saltOf(env), network(request.headers.get('cf-connecting-ip') || 'local'));
 }
