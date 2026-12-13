@@ -154,6 +154,19 @@
     return list.length ? list.reduce(function (t, v) { return t + v; }, 0) / list.length : null;
   }
 
+  // Courses have different pars, so an average over several of them is taken against par: 74 on a par 67
+  // and 79 on a par 72 are both seven over. Rounds on a course with a par missing are left out.
+  function averageOver(rounds) {
+    return average(rounds.map(function (r) { return totals(r, meIndex(r)).over; }).filter(function (x) { return x != null; }));
+  }
+
+  // An average against par to one place: "+7.5", "−0.3", or "E" for level. Null stays null.
+  function vsParAvg(n) {
+    if (n == null) return null;
+    var tenths = Math.round(n * 10);
+    return tenths === 0 ? 'E' : (tenths > 0 ? '+' : '\u2212') + (Math.abs(tenths) / 10).toFixed(1);
+  }
+
   // Average strokes on par 3s, 4s and 5s over the given rounds.
   function byPar(rounds) {
     var sum = { 3: 0, 4: 0, 5: 0 }, n = { 3: 0, 4: 0, 5: 0 };
@@ -578,7 +591,7 @@
     colorFor: colorFor, markFor: markFor, wordFor: wordFor, vsPar: vsPar,
     holesIn: holesIn, playOrder: playOrder, parOf: parOf, totals: totals, isComplete: isComplete, meIndex: meIndex,
     holesPlayed: holesPlayed, nextPlayer: nextPlayer, counts: counts, bestHoles: bestHoles,
-    myRounds: myRounds, myScore: myScore, average: average, byPar: byPar,
+    myRounds: myRounds, myScore: myScore, average: average, averageOver: averageOver, vsParAvg: vsParAvg, byPar: byPar,
     countRule: countRule, strokesGiven: strokesGiven, adjustedGross: adjustedGross, differential: differential,
     expectedNine: expectedNine, pairedDifferential: pairedDifferential, isNine: isNine,
     indexFrom: indexFrom, handicap: handicap, indexBefore: indexBefore, ratingOf: ratingOf,
