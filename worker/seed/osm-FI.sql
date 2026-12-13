@@ -168,8 +168,6 @@ INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmr18462852', 'FI
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw76702439', 'FI', 60.38037, 24.34979, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw173594404', 'FI', 62.53257, 27.78290, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmr2641559', 'FI', 65.13221, 25.23777, NULL);
-INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw584917130', 'FI', 60.22102, 19.61111, NULL);
-INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw584917124', 'FI', 60.21690, 19.61674, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw257932297', 'FI', 62.71768, 28.97672, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw24416052', 'FI', 60.41816, 25.04647, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw23799748', 'FI', 60.41929, 25.16181, NULL);
@@ -182,7 +180,6 @@ INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw28366012', 'FI
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw76703999', 'FI', 60.38400, 24.37123, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw32810613', 'FI', 62.21365, 25.73161, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw1381626109', 'FI', 62.32777, 23.66125, NULL);
-INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw584917135', 'FI', 60.22553, 19.61818, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw54856436', 'FI', 62.21116, 25.73991, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw1290611641', 'FI', 62.71851, 28.98460, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw1051069382', 'FI', 60.52151, 26.86492, NULL);
@@ -195,15 +192,11 @@ INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw84636636', 'FI
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw196578122', 'FI', 65.13038, 25.25942, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw54856443', 'FI', 62.20829, 25.73474, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw1078276810', 'FI', 64.25188, 27.72696, NULL);
-INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw584917148', 'FI', 60.21982, 19.60318, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw1059084305', 'FI', 62.02564, 24.53514, NULL);
-INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw584917141', 'FI', 60.22644, 19.60945, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw144534767', 'FI', 61.06795, 28.21719, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw1178308315', 'FI', 61.40939, 22.04597, NULL);
-INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw584917144', 'FI', 60.22422, 19.60503, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw351215022', 'FI', 60.78307, 26.98781, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmr21321416', 'FI', 60.73615, 24.17431, NULL);
-INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw584917128', 'FI', 60.22017, 19.61628, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw339773381', 'FI', 60.42036, 25.70735, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw292127006', 'FI', 60.88920, 24.71794, NULL);
 INSERT OR REPLACE INTO spots (id, cc, lat, lng, par) VALUES ('osmw279950824', 'FI', 62.58001, 29.61328, NULL);

@@ -27,7 +27,7 @@ const NOT_A_COURSE_ABROAD = new RegExp([
   // Thai: driving ranges, mini golf.
   'ไดร์ฟ', 'มินิ',
   // Russian and its neighbours: mini golf, ranges.
-  'мини.?гольф', 'драйвинг',
+  'мини.?гольф', 'міні.?гольф', 'диск.?гольф', 'драйвинг', 'strzelnica',
 ].join('|'), 'i');
 // What the map's own tags say: a place drawn as a golf course whose sport is another one, or that says it is
 // only a range, a mini golf or a pitch and putt.
@@ -52,8 +52,8 @@ const GENERIC_ABROAD = new Set(('golf golfe golfplatz golfanlage golfclub golfpa
   + 'platz kurzplatz kurzspielplatz ubungsplatz meisterschaftsplatz akademieplatz akademie akademi kurs anlage loch locher offentlicher offentliche off alter neuer nord sud ost kurz grosser kleiner '
   + 'parcours terrain de du des le la les l d trou trous compact ecole grand petit pitch campo campos hoyos hoyo buracos buche recorrido percorso corto corta el los '
   + 'baan korte grote kleine bana banan bane korthalsbana korthalsbanan korthal hal haler hull huller hul stora lilla store lille pay play og och en et ett and kentta pieni iso pole golfowe hriste golfove h').split(' '));
-const GENERIC_WRITTEN = /^(ゴルフ|場|コース|ショート|ロング|クラブハウス|クラブ|倶楽部|練習|パブリック|ミニ|ホール|番|東|西|南|北|新|골프|장|코스|클럽|하우스|高尔夫|高爾夫|球场|球場|练习|สนาม|กอล์ฟ|гольф|клуб|поле|[a-z]|[0-9]|\s)+$/;
-const PURE = /^(the|golf|golfplatz|golfanlage|golfclub|golfpark|golfbana|golfbanan|golfbane|golfbanen|golfbaan|golfklubb|golfklub|golfkentta|golfterrein|golfcourse|course|platz|terrain|de|campo|pole|golfowe|ゴルフ場|ゴルフコース|ゴルフ|골프장|골프|高尔夫球场|高爾夫球場|สนามกอล์ฟ| )+$/;
+const GENERIC_WRITTEN = /^(ゴルフ|場|コース|ショート|ロング|クラブハウス|クラブ|倶楽部|練習|パブリック|ミニ|ホール|番|東|西|南|北|新|골프|장|코스|클럽|하우스|高尔夫|高爾夫|球场|球場|练习|สนาม|กอล์ฟ|гольфклуб|гольфа|гольф|клуб|поле|для|[a-z]|[0-9]|\s)+$/;
+const PURE = /^(the|golf|golfplatz|golfanlage|golfclub|golfpark|golfbana|golfbanan|golfbane|golfbanen|golfbaan|golfklubb|golfklub|golfkentta|golfterrein|golfcourse|course|platz|terrain|de|campo|pole|golfowe|ゴルフ場|ゴルフコース|ゴルフ|골프장|골프|高尔夫球场|高爾夫球場|สนามกอล์ฟ|гольфклуб|гольфа|гольф|клуб|поле|для| )+$/;
 export function generic(name) {
   if (GENERIC.test(name)) return true;
   const key = L.searchKey(name);
@@ -150,8 +150,8 @@ export function otherNames(tags, name) {
 // is Classic Nine. A hole with only a number, or no name, says nothing.
 export function labelOf(tags) {
   // "Bahn 7", "Loch 7", "Trou 7", "7番ホール" are only the hole's number, in the language of the place.
-  const said = tags['golf:course:name'] || String(tags.name || '').replace(/#?\b\d+[a-z]?\b/gi, ' ').replace(/\b(hole|no|number|bahn|loch|spielbahn|trou|hoyo|buca|buraco|hul|hull|nr)\b\.?/gi, ' ')
-    .replace(/h[åa]l|reik[äa]|v[äa]yl[äa]|番|ホール|홀|洞|หลุม/gi, ' ');
+  const said = tags['golf:course:name'] || String(tags.name || '').replace(/#?\b\d+[a-z]?\b/gi, ' ').replace(/\b(hole|no|number|bahn|loch|spielbahn|trou|hoyo|buca|buraco|hul|hull|nr|jamka|szakasz|lyuk|rupa|rada|lubang|braut|hola)\b\.?/gi, ' ')
+    .replace(/h[åa]l|reik[äa]|v[äa]yl[äa]|do[łl]ek|лунка|番|ホール|홀|洞|หลุม|hố|lỗ/gi, ' ');
   return tidy(said.replace(/[^\p{L}' ]+/gu, ' '), 30);
 }
 
@@ -391,6 +391,9 @@ export function build(data, code, cards = [], today) {
     for (const h of v.holes) { const l = labelOf(h.tags); const k = l.toLowerCase(); if (!groups.has(k)) groups.set(k, Object.assign([], { label: l })); groups.get(k).push(h); }
     // A name that is only the venue's own ("Lost Farm 7" at Barnbougle Lost Farm) tells nothing apart.
     for (const [k, g] of [...groups]) if (k && (g.length < 9 || L.searchKey(v.name).includes(L.searchKey(k)))) { groups.get('').push(...g); groups.delete(k); }
+    // One name on every named hole and no other holes: the word is most likely "hole" in a language not listed
+    // above, or the venue's only course. Either way the holes are the venue's own.
+    if (groups.size === 2 && groups.get('').length < 9) { const [k, g] = [...groups].find(([key]) => key); groups.get('').push(...g); groups.delete(k); }
     let whole = cardOf(groups.get(''), v.tags);
     // The total par the map gives for the course is a second opinion on the holes. Where the two disagree,
     // one of them is wrong and there is no telling which, so the course goes in without a card.
