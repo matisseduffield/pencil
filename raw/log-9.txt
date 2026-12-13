@@ -1,0 +1,78 @@
+IN: 518
+LK: 26
+https://overpass-api.de/api/interpreter answered 502
+NP: 6
+BD: 67
+PK: 58
+BT: 3
+https://overpass-api.de/api/interpreter answered 502
+MV: 2
+MM: 164
+https://overpass-api.de/api/interpreter answered 502
+KH: 17
+LA: 24
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+BN: 88
+TL: 1
+MN: 7
+KP: 22
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+KZ: 13
+UZ: 2
+KG: 21
+TJ: 0
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+TM: 1
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+AF: 0
+IR: 8
+IQ: 2
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+SY: 1
+LB: 1
+IL: 2
+PS: the map has no such country
+JO: 3
+SA: 61
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+AE: 302
+QA: 7
+https://overpass-api.de/api/interpreter answered 504
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+BH: 4
+KW: 4
+https://overpass-api.de/api/interpreter answered 502
+OM: 44
+YE: 0
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+GE: 17
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+AM: 1
+https://overpass-api.de/api/interpreter answered 502
+https://maps.mail.ru/osm/tools/overpass/api/interpreter answered 504
+https://overpass.private.coffee/api/interpreter: The data included in this document is from www.openstreetmap.org. The data is made available under ODbL.
+https://overpass-api.de/api/interpreter answered 502
+AZ: 3
