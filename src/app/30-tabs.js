@@ -119,14 +119,14 @@
         }),
         tiles: [
           { v: list.length, label: list.length === 1 ? 'Round' : 'Rounds' },
-          { v: scores.length ? L.average(scores).toFixed(1) : S.DASH, label: 'Average' },
+          { v: L.vsParAvg(L.averageOver(list.filter(full))) || S.DASH, label: 'Average' },
           { v: best == null ? S.DASH : best, label: 'Best' }
         ].map(function (t, i) { t.rule = i ? '1px solid #3A3A3D' : '0'; return t; }),
         months: months.map(function (m) {
-          var ms = m.list.filter(full).map(L.myScore);
+          var avg = L.vsParAvg(L.averageOver(m.list.filter(full)));
           return {
             name: m.name,
-            note: m.list.length + (m.list.length === 1 ? ' round' : ' rounds') + (ms.length ? ' · avg ' + L.average(ms).toFixed(1) : ''),
+            note: m.list.length + (m.list.length === 1 ? ' round' : ' rounds') + (avg ? ' · avg ' + avg : ''),
             rounds: m.list.map(function (r) {
               var t = L.totals(r, L.meIndex(r)), isFull = full(r);
               return {

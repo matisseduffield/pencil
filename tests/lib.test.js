@@ -489,3 +489,17 @@ test('a round with holes that have no par yet still adds up', () => {
   assert.equal(t.thru, 3);
   assert.equal(L.colorFor(6, 0), '#EAEAEA');
 });
+
+test('an average over different courses is taken against par', () => {
+  const on = (par, shot) => ({ play: 'all', done: true, course: { par: Array(18).fill(par) }, players: [{ me: true, s: Array(18).fill(shot) }] });
+  // 90 on a par 72 and 72 on a par 54 are both eighteen over.
+  assert.equal(L.averageOver([on(4, 5), on(3, 4)]), 18);
+  // A course with no pars has nothing to compare against, so it is left out.
+  assert.equal(L.averageOver([on(4, 5), on(0, 4)]), 18);
+  assert.equal(L.averageOver([on(0, 4)]), null);
+  assert.equal(L.vsParAvg(7.5), '+7.5');
+  assert.equal(L.vsParAvg(12), '+12.0');
+  assert.equal(L.vsParAvg(-0.34), '−0.3');
+  assert.equal(L.vsParAvg(0.04), 'E');
+  assert.equal(L.vsParAvg(null), null);
+});
