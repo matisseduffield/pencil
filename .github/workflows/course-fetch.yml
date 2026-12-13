@@ -26,6 +26,7 @@ jobs:
 
   fetch:
     needs: plan
+    if: needs.plan.outputs.what != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
@@ -59,8 +60,8 @@ jobs:
           path: out/
 
   commit:
-    needs: fetch
-    if: always()
+    needs: [plan, fetch]
+    if: always() && needs.plan.outputs.what != '[]'
     runs-on: ubuntu-latest
     concurrency: course-fetch-commit
     steps:

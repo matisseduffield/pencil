@@ -406,7 +406,8 @@ holds exactly what was typed.
 
 **Countries the cloud cannot reach the map from.** Claude's cloud sessions cannot reach the map's servers, so
 `.github/workflows/course-fetch.yml` asks for them: change `.github/course-fetch.txt` on a `claude/` branch to
-the country codes wanted (`GB IE ZA CA US`) and push. Each answer comes back gzipped in `raw/` on that branch;
+the country codes wanted and push: each line is one job, its codes asked one after another (`ES PT IT` on a
+line; a long line takes about a minute a country). Each answer comes back gzipped in `raw/` on that branch;
 unzip it into `.cache/osm-<code>.json` and build as above. `raw/` is deleted before the branch is merged. The US
 and Canada are asked state by state (`BY_STATE` in `scripts/osm-import.mjs`).
 
@@ -421,6 +422,17 @@ The US is fetched one state per job (`US-CA` in `.github/course-fetch.txt`), eac
 A club entry with `"nocard": true` takes away a map card the club's own figures show is wrong.
 Closed courses ("(closed)", `disused=yes`), practice grounds and driving ranges stay out, and a course the map
 calls only "Old Course" takes its venue's or owner's name ("St Andrews Links (Old Course)").
+**The rest of the world** (13 December 2026). Every other country the map has courses for is loaded: about
+9,200 courses in 180 countries and territories. What the importer learned for them: mini golf, ranges, park
+golf, football golf, schools, clubhouses and single holes in other languages stay out; a point or a small
+outline needs golf, links, country or course in its name (in Japan, Korea and China a club, country, course or
+links word, as "… Golf" there is a range as often as not); a name in other writing goes by its English or Latin
+name where the map has one, with the name as written kept as another name and searchable; a hole that names its
+course goes to the outline of that name, as the boxes of courses lying in among each other overlap. `"keep":
+true` in a club entry keeps a real course the name rules would drop; `"hide": true` takes out one that is not a
+course. Cards were checked against published ones for 16 courses: 12 exact. The four wrong were at resorts with
+courses side by side (one hole's par wrong on the map at Camiral Tour, Emirates Faldo and Teeth of the Dog;
+the neighbour's holes at Tucker's Point): each is put right or held back in `worker/cards/`.
 OpenGolfAPI (US) was looked at and not used for cards: its bulk list has only names and total pars, and its
 hole data showed stroke indexes that were simply 1 to 18 in order.
 
