@@ -301,6 +301,9 @@ export function build(data, code, cards = [], today) {
       : closed(e.tags) ? 'closed' : HOLE_NAME.test(e.tags.name || name) ? 'one hole'
       // The clubhouse drawn as the course, and a town park drawn as one ("Public Park", "Munshi Park").
       : across < SMALL_WEST && /\bclub ?house\b|\bclub building\b/i.test(name) ? 'a clubhouse'
+      // An outline no bigger than a building or a putting course ("Golfmania", "Dschungel Golf", "Golf City
+      // Centar") needs more than the word golf.
+      : !east && across > 0 && across < 150 && !/club|klub|links|country|course|campo|parcours|golfplatz|golfbana|golfbaan|golfbane|kentt[äa]|\b[gc]\.?c\b/i.test(every) ? 'small, and no word for a course'
       : !east && across < 2 * SMALL && /^(public|city|town|municipal|children'?s?) park$/i.test(name.trim()) ? 'a park'
       : !east && across < SMALL && /\b(park|garden|gardens|playground)\s*$/i.test(name) && !COURSE_WORD.test(every + ' ' + (website(e.tags) || '')) ? 'small, and no word for a course'
       // A point, or an outline too small for nine holes, is a course only if its name says so (or, outside the

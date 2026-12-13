@@ -228,8 +228,6 @@ UPDATE courses SET status = 'no' WHERE id = 'osmw344209383' AND status = 'ok' AN
 UPDATE courses SET status = 'no' WHERE id = 'osmw344209384' AND status = 'ok' AND src = 'osm' AND (card_src IS NULL OR card_src = 'osm');
 UPDATE courses SET status = 'no' WHERE id = 'osmw344209382' AND status = 'ok' AND src = 'osm' AND (card_src IS NULL OR card_src = 'osm');
 UPDATE courses SET status = 'no' WHERE id = 'osmw477249996' AND status = 'ok' AND src = 'osm' AND (card_src IS NULL OR card_src = 'osm');
-UPDATE courses SET status = 'no' WHERE id = 'osmw477249995' AND status = 'ok' AND src = 'osm' AND (card_src IS NULL OR card_src = 'osm');
-UPDATE courses SET status = 'no' WHERE id = 'osmw799057450' AND status = 'ok' AND src = 'osm' AND (card_src IS NULL OR card_src = 'osm');
 UPDATE courses SET status = 'no' WHERE id = 'osmn10748077975' AND status = 'ok' AND src = 'osm' AND (card_src IS NULL OR card_src = 'osm');
 UPDATE courses SET status = 'no' WHERE id = 'osmn1390677579' AND status = 'ok' AND src = 'osm' AND (card_src IS NULL OR card_src = 'osm');
 UPDATE courses SET status = 'no' WHERE id = 'osmn3507239579' AND status = 'ok' AND src = 'osm' AND (card_src IS NULL OR card_src = 'osm');
