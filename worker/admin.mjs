@@ -10,6 +10,7 @@
 import { connected, refreshStores } from './stores.mjs';
 import { vetQueue, ownerDecides } from './vet.mjs';
 import { saltOf, network, ownerIsHere } from './who.mjs';
+import { WORLD, MAP_W, MAP_H } from './world.mjs';
 
 const TZ = 'Australia/Adelaide';
 const RANGES = [7, 30, 90, 365];
@@ -94,6 +95,7 @@ export async function admin(request, env, url, fetcher = fetch) {
   if (!(await who(request, env, fetcher))) return new Response('Not allowed', { status: 403, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' } });
   const p = url.pathname.replace(/\/+$/, '');
   if (p === '/admin/app.css') return new Response(CSS, { headers: { ...PAGE_HEADERS, 'content-type': 'text/css; charset=utf-8' } });
+  if (p === '/admin/world.js') return new Response('window.PENCIL_WORLD=' + JSON.stringify({ w: MAP_W, h: MAP_H, c: WORLD.map(([cc, name, d, box]) => [cc, cc ? country(cc) : name, d, box]) }) + ';', { headers: { ...PAGE_HEADERS, 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'private, max-age=604800' } });
   if (p === '/admin/app.js') return new Response(JS, { headers: { ...PAGE_HEADERS, 'content-type': 'text/javascript; charset=utf-8' } });
   if (p === '/admin/refresh' && request.method === 'POST') {
     await Promise.all([refreshStores(env, fetcher), vetQueue(env).catch(() => null)]);
@@ -141,8 +143,9 @@ export async function gather(env, range = 30) {
   const fixesWaiting = (await one(env, 'SELECT COUNT(*) AS n FROM fixes')).n || 0;
   const countries = await all(env, "SELECT COALESCE(cc, '') AS cc, COUNT(*) AS n, SUM(holes > 0) AS carded, SUM(src IN ('user', 'scan') OR src LIKE '%+user' OR src LIKE '%+auto') AS players FROM courses WHERE status = 'ok' GROUP BY 1 ORDER BY n DESC");
   const sources = await all(env, "SELECT CASE WHEN holes = 0 THEN 'none' ELSE COALESCE(card_src, 'osm') END AS src, COUNT(*) AS n FROM courses WHERE status = 'ok' GROUP BY 1");
-  const points = (await all(env, "SELECT lat, lng, status, src FROM courses WHERE lat IS NOT NULL AND status != 'no'"))
-    .map(r => [r.lat, r.lng, r.src === 'user' || r.src === 'scan' || /\+(user|auto)/.test(r.src) ? 2 : r.status === 'new' ? 2 : 1]);
+  // Every course with a place: [lat, lng], and for one a player added, filled in or fixed, its name too.
+  const points = (await all(env, "SELECT lat, lng, status, src, name FROM courses WHERE lat IS NOT NULL AND status != 'no'"))
+    .map(r => (r.src === 'user' || r.src === 'scan' || /\+(user|auto|fix)/.test(r.src) || r.status === 'new' ? [r.lat, r.lng, r.name] : [r.lat, r.lng]));
   const queueNew = await all(env, "SELECT id, name, place, cc, created, who IS NOT NULL AS sender, proof, src FROM courses WHERE status = 'new' ORDER BY created");
   const queueFix = await all(env, 'SELECT f.course, c.name, c.place, c.cc, MIN(f.created) AS created, COUNT(*) AS votes, COUNT(DISTINCT f.who) AS senders, MAX(f.proof) AS proof FROM fixes f LEFT JOIN courses c ON c.id = f.course GROUP BY f.course ORDER BY created');
 
@@ -318,25 +321,29 @@ function cal(cells, size, cls) {
   return `<svg class="cal ${cls}" viewBox="0 0 ${W + 14} ${H}" role="img" aria-label="Players each day, last ${weeks} weeks">${out}</svg>`;
 }
 
-// Where the library's courses are: every course a dot, the ones players added or filled in brighter and larger.
-function map(points) {
+// Where the library's courses are: the world's countries (worker/world.mjs, drawn by app.js on a canvas), the
+// ones with courses a shade stronger, a dot for every course and a brighter, pulsing one for each a player
+// added or filled in. A country zooms in when it is clicked. Places are on an Equal Earth map, as the shapes are.
+const EE = (() => {
+  const A1 = 1.340264, A2 = -0.081106, A3 = 0.000893, A4 = 0.003796, M = Math.sqrt(3) / 2, R = Math.PI / 180;
+  const raw = (lng, lat) => { const t = Math.asin(M * Math.sin(lat * R)), t2 = t * t, t6 = t2 * t2 * t2; return [lng * R * Math.cos(t) / (M * (A1 + 3 * A2 * t2 + t6 * (7 * A3 + 9 * A4 * t2))), t * (A1 + A2 * t2 + t6 * (A3 + A4 * t2))]; };
+  const x0 = raw(180, 0)[0], top = raw(0, 84)[1], k = MAP_W / (2 * x0);
+  return (lat, lng) => { const [x, y] = raw(Math.max(-180, Math.min(180, lng)), Math.max(-57, Math.min(84, lat))); return [(x + x0) * k, (top - y) * k]; };
+})();
+function map(L) {
+  const points = L.points;
   if (!points.length) return '<div class="empty-note">No courses with a place yet.</div>';
-  const lng = p => (p[1] < -30 ? p[1] + 360 : p[1]);           // keep the Pacific in one piece
-  const q = (arr, f) => { const s = arr.map(f).sort((a, b) => a - b); return [s[Math.floor(s.length * 0.005)], s[Math.ceil(s.length * 0.995) - 1]]; };
-  const [la0, la1] = q(points, p => p[0]), [lo0, lo1] = q(points, lng);
-  const k = Math.cos(((la0 + la1) / 2) * Math.PI / 180);
-  const spanX = (lo1 - lo0) * k + 2, spanY = la1 - la0 + 2;
-  const W = 640, H = Math.round(Math.min(560, Math.max(260, W * spanY / spanX)));
-  const s = Math.min((W - 20) / spanX, (H - 20) / spanY);
-  const ox = (W - (lo1 - lo0) * k * s) / 2, oy = (H - (la1 - la0) * s) / 2;
-  let base = '', mine = '';
-  for (const p of points) {
-    const x = ox + (lng(p) - lo0) * k * s, y = oy + (la1 - p[0]) * s;
-    if (x < -5 || x > W + 5 || y < -5 || y > H + 5) continue;
-    if (p[2] === 2) mine += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" class="mine"/>`;
-    else base += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6"/>`;
-  }
-  return `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of the library's courses"><g class="dots">${base}</g>${mine}</svg>`;
+  // Each place as two 16-bit numbers (sixtieths of a map unit), base64: 20,000 courses in about 100 KB.
+  const plain = points.filter(p => p.length < 3), bytes = new Uint8Array(plain.length * 4);
+  plain.forEach((p, i) => { const [x, y] = EE(p[0], p[1]), X = Math.round(x * 60), Y = Math.round(y * 60); bytes.set([X & 255, X >> 8, Y & 255, Y >> 8], i * 4); });
+  let packed = '';
+  for (let i = 0; i < bytes.length; i += 30000) packed += String.fromCharCode(...bytes.subarray(i, i + 30000));
+  const mine = points.filter(p => p.length > 2).map(p => { const [x, y] = EE(p[0], p[1]); return [Math.round(x * 10) / 10, Math.round(y * 10) / 10, p[2]]; });
+  const stats = Object.fromEntries(L.countries.filter(c => c.cc).map(c => [c.cc, [c.n, c.carded]]));
+  return `<div class="world" style="--ratio:${(100 * MAP_H / MAP_W).toFixed(1)}%" role="img" aria-label="World map of the library's courses" data-pts="${btoa(packed)}" data-mine="${esc(JSON.stringify(mine))}" data-cc="${esc(JSON.stringify(stats))}">
+    <canvas class="world-land"></canvas><canvas class="world-live"></canvas>
+    <div class="world-bar"><button type="button" class="world-out" hidden>World</button><span class="world-name"></span></div>
+    <div class="plot-tip world-tip" hidden></div></div>`;
 }
 
 const STATUS = { live: 'Live', waiting: 'Waiting', declined: 'Turned down' };
@@ -561,11 +568,11 @@ function courses(d, o, c) {
     ${rows.length ? table + pager(o, rows.length) : '<div class="empty pad">Nothing here.</div>'}
   </section>
   <div class="row r-2-1">
-    ${panel('The library', map(L.points), { aside: '<div class="legend"><span><i class="dot"></i>Course</span><span><i class="dot mine"></i>From a player</span></div>' })}
+    ${panel('The library', map(L), { aside: '<div class="legend"><span><i class="dot course"></i>Course</span><span><i class="dot mine"></i>From a player</span></div>' })}
     ${panel('Where cards come from', `<div class="stack">${SOURCES.map(([k, label]) => srcOf(k) ? `<span class="src-${k}" style="flex:${srcOf(k)}" data-tip="${esc(label)}|Courses\t${n(srcOf(k))}"></span>` : '').join('')}</div>
       <ul class="keys">${SOURCES.map(([k, label]) => `<li><span class="k-name"><i class="src-${k}"></i>${esc(label)}</span><span>${n(srcOf(k))}</span><span class="dim">${Math.round(100 * srcOf(k) / srcTotal)}%</span></li>`).join('')}</ul>
       <h3>By country</h3>
-      <ul class="keys">${L.countries.slice(0, 6).map(x => `<li><span class="k-name">${esc(country(x.cc))}</span><span>${n(x.n)}</span><span class="dim">${x.n ? Math.round(100 * x.carded / x.n) : 0}% carded</span></li>`).join('')}</ul>`)}
+      <ul class="keys zoom">${L.countries.slice(0, 8).map(x => `<li${x.cc ? ` data-zoom="${esc(x.cc)}"` : ''}><span class="k-name">${esc(country(x.cc))}</span><span>${n(x.n)}</span><span class="dim">${x.n ? Math.round(100 * x.carded / x.n) : 0}% carded</span></li>`).join('')}</ul>`)}
   </div>`;
 }
 
@@ -628,7 +635,7 @@ export function render(d, o = { view: 'overview', days: d.range, tab: 'waiting',
 </main>
 <nav class="dock" aria-label="Pages"><div class="dock-bar">${dock}</div></nav>
 <div id="tip" hidden></div>
-<script src="/admin/app.js"></script>
+${o.view === 'courses' ? '<script src="/admin/world.js"></script>\n' : ''}<script src="/admin/app.js"></script>
 </body>
 </html>`;
 }
@@ -879,11 +886,22 @@ h3 { margin: 18px 0 6px; font-size: 12.5px; font-weight: 500; color: var(--text2
 .means div { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--rule); }
 .means dt { color: var(--text); } .means dd { margin: 0; color: var(--text2); line-height: 1.45; }
 
-.map { display: block; width: 100%; height: auto; max-height: 430px; }
-.map .dots circle { fill: var(--g1); }
-.map .mine { fill: var(--mine); stroke: var(--panel); stroke-width: 1.5; }
+/* The library map (drawn by app.js): land and dots on one canvas, the players' dots pulsing on another. */
+.world { position: relative; width: 100%; flex: 1 1 auto; border-radius: 10px; overflow: hidden; cursor: default; touch-action: manipulation; }
+.world::before { content: ''; display: block; padding-top: var(--ratio, 43.5%); }
+.panel:has(> .world), .panel:has(.world) { display: flex; flex-direction: column; }
+.world canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.world-live { pointer-events: none; }
+.world.can { cursor: pointer; }
+.world-bar { position: absolute; left: 8px; top: 8px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
+.world-out { pointer-events: auto; font: inherit; font-size: 12px; font-weight: 500; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--rule); background: var(--panel); color: var(--text); cursor: pointer; }
+.world-out:hover { background: var(--chip); }
+.world-name { font-size: 12.5px; color: var(--text2); text-shadow: 0 0 6px var(--panel), 0 0 6px var(--panel); }
+.keys.zoom li[data-zoom] { cursor: pointer; border-radius: 6px; }
+.keys.zoom li[data-zoom]:hover, .keys.zoom li.on { background: var(--wash); }
 .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--g1); margin-right: 6px; }
 .dot.mine { background: var(--mine); width: 9px; height: 9px; vertical-align: -1px; }
+.dot.course { background: var(--teal); }
 .stack { display: flex; gap: 2px; height: 10px; }
 .stack span { border-radius: 2px; min-width: 3px; }
 .src-club { background: var(--src-club); } .src-osm { background: var(--src-osm); } .src-user { background: var(--mine); } .src-scan { background: var(--src-scan); } .src-none { background: var(--src-none); }
@@ -1218,6 +1236,148 @@ const JS = String.raw`(function () {
     size(); go(null);
     if (window.ResizeObserver) new ResizeObserver(function () { if (size() && drawn) { cancelAnimationFrame(raf); draw(between(null, target, 1)); } }).observe(el);
   });
+
+  // ---- the library map: every country's outline, a dot for every course, a pulsing one for each from a player ----
+  var wm = document.querySelector('.world'), WD = window.PENCIL_WORLD;
+  if (wm && WD) (function () {
+    var land = wm.querySelector('.world-land'), live = wm.querySelector('.world-live'), out = wm.querySelector('.world-out'), label = wm.querySelector('.world-name'), card = wm.querySelector('.world-tip');
+    var lc = land.getContext('2d'), vc = live.getContext('2d'), MW = WD.w, MH = WD.h, TAU = 6.2832;
+    var stats = JSON.parse(wm.getAttribute('data-cc') || '{}'), mine = JSON.parse(wm.getAttribute('data-mine') || '[]');
+    var bin = atob(wm.getAttribute('data-pts') || ''), pts = new Float32Array(bin.length >> 1), i;
+    for (i = 0; i < pts.length; i++) pts[i] = (bin.charCodeAt(2 * i) | bin.charCodeAt(2 * i + 1) << 8) / 60;
+    var lands = WD.c.map(function (c) { var st = stats[c[0]] || [0, 0]; return { cc: c[0], name: c[1], path: new Path2D(c[2]), box: c[3], n: st[0], carded: st[1] }; });
+    var cw = 0, ch = 0, dpr = 1, home = { x: 0, y: 0, s: 1 }, view = { x: 0, y: 0, s: 1 }, hover = null, focus = null, raf = 0, shown = reduce ? 1 : 0, started = false, col = {};
+    function colours() { var cs = getComputedStyle(wm); ['--panel', '--teal', '--mine', '--chip', '--g2', '--g3'].forEach(function (k) { col[k] = cs.getPropertyValue(k).trim(); }); }
+    // The view that holds one country with room round it.
+    function frame(c) {
+      var b = c.box, bw = Math.max(b[2] - b[0], 6), bh = Math.max(b[3] - b[1], 6);
+      var s = Math.min(cw / (bw * 1.3), ch / (bh * 1.3), home.s * 18);
+      return { s: s, x: (b[0] + b[2]) / 2 - cw / s / 2, y: (b[1] + b[3]) / 2 - ch / s / 2 };
+    }
+    function size() {
+      var w = wm.clientWidth, d = Math.min(2, window.devicePixelRatio || 1);
+      if (!w || (w === cw && d === dpr && wm.clientHeight === ch)) return false;
+      cw = w; ch = Math.max(1, wm.clientHeight); dpr = d;
+      [land, live].forEach(function (c) { c.width = Math.round(cw * d); c.height = Math.round(ch * d); });
+      // The far left and right edges are open ocean, so a little of them may go to let the land sit larger.
+      home = { s: Math.min(cw / (MW * 0.9), ch / MH) }; home.x = (MW - cw / home.s) / 2; home.y = (MH - ch / home.s) / 2;
+      view = focus ? frame(focus) : { x: home.x, y: home.y, s: home.s };
+      return true;
+    }
+    function draw() {
+      var s = view.s, k = s * dpr, x, y;
+      lc.setTransform(1, 0, 0, 1, 0, 0); lc.clearRect(0, 0, land.width, land.height);
+      // Land: countries with courses a shade stronger, a hairline of background between neighbours.
+      lc.setTransform(k / 4, 0, 0, k / 4, -view.x * k, -view.y * k);
+      lc.lineJoin = 'round'; lc.lineWidth = 4 * 0.8 / s; lc.strokeStyle = col['--panel'];
+      for (var j = 0; j < lands.length; j++) { var c = lands[j]; lc.fillStyle = c === hover || c === focus ? col['--g2'] : c.n ? col['--g3'] : col['--chip']; lc.fill(c.path); lc.stroke(c.path); }
+      // Courses: small and see-through from afar, so busy places read darker; larger as the map closes in.
+      lc.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var z = Math.log(s / home.s) / Math.LN2, r = Math.min(2.3, 0.7 + z * 0.36), edge = shown * (MW + 40) - 40, d = stamp(r);
+      lc.globalAlpha = Math.min(0.85, 0.36 + z * 0.1);
+      for (j = 0; j < pts.length; j += 2) {
+        if (pts[j] > edge) continue;
+        x = (pts[j] - view.x) * s; y = (pts[j + 1] - view.y) * s;
+        if (x < -4 || y < -4 || x > cw + 4 || y > ch + 4) continue;
+        lc.drawImage(d, x - d.half, y - d.half, d.half * 2, d.half * 2);
+      }
+      lc.globalAlpha = 1;
+    }
+    // One disc, drawn once at the size wanted and then stamped for every course (quick, and overlaps build up).
+    var disc = null;
+    function stamp(r) {
+      var px = Math.max(2, Math.ceil(r * dpr * 2 + 2));
+      if (disc && disc.px === px && disc.r === r && disc.ink === col['--teal']) return disc;
+      disc = document.createElement('canvas'); disc.width = disc.height = px;
+      var c = disc.getContext('2d'); c.fillStyle = col['--teal']; c.beginPath(); c.arc(px / 2, px / 2, r * dpr, 0, TAU); c.fill();
+      disc.px = px; disc.r = r; disc.ink = col['--teal']; disc.half = px / dpr / 2;
+      return disc;
+    }
+    // The players' courses, on their own layer so their rings can keep moving without redrawing the land.
+    var watching = false, ticking = false;
+    function pulse(now) {
+      ticking = false;
+      vc.setTransform(dpr, 0, 0, dpr, 0, 0); vc.clearRect(0, 0, cw, ch);
+      var edge = shown * (MW + 40) - 40, big = cw < 520 ? 0.72 : 1;      // smaller on a phone
+      for (var j = 0; j < mine.length; j++) {
+        if (mine[j][0] > edge) continue;
+        var x = (mine[j][0] - view.x) * view.s, y = (mine[j][1] - view.y) * view.s;
+        if (x < -20 || y < -20 || x > cw + 20 || y > ch + 20) continue;
+        if (!reduce) {
+          var t = ((now || 0) / 2600 + j * 0.37) % 1;
+          vc.beginPath(); vc.arc(x, y, (4 + t * 13) * big, 0, TAU); vc.strokeStyle = col['--mine']; vc.globalAlpha = 0.6 * (1 - t); vc.lineWidth = 1.5; vc.stroke();
+        }
+        vc.globalAlpha = 1; vc.beginPath(); vc.arc(x, y, 4.2 * big, 0, TAU); vc.fillStyle = col['--mine']; vc.fill(); vc.lineWidth = 1.5; vc.strokeStyle = col['--panel']; vc.stroke();
+      }
+      if (!reduce && watching && mine.length) { ticking = true; requestAnimationFrame(pulse); }
+    }
+    function paint() { draw(); if (!ticking) pulse(performance.now()); }
+    // Glide to a view: the middle of the map moves in a straight line while the scale changes evenly.
+    function go(to, c) {
+      focus = c; out.hidden = !c; label.textContent = c ? say(c).join(' · ') : '';
+      document.querySelectorAll('[data-zoom]').forEach(function (li) { li.classList.toggle('on', !!c && li.getAttribute('data-zoom') === c.cc); });
+      cancelAnimationFrame(raf);
+      if (reduce) { view = to; paint(); return; }
+      var from = view, t0 = performance.now(), fx = from.x + cw / from.s / 2, fy = from.y + ch / from.s / 2, tx = to.x + cw / to.s / 2, ty = to.y + ch / to.s / 2;
+      (function step(now) {
+        var t = Math.min(1, (now - t0) / 700), e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, s = from.s * Math.pow(to.s / from.s, e);
+        view = { s: s, x: fx + (tx - fx) * e - cw / s / 2, y: fy + (ty - fy) * e - ch / s / 2 };
+        paint();
+        if (t < 1) raf = requestAnimationFrame(step);
+      })(t0);
+    }
+    function say(c) { return [c.name, c.n ? fmt(c.n) + (c.n === 1 ? ' course' : ' courses') : 'No courses yet'].concat(c.n ? [Math.round(100 * c.carded / c.n) + '% with a card'] : []); }
+    // What is under the pointer: a player's course first, then the country.
+    function under(e) {
+      var r = land.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, mx = px / view.s + view.x, my = py / view.s + view.y, j;
+      for (j = 0; j < mine.length; j++) if (Math.abs((mine[j][0] - view.x) * view.s - px) < 9 && Math.abs((mine[j][1] - view.y) * view.s - py) < 9) return { px: px, py: py, mine: mine[j] };
+      lc.setTransform(1, 0, 0, 1, 0, 0);
+      for (j = lands.length - 1; j >= 0; j--) if (lc.isPointInPath(lands[j].path, mx * 4, my * 4)) return { px: px, py: py, land: lands[j] };
+      return { px: px, py: py };
+    }
+    function tell(u) {
+      var rows = u.mine ? ['<b>' + String(u.mine[2]).replace(/[&<>]/g, '') + '</b>', '<div><span>From a player</span></div>'] : u.land ? say(u.land).map(function (t, k) { return k ? '<div><span>' + t + '</span></div>' : '<b>' + t + '</b>'; }) : null;
+      if (!rows) { card.hidden = true; return; }
+      card.innerHTML = rows.join(''); card.hidden = false;
+      var w = card.offsetWidth, h = card.offsetHeight, left = u.px + 14 + w > cw ? u.px - 14 - w : u.px + 14;
+      card.style.left = Math.max(4, left) + 'px'; card.style.top = Math.max(4, Math.min(ch - h - 4, u.py - h - 10)) + 'px';
+    }
+    wm.addEventListener('pointermove', function (e) {
+      if (e.target === out) return;
+      var u = under(e), was = hover;
+      hover = u.land || null; wm.classList.toggle('can', !!u.land || !!focus);
+      tell(u);
+      if (was !== hover) draw();
+    });
+    wm.addEventListener('pointerleave', function () { card.hidden = true; if (hover) { hover = null; draw(); } });
+    wm.addEventListener('click', function (e) {
+      if (e.target === out) { go(home, null); return; }
+      var u = under(e);
+      if (u.land && u.land !== focus) go(frame(u.land), u.land); else if (focus) go(home, null);
+      card.hidden = true;
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && focus) go(home, null); });
+    document.querySelectorAll('[data-zoom]').forEach(function (li) {
+      li.addEventListener('click', function () {
+        var c = lands.filter(function (l) { return l.cc === li.getAttribute('data-zoom'); })[0];
+        if (!c) return;
+        if (c === focus) go(home, null); else go(frame(c), c);
+        if (wm.getBoundingClientRect().top < 0) wm.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+      });
+    });
+    // The dots arrive from the west the first time the map is seen.
+    function arrive() {
+      if (started) return; started = true;
+      if (reduce) { shown = 1; paint(); return; }
+      var t0 = performance.now();
+      (function step(now) { shown = Math.min(1, (now - t0) / 1100); paint(); if (shown < 1) requestAnimationFrame(step); })(t0);
+    }
+    colours(); size(); paint();
+    if (window.IntersectionObserver) new IntersectionObserver(function (es) { watching = es[0].isIntersecting; if (watching) { arrive(); if (!ticking) pulse(performance.now()); } }, { threshold: 0.2 }).observe(wm);
+    else { watching = true; arrive(); }
+    if (window.ResizeObserver) new ResizeObserver(function () { if (size()) paint(); }).observe(wm);
+    window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', function () { colours(); paint(); });
+  })();
 
   // ---- the dock: tiles near the pointer grow, the nearest most, easing toward their size each frame ----
   var bar = document.querySelector('.dock-bar');

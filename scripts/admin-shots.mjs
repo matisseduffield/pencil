@@ -105,6 +105,8 @@ for (const [view, q] of VIEWS) for (const [size, opts] of SIZES) for (const sche
   await page.goto(`http://localhost:${port}/admin${q}`);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(1600);                      // the charts draw themselves in
+  // The library map fills in when it comes into view: bring it there, wait, and go back to the top.
+  if (await page.$('.world')) { await page.evaluate(() => document.querySelector('.world').scrollIntoView({ block: 'center' })); await page.waitForTimeout(1500); await page.evaluate(() => scrollTo(0, 0)); }
   // A whole-page picture: the dock sits at the bottom of the page rather than of the window.
   // (and with the arriving animations switched off, so squares still waiting below the fold are in the picture)
   await page.addStyleTag({ content: 'html.pin { position: relative; } html.pin .dock { position: absolute; } *, *::before, *::after { animation: none !important; }' });
