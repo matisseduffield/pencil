@@ -139,22 +139,7 @@ class LiveRound(private val activity: ComponentActivity) {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
         // Android 16: the nine being played as a row of even pieces, a hole each, in the app's colours.
         val strip = card.optString("strip")
-        // TRYOUT: looks to compare on the emulator, picked by the made-up round's id. Removed before release.
-        val look = card.optString("id")
-        if (look == "v2") builder.setContentTitle(android.text.SpannableString(title).apply {
-            setSpan(android.text.style.TypefaceSpan("serif"), 0, length, 0)
-        })
-        if (look == "v3") {
-            val dots = android.text.SpannableStringBuilder(if (text.isEmpty()) "" else text + "\n")
-            strip.forEachIndexed { i, c ->
-                if (i == 9) dots.append("  ")
-                val from = dots.length
-                dots.append("\u25CF ")
-                dots.setSpan(android.text.style.ForegroundColorSpan(tint(c)), from, from + 1, 0)
-            }
-            builder.setStyle(Notification.BigTextStyle().bigText(dots))
-        } else
-        if (Build.VERSION.SDK_INT >= 36 && strip.isNotEmpty()) builder.setStyle(pieces(strip, card.optInt("at"), look == "v2"))
+        if (Build.VERSION.SDK_INT >= 36 && strip.isNotEmpty()) builder.setStyle(pieces(strip, card.optInt("at")))
         else builder.setStyle(Notification.BigTextStyle().bigText(text))
         builder.extras.putBoolean(PROMOTED, true)
         // The few characters in the status bar chip, where the phone has one: your score.
@@ -224,7 +209,7 @@ class LiveRound(private val activity: ComponentActivity) {
      * longer than the rest. The lengths here make up for that, so all the pieces come out the same.
      */
     @androidx.annotation.RequiresApi(36)
-    private fun pieces(strip: String, at: Int, fade: Boolean): Notification.ProgressStyle {
+    private fun pieces(strip: String, at: Int): Notification.ProgressStyle {
         val here = at.coerceIn(0, strip.length - 1)
         val from = if (strip.length > 9) here / 9 * 9 else 0
         val nine = strip.substring(from, minOf(strip.length, from + 9))
@@ -234,12 +219,12 @@ class LiveRound(private val activity: ComponentActivity) {
         val piece = (width - (nine.length - 1) * BAR_GAP) / nine.length
         val segments = nine.mapIndexed { i, c ->
             val length = if (i < nine.length - 1) piece + BAR_GAP else piece
-            Notification.ProgressStyle.Segment((length * 100).toInt()).setColor(if (fade && c == '-') 0xFFB4B4B8.toInt() else tint(c))
+            Notification.ProgressStyle.Segment((length * 100).toInt()).setColor(tint(c))
         }
         // How far along the nine: the pieces before the first one with no score.
         val done = nine.indexOf('-').let { if (it < 0) nine.length else it }
         return Notification.ProgressStyle()
-            .setStyledByProgress(fade)
+            .setStyledByProgress(false)
             .setProgressSegments(segments)
             .setProgress(segments.take(done).sumOf { it.length })
     }

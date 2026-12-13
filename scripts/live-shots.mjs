@@ -18,13 +18,13 @@ const JO = [5, 5, 4, 6, 4, 4, 4, 5, 6, 5, 4, 6, 5, 4, 4, 5, 5, 6];
 const ALEX = [4, 4, 3, 4, 5, 4, 3, 4, 5, 4, 2, 5, 4, 4, 3, 5, 4, 4];
 
 // A round with the first `thru` holes scored and hole `on` (counted from 1) open on the scoring screen.
-function state(thru, on, par = PAR, id = 'now') {
+function state(thru, on, par = PAR) {
   const cut = (s) => par.map((_, i) => (i < thru ? s[i] : null));
   const today = new Date().toISOString().slice(0, 10);
   return {
-    v: 1, me: { name: 'Matisse', hcp: null }, settings: {}, courses: {}, friends: ['Jo', 'Alex'], hcps: {}, current: id, seen: '9.9.9',
+    v: 1, me: { name: 'Matisse', hcp: null }, settings: {}, courses: {}, friends: ['Jo', 'Alex'], hcps: {}, current: 'now', seen: '9.9.9',
     rounds: [{
-      id, date: today, courseId: 'demo', play: 'all', hole: on - 1, done: false,
+      id: 'now', date: today, courseId: 'demo', play: 'all', hole: on - 1, done: false,
       course: { name: 'Stirling Golf Club', par, si: null, tee: { name: '', dot: '#EAEAEA', m: null, rating: null, slope: null } },
       players: [{ name: 'Matisse', me: true, s: cut(ME) }, { name: 'Jo', s: cut(JO) }, { name: 'Alex', s: cut(ALEX) }],
     }],
@@ -33,14 +33,12 @@ function state(thru, on, par = PAR, id = 'now') {
 
 // name, holes scored, hole on screen. Scores go in on a hole's screen, so after a hole the screen still shows it.
 const SHOTS = [
-  ['v1-after-7', 7, 7, PAR, 'v1'],
-  ['v1-after-12', 12, 12, PAR, 'v1'],
-  ['v1-all-18', 18, 18, PAR, 'v1'],
-  ['v1-start', 0, 1, PAR, 'v1'],
-  ['v2-after-7', 7, 7, PAR, 'v2'],
-  ['v2-after-12', 12, 12, PAR, 'v2'],
-  ['v3-after-7', 7, 7, PAR, 'v3'],
-  ['v3-after-12', 12, 12, PAR, 'v3'],
+  ['1-start', 0, 1],
+  ['2-after-7', 7, 7],
+  ['3-after-9', 9, 9],
+  ['4-after-12', 12, 12],
+  ['5-all-18', 18, 18],
+  ['6-nine-after-4', 4, 4, PAR.slice(0, 9)],
 ];
 
 let ws, seq = 0;
@@ -95,8 +93,8 @@ adb(`shell am start -W -n ${PKG}/.MainActivity`);
 await wait(8000);
 await connect();
 
-for (const [name, thru, on, par, id] of SHOTS) {
-  const text = JSON.stringify(JSON.stringify(state(thru, on, par, id)));
+for (const [name, thru, on, par] of SHOTS) {
+  const text = JSON.stringify(JSON.stringify(state(thru, on, par)));
   await evaluate(`localStorage.setItem('account.intro', '1'); localStorage.setItem('pencil.v1', ${text}); location.replace('/'); 1`);
   await wait(5000);
   adb('shell cmd statusbar expand-notifications');

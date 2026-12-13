@@ -8,8 +8,6 @@ on:
   pull_request:
     paths:
       - "app/src/main/java/com/matisseduffield/pencil/LiveRound.kt"
-      - "app/src/main/res/drawable/ic_tracker_*"
-      - "app/src/main/res/drawable/ic_live_*"
       - "scripts/live-shots.mjs"
       - ".github/workflows/live-shots.yml"
 
