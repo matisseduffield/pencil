@@ -18,6 +18,8 @@ const LEFT_OUT = ['robot', 'owner', 'other', 'all'];
 // the 13th, part of the way through it). The days before are everyone together: shown as left out, not as players.
 const SORTED_FROM = '2026-12-14';
 const sum = a => a.reduce((x, y) => x + y, 0);
+// A range in words: 'last 30 days', 'the 30 days before'.
+const spanName = r => ({ 7: '7 days', 30: '30 days', 90: '90 days', 365: '12 months' })[r] || r + ' days';
 const day = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
 // ---- who may look ----
@@ -388,7 +390,7 @@ function context(d) {
   const done = v => (d.byMonth ? v : v.slice(0, -1));          // today is not over yet
   const reported = v => (S.latest && !d.byMonth ? v.filter((_, i) => d.buckets[i] <= S.latest) : v);   // nor the stores' last days
   const anyStore = S.apple.on || S.play.on;
-  const rangeName = { 7: '7 days', 30: '30 days', 90: '90 days', 365: '12 months' }[d.range];
+  const rangeName = spanName(d.range);
   const phonesAvg = U.phones.days ? sum(U.phones.series) / U.phones.days : 0;
   const phonesPrevAvg = U.phones.prevDays ? U.phones.prev / U.phones.prevDays : 0;
   return { S, U, dl, done, reported, anyStore, rangeName, phonesAvg, phonesPrevAvg };
@@ -403,6 +405,7 @@ const each = d => (d.byMonth ? 'month' : 'day');
 function plot(d, metrics, pick) {
   const data = {
     pick, labels: d.buckets.map(dayLabel), full: d.buckets.map(longDay),
+    was: 'The ' + spanName(d.range) + ' before', wasDay: spanName(d.range) + ' earlier',
     weekend: d.byMonth ? [] : d.buckets.map(b => ([0, 6].includes(new Date(b + 'T12:00:00Z').getUTCDay()) ? 1 : 0)),
     metrics: Object.fromEntries(metrics.map(m => [m.key, m])),
   };
@@ -417,9 +420,9 @@ const plotPanel = (d, metrics, pick) => `<section class="panel hero"><div class=
 
 // A headline number: its name, the number and its change, a line saying what is counted, and two bars, this
 // range against the one before. With `pick` it is a button that puts its numbers on the big chart.
-function tile({ pick = '', on = false, label, value, chg = '', hint = '', now = null, before = null, fmt = n, cls = 'teal', foot = '' }) {
+function tile({ span = '', pick = '', on = false, label, value, chg = '', hint = '', now = null, before = null, fmt = n, cls = 'teal', foot = '' }) {
   const top = Math.max(now || 0, before || 0, 1e-9);
-  const cmp = now == null ? '' : `<span class="cmp"><span class="cmp-row"><i class="${cls}" style="--w:${(100 * now / top).toFixed(1)}%"></i><b>${fmt(now)}</b><em>now</em></span><span class="cmp-row"><i class="was" style="--w:${(100 * (before || 0) / top).toFixed(1)}%"></i><b>${fmt(before || 0)}</b><em>before</em></span></span>`;
+  const cmp = now == null ? '' : `<span class="cmp"><span class="cmp-row"><i class="${cls}" style="--w:${(100 * now / top).toFixed(1)}%"></i><em>Last ${esc(span)}</em><b>${fmt(now)}</b></span><span class="cmp-row"><i class="was" style="--w:${(100 * (before || 0) / top).toFixed(1)}%"></i><em>${esc(span)} before</em><b>${fmt(before || 0)}</b></span></span>`;
   const inner = `<span class="k-label">${esc(label)}</span><span class="k-row"><span class="k-value" data-count>${value}</span>${chg}</span>${hint ? `<span class="k-hint">${esc(hint)}</span>` : ''}${cmp}${foot ? `<span class="k-foot">${foot}</span>` : ''}`;
   return pick ? `<button type="button" class="kpi pick" data-pick="${pick}" aria-pressed="${on}">${inner}</button>` : `<div class="kpi">${inner}</div>`;
 }
@@ -474,12 +477,12 @@ const countedAside = 'phones, once a day each';
 // What each number is, in a line.
 const MEANS = [
   ['Player', 'A phone that opened Pencil’s course list that day. Counted once a day, by its internet connection: two phones on one wifi count once.'],
-  ['Players a day', 'The average of the daily counts in the range.'],
+  ['Average players a day', 'Players are counted each day. This is the average of those daily counts across the range you picked.'],
   ['Lookup', 'One load of the course list. Opening it is one; typing a name makes a few more.'],
   ['Card scanned', 'A photo of a scorecard sent to be read.'],
   ['Sent to the library', 'A new course, a card for a course that had none, or a fix, saved by a player.'],
   ['Download', 'A first install from the App Store or Google Play. Updates and re-installs are not counted.'],
-  ['Now and before', 'This range against the same number of days just before it. On the chart, before is the dotted line.'],
+  ['The days before', 'The same number of days just before the range you picked: on 7D the 7 days before those, on 30D the 30 days before. On the chart it is the dotted line.'],
   ['Day', 'Midnight to midnight UTC, which is 10:30am to 10:30am in Adelaide.'],
 ];
 const means = () => `<details class="panel fold"><summary>What the numbers mean</summary><dl class="means">${MEANS.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></details>`;
@@ -505,10 +508,10 @@ function overview(d, o, c) {
   const metrics = [M.players, M.scans, M.sent, ...(c.anyStore ? [metric('downloads', 'Pencil downloads each ' + each(d), [{ name: 'iPhone', cls: 'ios', values: P.ios }, { name: 'Android', cls: 'android', values: P.android }], P.before, { known: reportedOnly(d, c.S) })] : [])];
   return `
   <div class="kpis picks">
-    ${tile({ pick: 'players', on: true, label: 'Players a day', value: d.since ? f1(c.phonesAvg) : '–', chg: d.since ? change(c.phonesAvg, c.phonesPrevAvg) : '', hint: 'Opened the course list', now: c.phonesAvg, before: c.phonesPrevAvg, fmt: f1 })}
-    ${tile({ pick: 'scans', label: 'Cards scanned', value: n(sum(U.scans.series)), chg: change(sum(U.scans.series), U.scans.prev), hint: 'Scorecard photos read', now: sum(U.scans.series), before: U.scans.prev })}
-    ${tile({ pick: 'sent', label: 'Sent to the library', value: n(sum(U.sent.series)), chg: change(sum(U.sent.series), U.sent.prev), hint: 'New courses, cards and fixes', now: sum(U.sent.series), before: U.sent.prev })}
-    ${c.anyStore ? tile({ pick: 'downloads', label: 'Pencil downloads', value: n(sum(pdl)), chg: change(sum(pdl), P.prev), hint: 'First installs, both stores', now: sum(pdl), before: P.prev, cls: 'ios' }) : tile({ label: 'Pencil downloads', value: '–', hint: 'First installs, both stores', foot: 'Not connected' })}
+    ${tile({ span: c.rangeName, pick: 'players', on: true, label: 'Average players a day', value: d.since ? f1(c.phonesAvg) : '–', chg: d.since ? change(c.phonesAvg, c.phonesPrevAvg) : '', hint: 'Opened the course list', now: c.phonesAvg, before: c.phonesPrevAvg, fmt: f1 })}
+    ${tile({ span: c.rangeName, pick: 'scans', label: 'Cards scanned', value: n(sum(U.scans.series)), chg: change(sum(U.scans.series), U.scans.prev), hint: 'Scorecard photos read', now: sum(U.scans.series), before: U.scans.prev })}
+    ${tile({ span: c.rangeName, pick: 'sent', label: 'Sent to the library', value: n(sum(U.sent.series)), chg: change(sum(U.sent.series), U.sent.prev), hint: 'New courses, cards and fixes', now: sum(U.sent.series), before: U.sent.prev })}
+    ${c.anyStore ? tile({ span: c.rangeName, pick: 'downloads', label: 'Pencil downloads', value: n(sum(pdl)), chg: change(sum(pdl), P.prev), hint: 'First installs, both stores', now: sum(pdl), before: P.prev, cls: 'ios' }) : tile({ label: 'Pencil downloads', value: '–', hint: 'First installs, both stores', foot: 'Not connected' })}
   </div>
   ${plotPanel(d, metrics, 'players')}
   <div class="row r-2-1">
@@ -528,10 +531,10 @@ function players(d, o, c) {
   const widest = Math.max(1, ...rows.map(r => r.phones + r.left));
   return `
   <div class="kpis picks">
-    ${tile({ pick: 'players', on: true, label: 'Players a day', value: d.since ? f1(c.phonesAvg) : '–', chg: d.since ? change(c.phonesAvg, c.phonesPrevAvg) : '', hint: 'Opened the course list', now: c.phonesAvg, before: c.phonesPrevAvg, fmt: f1 })}
-    ${tile({ pick: 'lookups', label: 'Lookups per player', value: perPlayer ? f1(perPlayer) : '–', chg: perPlayer ? change(perPlayer, perBefore) : '', hint: 'Loads of the course list, each', now: perPlayer, before: perBefore, fmt: f1 })}
-    ${tile({ pick: 'scans', label: 'Cards scanned', value: n(sum(U.scans.series)), chg: change(sum(U.scans.series), U.scans.prev), hint: 'Scorecard photos read', now: sum(U.scans.series), before: U.scans.prev })}
-    ${tile({ pick: 'sent', label: 'Sent to the library', value: n(sum(U.sent.series)), chg: change(sum(U.sent.series), U.sent.prev), hint: 'New courses, cards and fixes', now: sum(U.sent.series), before: U.sent.prev })}
+    ${tile({ span: c.rangeName, pick: 'players', on: true, label: 'Average players a day', value: d.since ? f1(c.phonesAvg) : '–', chg: d.since ? change(c.phonesAvg, c.phonesPrevAvg) : '', hint: 'Opened the course list', now: c.phonesAvg, before: c.phonesPrevAvg, fmt: f1 })}
+    ${tile({ span: c.rangeName, pick: 'lookups', label: 'Lookups per player', value: perPlayer ? f1(perPlayer) : '–', chg: perPlayer ? change(perPlayer, perBefore) : '', hint: 'Loads of the course list, each', now: perPlayer, before: perBefore, fmt: f1 })}
+    ${tile({ span: c.rangeName, pick: 'scans', label: 'Cards scanned', value: n(sum(U.scans.series)), chg: change(sum(U.scans.series), U.scans.prev), hint: 'Scorecard photos read', now: sum(U.scans.series), before: U.scans.prev })}
+    ${tile({ span: c.rangeName, pick: 'sent', label: 'Sent to the library', value: n(sum(U.sent.series)), chg: change(sum(U.sent.series), U.sent.prev), hint: 'New courses, cards and fixes', now: sum(U.sent.series), before: U.sent.prev })}
   </div>
   ${plotPanel(d, [M.players, M.lookups, M.scans, M.sent], 'players')}
   <div class="row r-1-1">
@@ -596,9 +599,9 @@ function downloads(d, o, c) {
   ];
   return `
   <div class="kpis picks">
-    ${tile({ pick: 'all', on: true, label: 'Downloads, all apps', value: n(sum(c.dl)), chg: change(sum(c.dl), S.prev), hint: 'First installs, both stores', now: sum(c.dl), before: S.prev, cls: 'ink' })}
-    ${S.apple.on ? tile({ pick: 'ios', label: 'iPhone', value: n(sum(S.ios)), chg: change(sum(S.ios), sum(S.iosBefore)), hint: 'From the App Store', now: sum(S.ios), before: sum(S.iosBefore), cls: 'ios', foot: note('App Store', S.apple) }) : tile({ label: 'iPhone', value: '–', foot: note('App Store', S.apple) })}
-    ${S.play.on ? tile({ pick: 'android', label: 'Android', value: n(sum(S.android)), chg: change(sum(S.android), sum(S.androidBefore)), hint: n(S.uninstalls) + ' uninstalled', now: sum(S.android), before: sum(S.androidBefore), cls: 'android', foot: note('Google Play', S.play) }) : tile({ label: 'Android', value: '–', foot: note('Google Play', S.play) })}
+    ${tile({ span: c.rangeName, pick: 'all', on: true, label: 'Downloads, all apps', value: n(sum(c.dl)), chg: change(sum(c.dl), S.prev), hint: 'First installs, both stores', now: sum(c.dl), before: S.prev, cls: 'ink' })}
+    ${S.apple.on ? tile({ span: c.rangeName, pick: 'ios', label: 'iPhone', value: n(sum(S.ios)), chg: change(sum(S.ios), sum(S.iosBefore)), hint: 'From the App Store', now: sum(S.ios), before: sum(S.iosBefore), cls: 'ios', foot: note('App Store', S.apple) }) : tile({ label: 'iPhone', value: '–', foot: note('App Store', S.apple) })}
+    ${S.play.on ? tile({ span: c.rangeName, pick: 'android', label: 'Android', value: n(sum(S.android)), chg: change(sum(S.android), sum(S.androidBefore)), hint: n(S.uninstalls) + ' uninstalled', now: sum(S.android), before: sum(S.androidBefore), cls: 'android', foot: note('Google Play', S.play) }) : tile({ label: 'Android', value: '–', foot: note('Google Play', S.play) })}
     ${tile({ label: 'All time', value: n(S.total), hint: 'Every app, since launch' })}
   </div>
   ${plotPanel(d, metrics, 'all')}
@@ -735,13 +738,13 @@ h1 { margin: 0; font: 400 30px/1.1 var(--num); letter-spacing: -.01em; }
 .kpi.pick[aria-pressed="true"] { border-color: var(--text2); box-shadow: inset 0 0 0 1px var(--text2); background: var(--panel); }
 .kpi.pick[aria-pressed="false"] .k-value { color: var(--text2); }
 /* This range against the one before: two bars on one scale, each with its number. */
-.cmp { margin-top: 12px; display: grid !important; gap: 5px; }
-.cmp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 38px; align-items: center; column-gap: 8px; font-size: 11.5px; color: var(--muted); }
-.cmp-row i { display: block; height: 5px; border-radius: 3px; width: var(--w); min-width: 3px; background: var(--teal); transform-origin: left; animation: growx .7s cubic-bezier(.2, .7, .2, 1) both; }
+.cmp { margin-top: 12px; display: grid !important; gap: 8px; }
+.cmp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 8px; row-gap: 4px; font-size: 11.5px; color: var(--muted); }
+.cmp-row i { display: block; grid-row: 2; grid-column: 1 / -1; height: 5px; border-radius: 3px; width: var(--w); min-width: 3px; background: var(--teal); transform-origin: left; animation: growx .7s cubic-bezier(.2, .7, .2, 1) both; }
 .cmp-row i.ios { background: var(--ios); } .cmp-row i.android { background: var(--android); } .cmp-row i.ink { background: var(--text2); } .cmp-row i.was { background: var(--g2); animation-delay: .12s; }
 .cmp-row b { font-weight: 500; color: var(--text2); font-variant-numeric: tabular-nums; text-align: right; }
 .cmp-row:first-child b { color: var(--text); }
-.cmp-row em { font-style: normal; }
+.cmp-row em { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @keyframes growx { from { transform: scaleX(0); } }
 @keyframes growy { from { transform: scaleY(0); } }
 @keyframes pop { from { opacity: 0; transform: scale(.4); } }
@@ -974,7 +977,7 @@ a.pg:hover { color: var(--text); background: var(--hover); }
   .kpis { gap: 8px; } .kpi { padding: 12px 12px 10px; } .k-value { font-size: 24px; }
   .plot { height: 240px; } .plot-tip { min-width: 150px; font-size: 12px; }
   .r-1-1 { grid-template-columns: minmax(0, 1fr); }
-  .cmp-row { grid-template-columns: minmax(0, 1fr) auto 34px; column-gap: 6px; font-size: 11px; }
+  .cmp-row { font-size: 11px; }
   .cal.wide { display: none; } .cal.narrow { display: block; }
   .k-hint { font-size: 11.5px; }
   .means { grid-template-columns: minmax(0, 1fr); } .means div { grid-template-columns: 104px minmax(0, 1fr); }
@@ -1173,7 +1176,7 @@ const JS = String.raw`(function () {
       var known = target.total.filter(function (v) { return v != null; }).length;
       note.hidden = !(known < 2 && target.m.empty); note.textContent = target.m.empty || '';
       if (title) title.textContent = target.m.title;
-      if (legend) legend.innerHTML = target.m.parts.map(function (p) { return '<span><i class="sw ' + p.cls + '"></i>' + p.name + '</span>'; }).join('') + '<span><i class="sw dots"></i>Before</span>' + (cfg.weekend.indexOf(1) >= 0 ? '<span><i class="sw band"></i>Weekend</span>' : '');
+      if (legend) legend.innerHTML = target.m.parts.map(function (p) { return '<span><i class="sw ' + p.cls + '"></i>' + p.name + '</span>'; }).join('') + '<span><i class="sw dots"></i>' + cfg.was + '</span>' + (cfg.weekend.indexOf(1) >= 0 ? '<span><i class="sw band"></i>Weekend</span>' : '');
       svg.setAttribute('aria-label', target.m.title);
       if (reduce) { draw(between(null, target, 1)); return; }
       var same = from && from.stack.length === target.stack.length && !!from.cols === !!target.cols, t0 = performance.now(), dur = from ? 520 : 900;
@@ -1207,7 +1210,7 @@ const JS = String.raw`(function () {
       }
       if (t.before[i] != null) {
         var diff = t.total[i] != null && t.before[i] ? Math.round(100 * (t.total[i] - t.before[i]) / t.before[i]) : null;
-        rows += '<div><span><i class="sw dots"></i>Before</span><span>' + fmt(t.before[i], m.dp) + (diff == null || i === m.now ? '' : ' <em class="' + (diff > 0 ? 'up' : diff < 0 ? 'down' : '') + '">' + (diff > 0 ? '+' : diff < 0 ? '−' : '±') + Math.abs(diff) + '%</em>') + '</span></div>';
+        rows += '<div><span><i class="sw dots"></i>' + cfg.wasDay + '</span><span>' + fmt(t.before[i], m.dp) + (diff == null || i === m.now ? '' : ' <em class="' + (diff > 0 ? 'up' : diff < 0 ? 'down' : '') + '">' + (diff > 0 ? '+' : diff < 0 ? '−' : '±') + Math.abs(diff) + '%</em>') + '</span></div>';
       }
       if (m.extra && m.extra.values[i] != null && t.total[i] != null) rows += '<div class="dim"><span>' + m.extra.name + '</span><span>' + fmt(m.extra.values[i]) + '</span></div>';
       card.innerHTML = rows; card.hidden = false;
