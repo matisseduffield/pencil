@@ -92,6 +92,28 @@ test('only players are counted: test devices, the owner and scripts each go on a
   assert.deepEqual(adds, ['add', 'add-robot']);
 });
 
+test('days before players were told apart are shown as left out, not as players', async () => {
+  const e = env();
+  e.DB.raw.prepare("INSERT INTO daily VALUES ('2026-12-10', 'search', 30, 81), ('2026-12-10', 'scan', 8, 8)").run();
+  const d = await gather(e, 365);
+  assert.equal(d.usage.phones.series.reduce((a, b) => a + b, 0), 0);
+  assert.equal(d.usage.scans.series.reduce((a, b) => a + b, 0), 0);
+  assert.deepEqual(d.leftOut.all, { phones: 30, lookups: 81, scans: 8, sent: 0 });
+  assert.match(render(d, options(new URL('https://icant.golf/admin?view=players&days=365'))), /Before 14 Dec/);
+});
+
+test('a day nobody played still counts as a day: it pulls the average down and shows on the calendar', async () => {
+  const e = env({ SORTED_FROM: '2000-01-01' });
+  const ago = k => new Date(Date.now() - k * 86400000).toISOString().slice(0, 10);
+  // Counting began three days ago; four players came yesterday and nobody on the other days.
+  e.DB.raw.prepare('INSERT INTO daily VALUES (?, ?, 1, 1), (?, ?, 4, 9)').run(ago(3), 'export', ago(1), 'search');
+  const d = await gather(e, 7);
+  assert.equal(d.usage.phones.days, 4);
+  assert.equal(d.usage.phones.series.reduce((a, b) => a + b, 0), 4);
+  assert.deepEqual(d.calendar.slice(-5).map(c => [c.counted, c.v]), [[false, 0], [true, 0], [true, 0], [true, 4], [true, 0]]);
+  assert.match(render(d, options(new URL('https://icant.golf/admin?days=7'))), /Average players a day<\/span><span class="k-row"><span class="k-value" data-count>1</);
+});
+
 test('the page shows the library and the activity, with nothing about the caller', async () => {
   const e = env();
   e.DB.raw.prepare("INSERT INTO courses (id, name, name_lc, holes, data, status, src, created, who) VALUES ('n1', 'Pine <b>Valley</b>', 'pine valley', 18, '{}', 'new', 'user', '2026-12-07', 'abcdef0123')").run();

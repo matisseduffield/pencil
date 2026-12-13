@@ -13,6 +13,13 @@ import { saltOf, network, ownerIsHere } from './who.mjs';
 
 const TZ = 'Australia/Adelaide';
 const RANGES = [7, 30, 90, 365];
+const LEFT_OUT = ['robot', 'owner', 'other', 'all'];
+// Players were told apart from test devices, the owner and scripts from this day on (worker/who.mjs went live on
+// the 13th, part of the way through it). The days before are everyone together: shown as left out, not as players.
+const SORTED_FROM = '2026-12-14';
+const sum = a => a.reduce((x, y) => x + y, 0);
+// A range in words: 'last 30 days', 'the 30 days before'.
+const spanName = r => ({ 7: '7 days', 30: '30 days', 90: '90 days', 365: '12 months' })[r] || r + ' days';
 const day = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
 // ---- who may look ----
@@ -144,18 +151,33 @@ export async function gather(env, range = 30) {
   const daily = await all(env, 'SELECT day, kind, callers, requests FROM daily WHERE day >= ? ORDER BY day', useFrom);
   const live = await all(env, "SELECT substr(key, 1, instr(key, ':') - 1) AS kind, COUNT(*) AS callers, SUM(n) AS requests FROM limits WHERE day = ? AND key NOT LIKE '%:all' GROUP BY 1", today);
   for (const r of live) daily.push({ day: today, ...r });
+  for (const r of daily) if (r.day < (env.SORTED_FROM || SORTED_FROM) && ['search', 'scan', 'add'].includes(r.kind)) r.kind += '-all';
   const since = (await one(env, 'SELECT MIN(day) AS d FROM daily')).d || (live.length ? today : null);
   const useSeries = (kind, field, list) => list.map(b => daily.filter(r => r.kind === kind && keyOf(r.day) === b).reduce((s, r) => s + (r[field] || 0), 0));
-  // Days with numbers in them (not chart bars: in the year view a bar is a month).
-  const counted = (kind, list) => { const want = new Set(list); return new Set(daily.filter(r => r.kind === kind && want.has(keyOf(r.day))).map(r => r.day)).size; };
+  // Players' numbers begin on the first day anything was counted, or the day players were told apart if that is later.
+  const first = [since || today, env.SORTED_FROM || SORTED_FROM].sort()[1];
+  // How many days of a stretch were counted. A day nobody played is still a day: it pulls the average down.
+  const daysCounted = (a, b) => { const start = [a, first].sort()[1]; return start > b ? 0 : Math.round((Date.parse(b) - Date.parse(start)) / 86400000) + 1; };
+  const rangeStart = byMonth ? buckets[0] + '-01' : from, prevStart = byMonth ? prevBuckets[0] + '-01' : prevFrom;
   const usage = {};
   for (const [name, kind, field] of [['phones', 'search', 'callers'], ['searches', 'search', 'requests'], ['scans', 'scan', 'requests'], ['sent', 'add', 'requests']]) {
-    usage[name] = { series: useSeries(kind, field, buckets), prev: useSeries(kind, field, prevBuckets).reduce((a, b) => a + b, 0) };
-    if (name === 'phones') { usage.phones.days = counted(kind, buckets) ; usage.phones.prevDays = counted(kind, prevBuckets); }
+    const before = useSeries(kind, field, prevBuckets);
+    usage[name] = { series: useSeries(kind, field, buckets), before, prev: before.reduce((a, b) => a + b, 0) };
+    if (name === 'phones') { usage.phones.days = daysCounted(rangeStart, today); usage.phones.prevDays = daysCounted(prevStart, addDays(rangeStart, -1)); }
   }
+  // What was left out of those numbers (worker/who.mjs): the stores' test devices, the owner's own connections and
+  // anything that is not Pencil, each counted beside the players'. 'all' is the days before they were told apart.
+  const leftOut = {};
+  for (const g of LEFT_OUT) {
+    leftOut[g] = { phones: sum(useSeries('search-' + g, 'callers', buckets)), lookups: sum(useSeries('search-' + g, 'requests', buckets)), scans: sum(useSeries('scan-' + g, 'requests', buckets)), sent: sum(useSeries('add-' + g, 'requests', buckets)) };
+  }
+  usage.left = buckets.map((_, i) => sum(LEFT_OUT.map(g => useSeries('search-' + g, 'callers', [buckets[i]])[0])));
+  // Which bars have players' numbers at all.
+  usage.known = buckets.map(b => b >= keyOf(first));
+  usage.knownBefore = prevBuckets.map(b => b >= keyOf(first));
   // Each day of the last 53 weeks, for the calendar.
   const calFrom = addDays(today, -(7 * 53 - 1) - ((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7) + 6);
-  const calendar = days(calFrom, today).map(d => ({ d, v: (daily.find(r => r.day === d && r.kind === 'search') || {}).callers || 0, counted: !!daily.find(r => r.day === d && r.kind === 'search') }));
+  const calendar = days(calFrom, today).map(d => ({ d, v: (daily.find(r => r.day === d && r.kind === 'search') || {}).callers || 0, counted: d >= first }));
 
   // What players sent, newest first: courses, cards filled in, corrections; and the library's own changes.
   const log = [];
@@ -205,13 +227,19 @@ export async function gather(env, range = 30) {
   const places = await all(env, `SELECT country, SUM(CASE WHEN store = 'apple' THEN installs ELSE 0 END) AS apple, SUM(CASE WHEN store = 'play' THEN installs ELSE 0 END) AS play FROM store_country c
     WHERE (length(period) = 10 AND period >= ? AND NOT EXISTS (SELECT 1 FROM store_country m WHERE m.store = c.store AND m.app = c.app AND m.country = c.country AND m.period = substr(c.period, 1, 7)))
        OR (length(period) = 7 AND period >= substr(?, 1, 7)) GROUP BY country ORDER BY apple + play DESC LIMIT 8`, cfrom, cfrom);
+  const placesPencil = await all(env, `SELECT country, SUM(CASE WHEN store = 'apple' THEN installs ELSE 0 END) AS apple, SUM(CASE WHEN store = 'play' THEN installs ELSE 0 END) AS play FROM store_country c
+    WHERE name = 'Pencil' AND ((length(period) = 10 AND period >= ? AND NOT EXISTS (SELECT 1 FROM store_country m WHERE m.store = c.store AND m.app = c.app AND m.country = c.country AND m.period = substr(c.period, 1, 7)))
+       OR (length(period) = 7 AND period >= substr(?, 1, 7))) GROUP BY country ORDER BY apple + play DESC LIMIT 6`, cfrom, cfrom);
 
   const stores = {
     apple: { on: on.apple, ok: seen['apple:ok'] || null, error: seen['apple:error'] || null },
     play: { on: on.play, ok: seen['play:ok'] || null, error: seen['play:error'] || null },
     ios: series(r => r.store === 'apple', buckets), android: series(r => r.store === 'play', buckets),
+    iosBefore: series(r => r.store === 'apple', prevBuckets), androidBefore: series(r => r.store === 'play', prevBuckets),
     prev: series(() => true, prevBuckets).reduce((a, b) => a + b, 0),
     uninstalls: series(r => r.store === 'play', buckets, 'uninstalls').reduce((a, b) => a + b, 0),
+    // Pencil alone, for the Overview (this is Pencil's dashboard; the Downloads page has every app).
+    pencil: { ios: series(r => r.store === 'apple' && r.name === 'Pencil', buckets), android: series(r => r.store === 'play' && r.name === 'Pencil', buckets), before: series(r => r.name === 'Pencil', prevBuckets), prev: series(r => r.name === 'Pencil', prevBuckets).reduce((a, b) => a + b, 0), places: placesPencil },
     apps: names.map(name => ({
       name,
       series: series(r => r.name === name, buckets),
@@ -228,7 +256,7 @@ export async function gather(env, range = 30) {
   return {
     now: new Date().toISOString(), today, range, byMonth, buckets,
     library: { live: lib.live || 0, carded: lib.carded || 0, waiting: lib.waiting || 0, added: lib.added || 0, filled: lib.filled || 0, fixes: fixesWaiting, countries, sources, points, queueNew, queueFix },
-    usage, calendar, since,
+    usage, leftOut, calendar, since,
     log, changes,
     stores,
   };
@@ -262,70 +290,19 @@ function change(cur, prev) {
   return `<span class="chg ${p > 0 ? 'up' : p < 0 ? 'down' : ''}">${p > 0 ? '+' : p < 0 ? '−' : '±'}${Math.abs(p)}%</span>`;
 }
 
-// A small line of values, its last point marked.
-function spark(values, cls = 'ink', w = 120, h = 30) {
-  if (!values.length) return '';
-  const max = Math.max(1, ...values), step = values.length > 1 ? w / (values.length - 1) : 0;
-  const pts = values.map((v, i) => [i * step, 3 + (h - 6) * (1 - v / max)]);
-  const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('');
-  const last = pts[pts.length - 1];
-  return `<svg class="spark ${cls}" viewBox="-3 0 ${w + 6} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" vector-effect="non-scaling-stroke"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.5"/></svg>`;
-}
 
-// Bars, each one or more stacked parts, with one axis and a light grid, the top of each bar rounded; and, if given,
-// a line over them (a rolling average). Drawn twice: wide for a computer, narrower for a phone.
-function bars(labels, series, opts = {}) {
-  return chart(labels, series, opts, 760, 200, 'wide') + chart(labels, series, opts, 360, 200, 'narrow');
-}
-function chart(labels, series, { line, lineName } = {}, W, H, cls) {
-  const top = 12, bottom = 24, left = 32, right = 6, gap = 2;
-  const totals = labels.map((_, i) => series.reduce((s, ser) => s + (ser.values[i] || 0), 0));
-  const max = Math.max(1, ...totals, ...(line || []));
-  const step = niceStep(max), ceil = Math.ceil(max / step) * step;
-  const y = v => top + (H - top - bottom) * (1 - v / ceil);
-  const bw = (W - left - right) / labels.length;
-  const every = Math.max(1, Math.ceil(labels.length / (W > 500 ? 6 : 4)));
-  let out = '';
-  for (let v = 0; v <= ceil; v += step) out += `<line x1="${left}" x2="${W - right}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" class="grid${v === 0 ? ' base' : ''}"/><text x="${left - 8}" y="${(y(v) + 3.5).toFixed(1)}" class="tick" text-anchor="end">${n(v)}</text>`;
-  labels.forEach((d, i) => {
-    const pad = Math.min(4, bw * 0.16), x = left + i * bw + pad, w = Math.max(1.5, bw - 2 * pad);
-    let base = 0;
-    const parts = series.map(s => ({ s, v: s.values[i] || 0 })).filter(p => p.v > 0);
-    const tip = esc(dayLabel(d)) + '|' + series.map(s => esc(s.name) + '\t' + n(s.values[i])).join('|') + (line ? '|' + esc(lineName) + '\t' + f1(line[i]) : '');
-    out += `<g class="col" data-tip="${tip}"><rect x="${(left + i * bw).toFixed(1)}" y="${top}" width="${bw.toFixed(1)}" height="${H - top - bottom}" class="hit"/>`;
-    parts.forEach((p, j) => {
-      const y0 = y(base) - (j > 0 ? gap : 0), y1 = y(base + p.v);
-      base += p.v;
-      const h = Math.max(1, y0 - y1), r = j === parts.length - 1 ? Math.min(3, w / 2, h) : 0;
-      out += `<path d="${roundTop(x, y1, w, h, r)}" class="${p.s.cls}"/>`;
-    });
-    out += '</g>';
-    const last = i === labels.length - 1;
-    if ((i % every === 0 && labels.length - 1 - i >= every * 0.6) || last) {
-      out += `<text x="${(last ? W - right : left + i * bw + bw / 2).toFixed(1)}" y="${H - 7}" class="tick" text-anchor="${last ? 'end' : 'middle'}">${esc(dayLabel(d))}</text>`;
-    }
-  });
-  if (line) {
-    const pts = line.map((v, i) => (v == null ? null : [left + i * bw + bw / 2, y(v)]));
-    let d = '';
-    pts.forEach((p, i) => { if (p) d += (d && pts[i - 1] ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1); });
-    out += `<path d="${d}" class="avg"/>`;
-  }
-  return `<svg class="chart ${cls}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Chart">${out}</svg>`;
-}
 function roundTop(x, y, w, h, r) {
   const f = v => v.toFixed(1);
   return `M${f(x)},${f(y + h)}V${f(y + r)}${r ? `Q${f(x)},${f(y)} ${f(x + r)},${f(y)}` : ''}H${f(x + w - r)}${r ? `Q${f(x + w)},${f(y)} ${f(x + w)},${f(y + r)}` : ''}V${f(y + h)}Z`;
 }
-function niceStep(max) {
-  const raw = max / 3, mag = 10 ** Math.floor(Math.log10(raw)), f = raw / mag;
-  return Math.max(1, (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag);
-}
-const rolling = (values, k) => values.map((_, i) => (i < k - 1 ? null : values.slice(i - k + 1, i + 1).reduce((a, b) => a + b, 0) / k));
-
 // Every day of the last 53 weeks as a square, Monday at the top, darker for fewer phones.
 function calendar(cells) {
-  const size = 13, gap = 3, left = 28, top = 18;
+  // The first square is a Monday, so the last week holds length % 7 days (or a full seven).
+  const recent = cells.slice(-(17 * 7 + (cells.length % 7 || 7)));
+  return cal(cells, 13, 'wide') + cal(recent, 15, 'narrow');
+}
+function cal(cells, size, cls) {
+  const gap = 3, left = 28, top = 18;
   const max = Math.max(1, ...cells.map(c => c.v));
   const weeks = Math.ceil(cells.length / 7);
   const W = left + weeks * (size + gap), H = top + 7 * (size + gap);
@@ -333,12 +310,12 @@ function calendar(cells) {
   cells.forEach((c, i) => {
     const col = Math.floor(i / 7), row = i % 7, x = left + col * (size + gap), y = top + row * (size + gap);
     const lvl = !c.counted ? 0 : c.v === 0 ? 1 : 1 + Math.ceil((c.v / max) * 4);
-    out += `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="3" class="h${lvl}" data-tip="${esc(new Date(c.d + 'T12:00:00Z').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }))}|${c.counted ? 'Phones\t' + n(c.v) : 'Not counted yet'}"/>`;
+    out += `<rect x="${x}" y="${y}" width="${size}" height="${size}" rx="3" class="h${lvl}" style="--d:${Math.round(col * 600 / weeks)}ms" data-tip="${esc(new Date(c.d + 'T12:00:00Z').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }))}|${c.counted ? 'Players\t' + n(c.v) : 'Not counted yet'}"/>`;
     const m = c.d.slice(0, 7);
     if (row === 0 && m !== lastMonth) { if (lastMonth || c.d.slice(8) <= '07') out += `<text x="${x}" y="11" class="tick">${esc(dayLabel(m))}</text>`; lastMonth = m; }
   });
   ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'].forEach((l, r) => { if (l) out += `<text x="0" y="${top + r * (size + gap) + 10}" class="tick">${l}</text>`; });
-  return `<svg class="cal" viewBox="0 0 ${W + 14} ${H}" role="img" aria-label="Phones each day, last 53 weeks">${out}</svg>`;
+  return `<svg class="cal ${cls}" viewBox="0 0 ${W + 14} ${H}" role="img" aria-label="Players each day, last ${weeks} weeks">${out}</svg>`;
 }
 
 // Where the library's courses are: every course a dot, the ones players added or filled in brighter and larger.
@@ -365,7 +342,6 @@ function map(points) {
 const STATUS = { live: 'Live', waiting: 'Waiting', declined: 'Turned down' };
 const SOURCES = [['club', 'Club website'], ['osm', 'Map data'], ['user', 'Typed by a player'], ['scan', 'Scanned by a player'], ['none', 'No card yet']];
 const PER_PAGE = 12;
-const sum = a => a.reduce((x, y) => x + y, 0);
 
 // Line icons for the dock, drawn on a 20 x 20 grid.
 const ICON = {
@@ -377,9 +353,8 @@ const ICON = {
 };
 const icon = k => `<svg class="ico" viewBox="0 0 20 20" aria-hidden="true">${ICON[k]}</svg>`;
 
-function kpi(label, value, chg = '', sparkline = '', foot = '') {
-  return `<div class="kpi"><div class="k-label">${esc(label)}</div><div class="k-row"><div class="k-value">${value}</div>${chg}</div>${sparkline}${foot ? `<div class="k-foot">${foot}</div>` : ''}</div>`;
-}
+// A plain headline number (the Courses page): tile() below without the bars.
+const kpi = (label, value, chg = '', _spark = '', foot = '', hint = '') => tile({ label, value, chg, hint, foot });
 const panel = (title, body, { aside = '', cls = '' } = {}) => `<section class="panel ${cls}"><div class="p-head"><h2>${title}</h2>${aside ? `<div class="aside">${aside}</div>` : ''}</div>${body}</section>`;
 const statusCell = st => `<span class="st ${st}">${STATUS[st] || ''}</span>`;
 // The status of something a player sent, with the AI's word on it and the owner's buttons (POST /admin/decide).
@@ -408,71 +383,152 @@ function context(d) {
   const done = v => (d.byMonth ? v : v.slice(0, -1));          // today is not over yet
   const reported = v => (S.latest && !d.byMonth ? v.filter((_, i) => d.buckets[i] <= S.latest) : v);   // nor the stores' last days
   const anyStore = S.apple.on || S.play.on;
-  const rangeName = { 7: '7 days', 30: '30 days', 90: '90 days', 365: '12 months' }[d.range];
+  const rangeName = spanName(d.range);
   const phonesAvg = U.phones.days ? sum(U.phones.series) / U.phones.days : 0;
   const phonesPrevAvg = U.phones.prevDays ? U.phones.prev / U.phones.prevDays : 0;
   return { S, U, dl, done, reported, anyStore, rangeName, phonesAvg, phonesPrevAvg };
 }
 
-function phonesChart(d) {
-  return d.since ? bars(d.buckets, [{ name: 'Phones', cls: 'teal', values: d.usage.phones.series }]) : '<div class="empty tall">Counting starts the day this goes live.</div>';
+// ---- the big chart ----
+// One chart a page, drawn in the browser (app.js) from the numbers written here, so it can move: the headline
+// numbers above it are buttons, and the chart shows whichever is picked. Each is a line (or lines stacked) for
+// this range, with the range before it dotted behind, weekends shaded, and the numbers under the pointer.
+const longDay = b => (b.length === 7 ? new Date(b + '-15T12:00:00Z').toLocaleDateString('en-AU', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : new Date(b + 'T12:00:00Z').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', ''));
+const each = d => (d.byMonth ? 'month' : 'day');
+function plot(d, metrics, pick) {
+  const data = {
+    pick, labels: d.buckets.map(dayLabel), full: d.buckets.map(longDay),
+    was: 'The ' + spanName(d.range) + ' before', wasDay: spanName(d.range) + ' earlier',
+    weekend: d.byMonth ? [] : d.buckets.map(b => ([0, 6].includes(new Date(b + 'T12:00:00Z').getUTCDay()) ? 1 : 0)),
+    metrics: Object.fromEntries(metrics.map(m => [m.key, m])),
+  };
+  return `<div class="plot" data-plot="${esc(JSON.stringify(data))}"></div>`;
 }
-function downloadsChart(d, c) {
-  const avg = !d.byMonth && d.range >= 30;
-  return bars(d.buckets, [...(c.S.apple.on ? [{ name: 'iPhone', cls: 'ios', values: c.S.ios }] : []), ...(c.S.play.on ? [{ name: 'Android', cls: 'android', values: c.S.android }] : [])],
-    avg ? { line: rolling(c.dl, 7).map((v, i) => (c.S.latest && d.buckets[i] > c.S.latest ? null : v)), lineName: '7-day average' } : {});
+// What the chart needs for one headline number. `known` says which bars have a number at all (false: a gap).
+function metric(key, title, parts, before, { known, knownBefore, now = -1, extra = null, dp = 0, empty = '' } = {}) {
+  const gap = (v, ok) => v.map((x, i) => (ok && !ok[i] ? null : x));
+  return { key, title, parts: parts.map(p => ({ ...p, values: gap(p.values, known) })), before: gap(before, knownBefore), now, extra, dp, empty };
 }
-const storesLegend = (d, c) => `<div class="legend">${c.S.apple.on ? '<span><i class="sw ios"></i>iPhone</span>' : ''}${c.S.play.on ? '<span><i class="sw android"></i>Android</span>' : ''}${!d.byMonth && d.range >= 30 ? '<span><i class="sw line"></i>7-day avg</span>' : ''}</div>`;
+const plotPanel = (d, metrics, pick) => `<section class="panel hero"><div class="p-head"><h2 data-plot-title>${esc(metrics.find(m => m.key === pick).title)}</h2><div class="legend" data-plot-legend></div></div>${plot(d, metrics, pick)}</section>`;
+
+// A headline number: its name, the number and its change, a line saying what is counted, and two bars, this
+// range against the one before. With `pick` it is a button that puts its numbers on the big chart.
+function tile({ span = '', pick = '', on = false, label, value, chg = '', hint = '', now = null, before = null, fmt = n, cls = 'teal', foot = '', rows = null }) {
+  // Two bars on one scale under the number: this range and the one before, unless the tile brings its own pair.
+  const pair = rows || (now == null ? null : [[`Last ${span}`, now, fmt(now), cls], [`${span} before`, before || 0, fmt(before || 0), 'was']]);
+  const top = pair ? Math.max(...pair.map(r => r[1]), 1e-9) : 1;
+  const cmp = !pair ? '' : `<span class="cmp">${pair.map(([name, v, text, c]) => `<span class="cmp-row"><em>${esc(name)}</em><b>${text}</b><i class="${c}" style="--w:${(100 * v / top).toFixed(1)}%"></i></span>`).join('')}</span>`;
+  const inner = `<span class="k-label">${esc(label)}</span><span class="k-row"><span class="k-value" data-count>${value}</span>${chg}</span>${hint ? `<span class="k-hint">${esc(hint)}</span>` : ''}${cmp}${foot ? `<span class="k-foot">${foot}</span>` : ''}`;
+  return pick ? `<button type="button" class="kpi pick" data-pick="${pick}" aria-pressed="${on}">${inner}</button>` : `<div class="kpi">${inner}</div>`;
+}
+
 const noStores = '<div class="empty tall">Not connected yet. Add the store keys (docs/dashboard.md).</div>';
-function where(c) {
-  const max = Math.max(1, ...c.S.places.map(p => p.apple + p.play));
-  return c.S.places.length ? `<ol class="hbars">${c.S.places.map(p => `<li data-tip="${esc(country(p.country))}|iPhone\t${n(p.apple)}|Android\t${n(p.play)}"><span class="hb-name">${esc(country(p.country))}</span><span class="hb-num">${n(p.apple + p.play)}</span><span class="hb-track"><span class="ios" style="width:${(100 * p.apple / max).toFixed(1)}%"></span><span class="android" style="width:${(100 * p.play / max).toFixed(1)}%"></span></span></li>`).join('')}</ol>` : '<div class="empty">No downloads in this range.</div>';
+// Countries by downloads: a bar each, iPhone then Android, with its share of the whole.
+function where(places) {
+  const max = Math.max(1, ...places.map(p => p.apple + p.play)), all = Math.max(1, sum(places.map(p => p.apple + p.play)));
+  return places.length ? `<ol class="hbars grow">${places.map((p, i) => `<li style="--d:${i * 60}ms" data-tip="${esc(country(p.country))}|iPhone\t${n(p.apple)}|Android\t${n(p.play)}"><span class="hb-name">${esc(country(p.country))}</span><span class="hb-num">${n(p.apple + p.play)}<em>${Math.round(100 * (p.apple + p.play) / all)}%</em></span><span class="hb-track"><span class="ios" style="width:${(100 * p.apple / max).toFixed(1)}%"></span><span class="android" style="width:${(100 * p.play / max).toFixed(1)}%"></span></span></li>`).join('')}</ol>` : '<div class="empty">No downloads in this range.</div>';
 }
+// The average number of players on each day of the week: seven columns that grow from the line, the busiest marked.
 function weekShape(d) {
   const wd = [0, 1, 2, 3, 4, 5, 6].map(k => { const x = d.calendar.filter((c, i) => i % 7 === k && c.counted); return x.length ? sum(x.map(c => c.v)) / x.length : 0; });
-  const max = Math.max(1, ...wd);
-  return `<ol class="hbars week">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w, k) => `<li><span class="hb-name">${w}</span><span class="hb-track"><span class="teal" style="width:${(100 * wd[k] / max).toFixed(1)}%"></span></span><span class="hb-num">${f1(wd[k])}</span></li>`).join('')}</ol>`;
+  const W = 320, H = 190, top = 34, bottom = 24, max = Math.max(1, ...wd), bw = W / 7, w = 26, best = wd.indexOf(Math.max(...wd));
+  const cols = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((name, k) => {
+    const h = Math.max(1.5, (H - top - bottom) * wd[k] / max), x = k * bw + (bw - w) / 2, y = H - bottom - h, cx = (k * bw + bw / 2).toFixed(1);
+    return `<g class="wcol${k === best && wd[k] ? ' best' : ''}" style="--d:${k * 70}ms" data-tip="${name}|Players, on average\t${f1(wd[k])}"><rect x="${(k * bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}" class="hit"/><path d="${roundTop(x, y, w, h, Math.min(5, h))}" class="bar"/><text x="${cx}" y="${(y - 7).toFixed(1)}" class="lab" text-anchor="middle">${f1(wd[k])}</text>${k === best && wd[k] ? `<text x="${cx}" y="${(y - 21).toFixed(1)}" class="tick top" text-anchor="middle">Busiest</text>` : ''}<text x="${cx}" y="${H - 6}" class="tick" text-anchor="middle">${name}</text></g>`;
+  }).join('');
+  return `<svg class="chart week" viewBox="0 0 ${W} ${H}" role="img" aria-label="Average players by day of the week"><line x1="0" x2="${W}" y1="${H - bottom}" y2="${H - bottom}" class="grid base"/>${cols}</svg>`;
 }
 const calLegend = '<div class="legend scale"><span>Fewer</span><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h5"></i><span>More</span></div>';
 
+// Who was counted and who was left out: a hundred squares, one for each phone in a hundred, coloured by who it
+// was; then a line for each kind with its number and its share.
+const WHO = [
+  ['player', 'Players', 'Pencil on a phone. These are counted.'],
+  ['robot', 'Store test devices', 'Google Play and App Review opening each upload.'],
+  ['owner', 'You', 'Any connection you open this page from.'],
+  ['other', 'Scripts and browsers', 'Not the app: scripts, crawlers and web browsers.'],
+  ['all', 'Before 14 Dec', 'Everyone together, mostly test devices and you.'],
+];
+function counted(d, c) {
+  const v = { player: sum(c.U.phones.series), ...Object.fromEntries(LEFT_OUT.map(g => [g, d.leftOut[g].phones])) };
+  const rows = WHO.filter(([k]) => k !== 'all' || v.all), total = sum(rows.map(([k]) => v[k]));
+  if (!total) return '<div class="empty">Nothing counted in this range yet.</div>';
+  // A hundred squares shared out by size, the leftovers going to the largest remainders.
+  const exact = rows.map(([k]) => 100 * v[k] / total), cells = exact.map(Math.floor);
+  exact.map((x, i) => [x - cells[i], i]).sort((a, b) => b[0] - a[0]).slice(0, 100 - sum(cells)).forEach(([, i]) => cells[i]++);
+  const squares = rows.flatMap(([k], i) => Array(cells[i]).fill(k));
+  return `<div class="counted"><div><div class="waffle" role="img" aria-label="Of every 100 phones, ${cells[0]} were players">${squares.map((k, i) => `<i class="w-${k}" style="--d:${i * 9}ms"></i>`).join('')}</div>
+    <p class="waffle-say"><b>${cells[0]} in every 100</b> phones were real players.</p></div>
+    <ul class="who">${rows.map(([k, label, note], i) => `<li data-tip="${esc(label)}|${esc(note)}|Phones\t${n(v[k])}|Share\t${Math.round(exact[i])}%"><i class="w-${k}"></i><span class="w-name">${esc(label)}</span><span class="w-num">${n(v[k])}<em>${Math.round(exact[i])}%</em></span></li>`).join('')}</ul></div>`;
+}
+const countedAside = 'phones a day';
+
+// What each number is, in a line.
+const MEANS = [
+  ['Player', 'A phone that opened Pencil’s course list that day. Counted once a day, by its internet connection: two phones on one wifi count once.'],
+  ['Average players a day', 'Players are counted each day. This is the average of those daily counts across the range you picked.'],
+  ['Lookup', 'One load of the course list. Opening it is one; typing a name makes a few more.'],
+  ['Card scanned', 'A photo of a scorecard sent to be read.'],
+  ['Sent to the library', 'A new course, a card for a course that had none, or a fix, saved by a player.'],
+  ['Download', 'A first install from the App Store or Google Play. Updates and re-installs are not counted.'],
+  ['The days before', 'The same number of days just before the range you picked: on 7D the 7 days before those, on 30D the 30 days before. On the chart it is the dotted line.'],
+  ['Day', 'Midnight to midnight UTC, which is 10:30am to 10:30am in Adelaide.'],
+];
+const means = () => `<details class="panel fold"><summary>What the numbers mean</summary><dl class="means">${MEANS.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></details>`;
+
+// The numbers about players, as the big chart wants them.
+function playerMetrics(d, c) {
+  const U = c.U, k = { known: U.known, knownBefore: U.knownBefore, now: d.byMonth ? -1 : d.buckets.length - 1 };
+  const starting = 'Real players are counted from 14 December.';
+  return {
+    players: metric('players', 'Players each ' + each(d), [{ name: 'Players', cls: 'teal', values: U.phones.series }], U.phones.before, { ...k, extra: { name: 'Left out', values: U.left }, empty: starting }),
+    scans: metric('scans', 'Cards scanned each ' + each(d), [{ name: 'Cards scanned', cls: 'teal', values: U.scans.series }], U.scans.before, { ...k, empty: starting }),
+    sent: metric('sent', 'Sent to the library each ' + each(d), [{ name: 'Sent', cls: 'teal', values: U.sent.series }], U.sent.before, { ...k, empty: starting }),
+  };
+}
+// Downloads stop at the last day the stores have reported: after it there is no number yet, not a zero.
+const reportedOnly = (d, S) => d.buckets.map(b => d.byMonth || !S.latest || b <= S.latest);
+
 function overview(d, o, c) {
-  const L = d.library, U = c.U;
-  const waiting = d.log.filter(r => r.status === 'waiting');
+  const L = d.library, U = c.U, P = c.S.pencil, pdl = d.buckets.map((_, i) => P.ios[i] + P.android[i]);
+  const waiting = d.log.filter(r => r.status === 'waiting'), M = playerMetrics(d, c);
+  const metrics = [M.players, M.scans, M.sent, ...(c.anyStore ? [metric('downloads', 'Pencil downloads each ' + each(d), [{ name: 'iPhone', cls: 'ios', values: P.ios }, { name: 'Android', cls: 'android', values: P.android }], P.before, { known: reportedOnly(d, c.S) })] : [])];
   return `
-  <div class="kpis">
-    ${kpi('Phones a day', d.since ? f1(c.phonesAvg) : '–', d.since ? change(c.phonesAvg, c.phonesPrevAvg) : '', spark(c.done(U.phones.series), 'teal'))}
-    ${kpi('Course searches', n(sum(U.searches.series)), change(sum(U.searches.series), U.searches.prev), spark(c.done(U.searches.series)))}
-    ${kpi('Card scans', n(sum(U.scans.series)), change(sum(U.scans.series), U.scans.prev), spark(c.done(U.scans.series)))}
-    ${kpi('Downloads', c.anyStore ? n(sum(c.dl)) : '–', c.anyStore ? change(sum(c.dl), c.S.prev) : '', c.anyStore ? spark(c.reported(c.dl)) : '', c.anyStore ? '' : 'Not connected')}
+  <div class="kpis picks">
+    ${tile({ span: c.rangeName, pick: 'players', on: true, label: 'Average players a day', value: d.since ? f1(c.phonesAvg) : '–', chg: d.since ? change(c.phonesAvg, c.phonesPrevAvg) : '', hint: 'Opened the course list', now: c.phonesAvg, before: c.phonesPrevAvg, fmt: f1 })}
+    ${tile({ span: c.rangeName, pick: 'scans', label: 'Cards scanned', value: n(sum(U.scans.series)), chg: change(sum(U.scans.series), U.scans.prev), hint: 'Scorecard photos read', now: sum(U.scans.series), before: U.scans.prev })}
+    ${tile({ span: c.rangeName, pick: 'sent', label: 'Sent to the library', value: n(sum(U.sent.series)), chg: change(sum(U.sent.series), U.sent.prev), hint: 'New courses, cards and fixes', now: sum(U.sent.series), before: U.sent.prev })}
+    ${c.anyStore ? tile({ span: c.rangeName, pick: 'downloads', label: 'Pencil downloads', value: n(sum(pdl)), chg: change(sum(pdl), P.prev), hint: 'First installs, both stores', now: sum(pdl), before: P.prev, cls: 'ios' }) : tile({ label: 'Pencil downloads', value: '–', hint: 'First installs, both stores', foot: 'Not connected' })}
   </div>
-  <div class="row r-2-1">
-    ${panel('Phones using Pencil', phonesChart(d), { aside: '<div class="legend"><span><i class="sw teal"></i>Looked up a course</span></div>' })}
-    ${panel('Needs a look', `<div class="big">${n(waiting.length)}</div><ul class="mini">${waiting.slice(0, 4).map(r => `<li><span>${esc(r.course)}</span><span class="dim">${r.type}</span></li>`).join('') || '<li class="dim">Nothing waiting</li>'}</ul><a class="more" href="${link(o, { view: 'courses', tab: 'waiting', page: 1 })}">Open courses</a>`, { aside: `${n(L.waiting)} new · ${n(L.queueFix.length)} fixes` })}
-  </div>
-  ${panel('The year', `<div class="cal-wrap">${calendar(d.calendar)}</div>`, { aside: calLegend })}
-  <div class="row r-2-1">
-    ${panel('Downloads', c.anyStore ? downloadsChart(d, c) : noStores, { aside: c.anyStore ? storesLegend(d, c) : '' })}
-    ${panel('Where', c.anyStore ? where(c) : '<div class="empty">–</div>', { aside: c.rangeName })}
+  ${plotPanel(d, metrics, 'players')}
+  <div class="row r-1-1">
+    ${panel('Needs a look', `<div class="big" data-count>${n(waiting.length)}</div><ul class="mini">${waiting.slice(0, 4).map(r => `<li><span>${esc(r.course)}</span><span class="dim">${r.type}</span></li>`).join('') || '<li class="dim">Nothing waiting</li>'}</ul><a class="more" href="${link(o, { view: 'courses', tab: 'waiting', page: 1 })}">Open courses</a>`, { aside: `${n(L.waiting)} new · ${n(L.queueFix.length)} fixes` })}
+    ${panel('Where Pencil is downloaded', c.anyStore ? where(P.places) : '<div class="empty">–</div>', { aside: c.rangeName })}
   </div>`;
 }
 
 function players(d, o, c) {
-  const U = c.U;
-  const rows = d.buckets.map((b, i) => ({ b, phones: U.phones.series[i], searches: U.searches.series[i], scans: U.scans.series[i], sent: U.sent.series[i] })).reverse();
+  const U = c.U, ph = U.phones.series, has = i => !U.known || U.known[i];
+  const perPlayer = sum(ph) ? sum(U.searches.series) / sum(ph) : 0, perBefore = U.phones.prev ? U.searches.prev / U.phones.prev : 0;
+  const best = ph.reduce((b, v, i) => (has(i) && v > b.v ? { v, i } : b), { v: 0, i: -1 });
+  const played = ph.filter((v, i) => has(i) && v > 0).length, counted_ = ph.filter((_, i) => has(i)).length;
+  const rows = d.buckets.map((b, i) => ({ b, phones: ph[i], left: U.left[i], searches: U.searches.series[i], scans: U.scans.series[i], sent: U.sent.series[i] })).reverse();
+  const widest = Math.max(1, ...rows.map(r => r.phones + r.left));
   return `
   <div class="kpis">
-    ${kpi('Phones a day', d.since ? f1(c.phonesAvg) : '–', d.since ? change(c.phonesAvg, c.phonesPrevAvg) : '', spark(c.done(U.phones.series), 'teal'))}
-    ${kpi('Course searches', n(sum(U.searches.series)), change(sum(U.searches.series), U.searches.prev), spark(c.done(U.searches.series)))}
-    ${kpi('Card scans', n(sum(U.scans.series)), change(sum(U.scans.series), U.scans.prev), spark(c.done(U.scans.series)))}
-    ${kpi('Courses sent', n(sum(U.sent.series)), change(sum(U.sent.series), U.sent.prev), spark(c.done(U.sent.series)))}
+    ${tile({ span: c.rangeName, label: 'Average players a day', value: d.since ? f1(c.phonesAvg) : '–', chg: d.since ? change(c.phonesAvg, c.phonesPrevAvg) : '', hint: 'Opened the course list', now: c.phonesAvg, before: c.phonesPrevAvg, fmt: f1 })}
+    ${tile({ span: c.rangeName, label: 'Lookups per player', value: perPlayer ? f1(perPlayer) : '–', chg: perPlayer ? change(perPlayer, perBefore) : '', hint: 'Loads of the course list', now: perPlayer, before: perBefore, fmt: f1 })}
+    ${tile({ label: 'Busiest ' + each(d), value: best.v ? n(best.v) : '–', hint: best.i >= 0 ? longDay(d.buckets[best.i]) : 'No players yet', rows: best.v ? [['Busiest', best.v, n(best.v), 'teal'], ['Average', c.phonesAvg, f1(c.phonesAvg), 'was']] : null })}
+    ${tile({ label: (d.byMonth ? 'Months' : 'Days') + ' with a player', value: n(played), hint: 'of ' + n(counted_), rows: counted_ ? [['With', played, n(played), 'teal'], ['Without', counted_ - played, n(counted_ - played), 'was']] : null })}
   </div>
-  <div class="row r-2-1">
-    ${panel('Phones each ' + (d.byMonth ? 'month' : 'day'), phonesChart(d) + '<p class="fine">Rounds stay on the phone, so a course lookup is the closest sign of a round.</p>')}
-    ${panel('Week shape', weekShape(d), { aside: 'avg a day' })}
+  ${panel('The year in players', `<div class="cal-wrap">${calendar(d.calendar)}</div>`, { aside: calLegend })}
+  <div class="row r-1-1">
+    ${panel('By weekday', weekShape(d), { aside: 'average players' })}
+    ${panel('Who was counted', counted(d, c), { aside: countedAside })}
   </div>
-  ${panel('The year', `<div class="cal-wrap">${calendar(d.calendar)}</div>`, { aside: calLegend })}
-  ${panel('By ' + (d.byMonth ? 'month' : 'day'), `<table class="tbl"><thead><tr><th>${d.byMonth ? 'Month' : 'Day'}</th><th class="num">Phones</th><th class="num">Searches</th><th class="num">Scans</th><th class="num">Courses sent</th></tr></thead>
-    <tbody>${pageOf(rows, o).map(r => `<tr><td>${esc(r.b.length === 7 ? new Date(r.b + '-15T12:00:00Z').toLocaleDateString('en-AU', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : new Date(r.b + 'T12:00:00Z').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }))}</td><td class="num">${n(r.phones)}</td><td class="num">${n(r.searches)}</td><td class="num">${n(r.scans)}</td><td class="num">${n(r.sent)}</td></tr>`).join('')}</tbody></table>${pager(o, rows.length)}`, { cls: 'flush' })}`;
+  ${panel((d.byMonth ? 'Month by month' : 'Day by day'), `<table class="tbl days"><thead><tr><th>${d.byMonth ? 'Month' : 'Day'}</th><th class="c-bar"></th><th class="num">Players</th><th class="num">Lookups</th><th class="num">Scans</th><th class="num">Sent</th></tr></thead>
+    <tbody>${pageOf(rows, o).map((r, i) => `<tr data-tip="${esc(longDay(r.b))}|Players\t${n(r.phones)}|Left out\t${n(r.left)}"><td>${esc(longDay(r.b))}</td><td class="c-bar"><span class="pbar" style="--d:${i * 35}ms"><span class="teal" style="width:${(100 * r.phones / widest).toFixed(1)}%"></span><span class="lo" style="width:${(100 * r.left / widest).toFixed(1)}%"></span></span></td><td class="num strong">${n(r.phones)}</td><td class="num">${n(r.searches)}</td><td class="num">${n(r.scans)}</td><td class="num">${n(r.sent)}</td></tr>`).join('')}</tbody></table>${pager(o, rows.length)}`, { cls: 'flush', aside: '<div class="legend"><span><i class="sw teal"></i>Players</span><span><i class="sw lo"></i>Left out</span></div>' })}
+  ${means()}`;
 }
 
 function courses(d, o, c) {
@@ -495,10 +551,10 @@ function courses(d, o, c) {
       <tbody>${pageOf(rows, o).map(r => `<tr><td><span class="nm">${esc(r.course)}</span><span class="sub">${esc(r.place)}<span class="s-kind">${r.place ? ' · ' : ''}${r.type}</span></span></td><td>${r.type}${r.votes > 1 ? `<span class="dim"> · ${r.votes} votes</span>` : ''}</td><td>${r.scanned ? 'Scanned' : 'Typed'}</td><td class="num">${esc(when(r.at))}</td><td class="num c-wait">${r.status === 'waiting' ? ageDays(r.at) + 'd' : '<span class="dim">–</span>'}</td><td class="c-from mono">${r.sender ? '#' + esc(String(r.sender).slice(0, 4)) : '<span class="dim">–</span>'}</td><td class="num dc">${decideCell(r, o)}</td></tr>`).join('')}</tbody></table>`;
   return `
   <div class="kpis">
-    ${kpi('Courses live', n(L.live))}
-    ${kpi('With a card', n(L.carded), `<span class="chg">${L.live ? Math.round(100 * L.carded / L.live) : 0}%</span>`)}
-    ${kpi('Sent by players', n(d.log.length), `<span class="chg">${n(d.log.filter(r => r.scanned).length)} scanned</span>`)}
-    ${kpi('Waiting', n(lists.waiting.length), lists.waiting.length ? `<span class="chg">oldest ${ageDays(lists.waiting[lists.waiting.length - 1].at)}d</span>` : '')}
+    ${kpi('Courses live', n(L.live), '', '', '', 'Anyone can find these')}
+    ${kpi('With a card', n(L.carded), `<span class="chg">${L.live ? Math.round(100 * L.carded / L.live) : 0}%</span>`, '', '', 'Pars filled in, ready to play')}
+    ${kpi('Sent in', n(d.log.length), `<span class="chg">${n(d.log.filter(r => r.scanned).length)} scanned</span>`, '', '', 'Courses, cards and fixes, ever')}
+    ${kpi('Waiting', n(lists.waiting.length), lists.waiting.length ? `<span class="chg">oldest ${ageDays(lists.waiting[lists.waiting.length - 1].at)}d</span>` : '', '', '', 'For you to approve or turn down')}
   </div>
   <section class="panel flush">
     <div class="tabs" role="tablist">${Object.keys(names).map(k => `<a role="tab" href="${link(o, { tab: k, page: 1 })}"${k === o.tab ? ' aria-selected="true"' : ''}>${names[k]}<span class="cnt">${n(lists[k].length)}</span></a>`).join('')}</div>
@@ -506,7 +562,7 @@ function courses(d, o, c) {
   </section>
   <div class="row r-2-1">
     ${panel('The library', map(L.points), { aside: '<div class="legend"><span><i class="dot"></i>Course</span><span><i class="dot mine"></i>From a player</span></div>' })}
-    ${panel('Cards', `<div class="stack">${SOURCES.map(([k, label]) => srcOf(k) ? `<span class="src-${k}" style="flex:${srcOf(k)}" data-tip="${esc(label)}|Courses\t${n(srcOf(k))}"></span>` : '').join('')}</div>
+    ${panel('Where cards come from', `<div class="stack">${SOURCES.map(([k, label]) => srcOf(k) ? `<span class="src-${k}" style="flex:${srcOf(k)}" data-tip="${esc(label)}|Courses\t${n(srcOf(k))}"></span>` : '').join('')}</div>
       <ul class="keys">${SOURCES.map(([k, label]) => `<li><span class="k-name"><i class="src-${k}"></i>${esc(label)}</span><span>${n(srcOf(k))}</span><span class="dim">${Math.round(100 * srcOf(k) / srcTotal)}%</span></li>`).join('')}</ul>
       <h3>By country</h3>
       <ul class="keys">${L.countries.slice(0, 6).map(x => `<li><span class="k-name">${esc(country(x.cc))}</span><span>${n(x.n)}</span><span class="dim">${x.n ? Math.round(100 * x.carded / x.n) : 0}% carded</span></li>`).join('')}</ul>`)}
@@ -519,19 +575,26 @@ function downloads(d, o, c) {
   const apps = S.apps.slice().sort((a, b) => sum(b.series) - sum(a.series) || (b.ios + b.android) - (a.ios + a.android));
   const top = Math.max(1, ...apps.map(a => sum(a.series)));
   const note = (label, s) => (!s.on ? `<span class="note">${label} not connected</span>` : s.error ? `<span class="note bad" title="${esc(s.error)}">${label} reports failed</span>` : '');
+  const known = reportedOnly(d, S), both = S.iosBefore.map((v, i) => v + S.androidBefore[i]);
+  const metrics = [
+    metric('all', 'Downloads each ' + each(d), [...(S.apple.on ? [{ name: 'iPhone', cls: 'ios', values: S.ios }] : []), ...(S.play.on ? [{ name: 'Android', cls: 'android', values: S.android }] : [])], both, { known }),
+    ...(S.apple.on ? [metric('ios', 'iPhone downloads each ' + each(d), [{ name: 'iPhone', cls: 'ios', values: S.ios }], S.iosBefore, { known })] : []),
+    ...(S.play.on ? [metric('android', 'Android downloads each ' + each(d), [{ name: 'Android', cls: 'android', values: S.android }], S.androidBefore, { known })] : []),
+  ];
   return `
-  <div class="kpis">
-    ${kpi('Downloads', n(sum(c.dl)), change(sum(c.dl), S.prev), spark(c.reported(c.dl)))}
-    ${kpi('iPhone', S.apple.on ? n(sum(S.ios)) : '–', '', S.apple.on ? spark(c.reported(S.ios), 'ios') : '', note('App Store', S.apple))}
-    ${kpi('Android', S.play.on ? n(sum(S.android)) : '–', '', S.play.on ? spark(c.reported(S.android), 'android') : '', note('Google Play', S.play))}
-    ${kpi('All time', n(S.total), '', '', S.play.on ? n(S.uninstalls) + ' Android uninstalls in range' : '')}
+  <div class="kpis picks">
+    ${tile({ span: c.rangeName, pick: 'all', on: true, label: 'Downloads, all apps', value: n(sum(c.dl)), chg: change(sum(c.dl), S.prev), hint: 'First installs, both stores', now: sum(c.dl), before: S.prev, cls: 'ink' })}
+    ${S.apple.on ? tile({ span: c.rangeName, pick: 'ios', label: 'iPhone', value: n(sum(S.ios)), chg: change(sum(S.ios), sum(S.iosBefore)), hint: 'From the App Store', now: sum(S.ios), before: sum(S.iosBefore), cls: 'ios', foot: note('App Store', S.apple) }) : tile({ label: 'iPhone', value: '–', foot: note('App Store', S.apple) })}
+    ${S.play.on ? tile({ span: c.rangeName, pick: 'android', label: 'Android', value: n(sum(S.android)), chg: change(sum(S.android), sum(S.androidBefore)), hint: n(S.uninstalls) + ' uninstalled', now: sum(S.android), before: sum(S.androidBefore), cls: 'android', foot: note('Google Play', S.play) }) : tile({ label: 'Android', value: '–', foot: note('Google Play', S.play) })}
+    ${tile({ label: 'All time', value: n(S.total), hint: 'Every app, since launch', rows: [['iPhone', sum(apps.map(a => a.ios)), n(sum(apps.map(a => a.ios))), 'ios'], ['Android', sum(apps.map(a => a.android)), n(sum(apps.map(a => a.android))), 'android']] })}
   </div>
+  ${plotPanel(d, metrics, 'all')}
+  ${S.latest ? `<p class="fine under">Stores have reported up to ${esc(dayLabel(S.latest))}.</p>` : ''}
   <div class="row r-2-1">
-    ${panel('Each ' + (d.byMonth ? 'month' : 'day'), downloadsChart(d, c) + `<p class="fine">Stores report a day or two late${S.latest ? `. Latest: ${esc(dayLabel(S.latest))}` : ''}.</p>`, { aside: storesLegend(d, c) })}
-    ${panel('Where', where(c), { aside: c.rangeName })}
-  </div>
-  ${panel('Apps', `<table class="tbl"><thead><tr><th>App</th><th class="num">${esc(c.rangeName)}</th><th class="num">Change</th><th class="c-trend">Trend</th><th class="num c-x">iPhone</th><th class="num c-x">Android</th><th class="num c-x">Active Android</th><th class="num">All time</th></tr></thead>
-    <tbody>${apps.map(a => `<tr${a.name === 'Pencil' ? ' class="me"' : ''}><td><span class="nm">${esc(a.name)}</span><span class="share"><span style="width:${(100 * sum(a.series) / top).toFixed(1)}%"></span></span></td><td class="num">${n(sum(a.series))}</td><td class="num">${change(sum(a.series), a.prev)}</td><td class="c-trend">${spark(c.reported(a.series), 'ink', 120, 22)}</td><td class="num c-x">${a.hasIos ? n(a.ios) : '<span class="dim">–</span>'}</td><td class="num c-x">${a.hasAndroid ? n(a.android) : '<span class="dim">–</span>'}</td><td class="num c-x">${a.active != null ? n(a.active) : '<span class="dim">–</span>'}</td><td class="num strong">${n(a.ios + a.android)}</td></tr>`).join('')}</tbody></table>`, { cls: 'flush' })}`;
+    ${panel('App by app', `<table class="tbl"><thead><tr><th>App</th><th class="num">${esc(c.rangeName)}</th><th class="num">Change</th><th class="num c-x">iPhone</th><th class="num c-x">Android</th><th class="num c-x">On Android now</th><th class="num">All time</th></tr></thead>
+    <tbody>${apps.map((a, i) => `<tr${a.name === 'Pencil' ? ' class="me"' : ''}><td><span class="nm">${esc(a.name)}</span><span class="share" style="--d:${i * 60}ms"><span style="width:${(100 * sum(a.series) / top).toFixed(1)}%"></span></span></td><td class="num">${n(sum(a.series))}</td><td class="num">${change(sum(a.series), a.prev)}</td><td class="num c-x">${a.hasIos ? n(a.ios) : '<span class="dim">–</span>'}</td><td class="num c-x">${a.hasAndroid ? n(a.android) : '<span class="dim">–</span>'}</td><td class="num c-x">${a.active != null ? n(a.active) : '<span class="dim">–</span>'}</td><td class="num strong">${n(a.ios + a.android)}</td></tr>`).join('')}</tbody></table>`, { cls: 'flush' })}
+    ${panel('Where from', where(S.places), { aside: c.rangeName })}
+  </div>`;
 }
 
 export function render(d, o = { view: 'overview', days: d.range, tab: 'waiting', page: 1 }) {
@@ -544,13 +607,14 @@ export function render(d, o = { view: 'overview', days: d.range, tab: 'waiting',
   const dock = Object.entries(views).map(([k, [label]]) => `<a class="di" href="${link(o, { view: k, page: 1, tab: 'waiting' })}" aria-label="${label}"${k === o.view ? ' aria-current="page"' : ''}>${tile(icon(k), label, k === 'courses' && waiting ? `<b class="badge">${n(waiting)}</b>` : '')}</a>`).join('')
     + `<span class="sep" aria-hidden="true"></span><form method="post" action="${link(o).replace('/admin', '/admin/refresh')}"><button class="di" type="submit" aria-label="Refresh stores">${tile(icon('refresh'), updated ? 'Refresh · read ' + esc(when(updated)) : 'Refresh stores')}</button></form>`;
   const range = o.view === 'courses' ? '' : `<nav class="range" aria-label="Range">${RANGES.map(r => `<a href="${link(o, { days: r, page: 1 })}"${r === d.range ? ' aria-current="page"' : ''}>${{ 7: '7D', 30: '30D', 90: '90D', 365: '1Y' }[r]}</a>`).join('')}</nav>`;
-  const sub = o.view === 'courses' ? 'The shared course library' : `Last ${c.rangeName}, against the ${c.rangeName} before`;
+  const sub = o.view === 'courses' ? 'The shared course library' : o.view === 'downloads' ? `Every app, last ${c.rangeName}` : `Real players only, last ${c.rangeName}`;
   return `<!doctype html>
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111112">
+<meta name="theme-color" content="#111112" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F6F5F1" media="(prefers-color-scheme: light)">
 <meta name="robots" content="noindex, nofollow">
 <title>${title} · Pencil admin</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -577,6 +641,28 @@ const CSS = `@font-face { font-family: "Hanken Grotesk"; src: url("/fonts/hanken
   --text: #ECEBE7; --text2: #A8A7A2; --muted: #7C7C7F;
   --ios: #338CED; --android: #E76624; --teal: #00A888; --mine: #F2C14E; --up: #5CC28F; --down: #EB6263; --accent: #FF8C4A;
   --num: "Source Serif 4", Georgia, serif;
+  /* Greys for what is beside the point: left-out callers, map dots, chips. And the heat scale's steps. */
+  --g1: #6E6E73; --g2: #4A4A4F; --g3: #323236; --chip: #232326; --on: #2A2A2E; --wash: rgba(255, 255, 255, .05); --wash2: rgba(255, 255, 255, .035);
+  --h1: #1E2826; --h2: rgba(0, 168, 136, .30); --h3: rgba(0, 168, 136, .52); --h4: rgba(0, 168, 136, .76); --h5: #00B894;
+  --src-club: #D9D7D0; --src-osm: #8C8B87; --src-scan: #C99A2E; --src-none: #333336;
+  --tip: #232326; --shadow: rgba(0, 0, 0, .45);
+  --dock: linear-gradient(180deg, rgba(42, 42, 46, .78), rgba(24, 24, 27, .82)); --dock-solid: linear-gradient(180deg, rgba(40, 40, 44, .94), rgba(22, 22, 25, .96)); --dock-edge: rgba(255, 255, 255, .08);
+  --tile: linear-gradient(180deg, #303034 0%, #222225 100%); --tile-hover: linear-gradient(180deg, #3A3A3F 0%, #28282C 100%); --tile-edge: inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 0 0 1px rgba(255, 255, 255, .04), 0 4px 10px rgba(0, 0, 0, .35);
+}
+/* In the light: paper and ink, the same marks a step darker so they hold against white. */
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #F6F5F1; --side: #F1F0EB; --panel: #FDFCFA; --rule: #E6E4DD; --rule2: #D3D1C9; --hover: #F2F0EA;
+    --text: #1C1C1A; --text2: #56554F; --muted: #86847D;
+    --ios: #1F6FD1; --android: #D2561A; --teal: #00876E; --mine: #C28A12; --up: #1E8E5A; --down: #C8393A; --accent: #D9601F;
+    --g1: #8E8C85; --g2: #B5B3AB; --g3: #D6D4CC; --chip: #ECEAE4; --on: #FFFFFF; --wash: rgba(0, 0, 0, .04); --wash2: rgba(60, 50, 20, .045);
+    --h1: #E4EBE7; --h2: rgba(0, 135, 110, .28); --h3: rgba(0, 135, 110, .50); --h4: rgba(0, 135, 110, .74); --h5: #00876E;
+    --src-club: #3A3A37; --src-osm: #8E8C85; --src-scan: #E0B04A; --src-none: #DDDBD3;
+    --tip: #FFFFFF; --shadow: rgba(40, 36, 20, .16);
+    --dock: linear-gradient(180deg, rgba(255, 255, 255, .86), rgba(244, 243, 238, .9)); --dock-solid: linear-gradient(180deg, rgba(255, 255, 255, .96), rgba(244, 243, 238, .97)); --dock-edge: rgba(0, 0, 0, .08);
+    --tile: linear-gradient(180deg, #FFFFFF 0%, #EFEDE7 100%); --tile-hover: linear-gradient(180deg, #FFFFFF 0%, #E6E4DD 100%); --tile-edge: inset 0 0 0 1px rgba(0, 0, 0, .07), 0 2px 6px rgba(40, 36, 20, .10);
+  }
 }
 * { box-sizing: border-box; }
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
@@ -595,27 +681,27 @@ button { font: inherit; font-size: 12.5px; color: var(--text2); background: none
    page's name shows above the one pointed at; the page you are on has a lit tile and a dot under it. */
 .dock { position: fixed; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 20; display: flex; justify-content: center; pointer-events: none; }
 .dock-bar { pointer-events: auto; display: flex; align-items: flex-end; gap: 10px; padding: 9px 10px 10px; border-radius: 22px;
-  background: linear-gradient(180deg, rgba(42, 42, 46, .78), rgba(24, 24, 27, .82)); border: 1px solid rgba(255, 255, 255, .08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 18px 50px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .4);
+  background: var(--dock); border: 1px solid var(--dock-edge);
+  box-shadow: 0 18px 50px var(--shadow), 0 2px 8px var(--shadow);
   -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%); }
 .dock form { display: contents; }
 .di { --s: 1; position: relative; display: block; width: calc(46px * var(--s)); height: calc(46px * var(--s)); padding: 0; border: 0; background: none; border-radius: 0; cursor: pointer; color: var(--text2); flex: none; }
 .di .tile { position: absolute; inset: 0; display: grid; place-items: center; border-radius: calc(13px * var(--s));
-  background: linear-gradient(180deg, #303034 0%, #222225 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 0 0 1px rgba(255, 255, 255, .04), 0 4px 10px rgba(0, 0, 0, .35);
+  background: var(--tile); box-shadow: var(--tile-edge);
   transition: background .2s, box-shadow .2s, color .2s; }
 .di .ico { width: calc(21px * var(--s)); height: calc(21px * var(--s)); stroke-width: 1.7; }
-.di:hover .tile, .di:focus-visible .tile { color: var(--text); background: linear-gradient(180deg, #3A3A3F 0%, #28282C 100%); }
+.di:hover .tile, .di:focus-visible .tile { color: var(--text); background: var(--tile-hover); }
 .di[aria-current] .tile { color: #fff; background: linear-gradient(180deg, #FF9F66 0%, #E86A2C 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 18px rgba(255, 140, 74, .35); }
 .di[aria-current] .ico { stroke: #fff; }
 .di[aria-current]::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--text); }
 .di:focus-visible { outline: none; } .di:focus-visible .tile { box-shadow: 0 0 0 2px var(--accent); }
 .lbl { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translate(-50%, 4px); opacity: 0; pointer-events: none; white-space: nowrap;
-  font-size: 12px; color: var(--text); background: rgba(30, 30, 33, .92); border: 1px solid rgba(255, 255, 255, .09); border-radius: 7px; padding: 4px 9px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .4); transition: opacity .15s, transform .15s; }
+  font-size: 12px; color: var(--text); background: var(--tip); border: 1px solid var(--rule2); border-radius: 7px; padding: 4px 9px;
+  box-shadow: 0 6px 18px var(--shadow); transition: opacity .15s, transform .15s; }
 .di:hover .lbl, .di:focus-visible .lbl { opacity: 1; transform: translate(-50%, 0); }
-.dock .badge { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; display: grid; place-items: center; padding: 0 5px; font-size: 10.5px; font-weight: 600; color: #1A1408; background: var(--mine); border-radius: 999px; box-shadow: 0 0 0 2px #1E1E21; }
-.sep { width: 1px; height: 34px; margin: 0 2px 6px; background: rgba(255, 255, 255, .1); align-self: flex-end; }
-@media (prefers-reduced-motion: reduce) { .di .tile, .lbl { transition: none; } }
+.dock .badge { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; display: grid; place-items: center; padding: 0 5px; font-size: 10.5px; font-weight: 600; color: #1A1408; background: var(--mine); border-radius: 999px; box-shadow: 0 0 0 2px var(--panel); }
+.sep { width: 1px; height: 34px; margin: 0 2px 6px; background: var(--rule2); align-self: flex-end; }
+@media (prefers-reduced-motion: reduce) { .di .tile, .lbl { transition: none; } *, *::before, *::after { animation: none !important; } }
 
 .main { padding: 22px 32px 120px; min-width: 0; max-width: 1280px; margin: 0 auto; }
 .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
@@ -623,27 +709,40 @@ h1 { margin: 0; font: 400 30px/1.1 var(--num); letter-spacing: -.01em; }
 .top p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 .range { display: flex; padding: 3px; gap: 2px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; }
 .range a { padding: 4px 11px; font-size: 12.5px; color: var(--text2); border-radius: 7px; }
-.range a[aria-current] { background: #2A2A2E; color: var(--text); }
+.range a[aria-current] { background: var(--on); color: var(--text); box-shadow: 0 0 0 1px var(--rule); }
 .range a:hover:not([aria-current]) { color: var(--text); }
 
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
 .kpi, .panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; }
-.kpi { padding: 14px 16px 12px; min-width: 0; }
+.kpi { display: block; width: 100%; padding: 14px 16px 14px; min-width: 0; text-align: left; font: inherit; color: inherit; }
+.kpi > span { display: block; }
+/* A headline number that is also a button: the big chart shows the one that is pressed. */
+.kpi.pick { cursor: pointer; transition: border-color .2s, background .2s, box-shadow .2s; }
+.kpi.pick:hover { border-color: var(--rule2); background: var(--hover); }
+.kpi.pick[aria-pressed="true"] { border-color: var(--text2); box-shadow: inset 0 0 0 1px var(--text2); background: var(--panel); }
+.kpi.pick[aria-pressed="false"] .k-value { color: var(--text2); }
+/* This range against the one before: two bars on one scale, each with its number. */
+.cmp { margin-top: 12px; display: grid !important; gap: 8px; }
+.cmp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 8px; row-gap: 4px; font-size: 11.5px; color: var(--muted); }
+.cmp-row i { display: block; grid-row: 2; grid-column: 1 / -1; height: 5px; border-radius: 3px; width: var(--w); min-width: 3px; background: var(--teal); transform-origin: left; animation: growx .7s cubic-bezier(.2, .7, .2, 1) both; }
+.cmp-row i.ios { background: var(--ios); } .cmp-row i.android { background: var(--android); } .cmp-row i.ink { background: var(--text2); } .cmp-row i.was { background: var(--g2); animation-delay: .12s; }
+.cmp-row b { font-weight: 500; color: var(--text2); font-variant-numeric: tabular-nums; text-align: right; }
+.cmp-row:first-child b { color: var(--text); }
+.cmp-row em { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes growx { from { transform: scaleX(0); } }
+@keyframes growy { from { transform: scaleY(0); } }
+@keyframes pop { from { opacity: 0; transform: scale(.4); } }
+@keyframes fade { from { opacity: 0; } }
 .k-label { color: var(--text2); font-size: 12.5px; }
-.k-row { display: flex; align-items: baseline; gap: 8px; margin-top: 2px; }
+.k-row { display: flex !important; align-items: baseline; gap: 8px; margin-top: 2px; }
 .k-value { font: 400 30px/1.15 var(--num); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.01em; }
 .k-foot { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.k-hint { color: var(--muted); font-size: 12px; line-height: 1.35; margin-top: 3px; }
 .chg { font-size: 12.5px; color: var(--muted); } .chg.up { color: var(--up); } .chg.down { color: var(--down); }
-.spark { display: block; width: 100%; height: 28px; margin-top: 8px; overflow: visible; }
-.spark path { fill: none; stroke: var(--text2); stroke-width: 1.5; stroke-linejoin: round; }
-.spark circle { fill: var(--text); }
-.spark.teal path { stroke: var(--teal); } .spark.teal circle { fill: var(--teal); }
-.spark.ios path { stroke: var(--ios); } .spark.ios circle { fill: var(--ios); }
-.spark.android path { stroke: var(--android); } .spark.android circle { fill: var(--android); }
-td .spark { height: 22px; margin: 0; width: 120px; }
 
 .row { display: grid; gap: 12px; margin-bottom: 12px; }
 .r-2-1 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.r-1-1 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .row > .panel { margin: 0; }
 .panel { padding: 16px 18px; margin-bottom: 12px; min-width: 0; }
 .panel.flush { padding: 0; overflow: hidden; }
@@ -656,6 +755,42 @@ h3 { margin: 18px 0 6px; font-size: 12.5px; font-weight: 500; color: var(--text2
 .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
 .sw.ios { background: var(--ios); } .sw.android { background: var(--android); } .sw.teal { background: var(--teal); }
 .sw.line { width: 14px; height: 2px; background: var(--text); vertical-align: 3px; }
+.sw.dots { width: 16px; height: 0; border-top: 2px dotted var(--muted); border-radius: 0; vertical-align: 3px; }
+.sw.band { width: 12px; height: 12px; background: var(--wash2); vertical-align: -2px; }
+
+/* The big chart (drawn by app.js). */
+.hero { padding-bottom: 12px; }
+.plot { position: relative; height: 320px; touch-action: pan-y; cursor: crosshair; -webkit-user-select: none; user-select: none; }
+.plot svg { display: block; overflow: visible; }
+.p-grid { stroke: var(--rule); } .p-grid.base { stroke: var(--rule2); }
+.p-tick { fill: var(--muted); font-size: 11px; font-family: "Hanken Grotesk", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.p-band { fill: var(--wash2); }
+.p-before { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 1.5 5; stroke-linecap: round; }
+.p-line { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+.p-line.teal { stroke: var(--teal); } .p-line.ios { stroke: var(--ios); } .p-line.android { stroke: var(--android); }
+.p-area { stroke: none; opacity: .3; }
+.p-area.teal { fill: var(--teal); } .p-area.ios { fill: var(--ios); } .p-area.android { fill: var(--android); }
+.p-area.fade { opacity: 1; } .p-area.fade.teal { fill: url(#fade-teal); } .p-area.fade.ios { fill: url(#fade-ios); } .p-area.fade.android { fill: url(#fade-android); }
+.s0 { stop-opacity: .34; } .s1 { stop-opacity: 0; }
+.s0.teal, .s1.teal { stop-color: var(--teal); } .s0.ios, .s1.ios { stop-color: var(--ios); } .s0.android, .s1.android { stop-color: var(--android); }
+.p-dot { stroke: var(--panel); stroke-width: 2; }
+.p-dot.teal { fill: var(--teal); } .p-dot.ios { fill: var(--ios); } .p-dot.android { fill: var(--android); } .p-dot.was { fill: var(--muted); }
+.p-dot.open { fill: var(--panel); stroke-width: 2; } .p-dot.open.teal { stroke: var(--teal); } .p-dot.open.ios { stroke: var(--ios); } .p-dot.open.android { stroke: var(--android); }
+.p-peak { fill: var(--text); font-size: 12px; font-weight: 600; font-family: "Hanken Grotesk", system-ui, sans-serif; }
+.p-cross { stroke: var(--text2); stroke-width: 1; }
+.p-col.teal { fill: var(--teal); } .p-col.ios { fill: var(--ios); } .p-col.android { fill: var(--android); } .p-col.open { fill-opacity: .4; }
+.p-was { stroke: var(--text2); stroke-width: 2; stroke-dasharray: .1 4.5; stroke-linecap: round; }
+.p-hover { fill: var(--text); opacity: .07; }
+.plot-tip { position: absolute; top: 6px; z-index: 3; pointer-events: none; min-width: 168px; background: var(--tip); border: 1px solid var(--rule2); border-radius: 10px; padding: 9px 12px; font-size: 12.5px; line-height: 1.55; box-shadow: 0 10px 30px var(--shadow); }
+.plot-tip b { display: block; font-weight: 600; margin-bottom: 3px; } .plot-tip b em { font-style: normal; font-weight: 400; color: var(--muted); }
+.plot-tip div { display: flex; justify-content: space-between; gap: 18px; color: var(--text2); }
+.plot-tip div span:last-child { color: var(--text); font-variant-numeric: tabular-nums; }
+.plot-tip .sum { border-top: 1px solid var(--rule); margin-top: 3px; padding-top: 3px; }
+.plot-tip .dim span:last-child { color: var(--muted); }
+.plot-tip em { font-style: normal; color: var(--muted); } .plot-tip em.up { color: var(--up); } .plot-tip em.down { color: var(--down); }
+.plot-note { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); max-width: 300px; text-align: center; color: var(--text2); font-size: 13px; line-height: 1.45; pointer-events: none; }
+.fine.under { margin: -4px 4px 12px; }
+.fine b { color: var(--text2); font-weight: 500; }
 .note { color: var(--muted); } .note.bad { color: var(--down); }
 .fine { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
 .lede { margin: 0; color: var(--text2); }
@@ -673,16 +808,23 @@ h3 { margin: 18px 0 6px; font-size: 12.5px; font-weight: 500; color: var(--text2
 .more::after { content: " →"; }
 
 .chart { display: block; width: 100%; height: auto; }
-.chart.narrow { display: none; }
 .chart .grid { stroke: var(--rule); } .chart .grid.base { stroke: var(--rule2); }
 .tick { fill: var(--muted); font-size: 10.5px; font-family: "Hanken Grotesk", system-ui, sans-serif; }
 .chart .ios { fill: var(--ios); } .chart .android { fill: var(--android); } .chart .teal { fill: var(--teal); }
-.chart .hit { fill: transparent; } .chart .col:hover .hit { fill: rgba(255, 255, 255, .05); }
+.chart .hit { fill: transparent; } .chart.week g:hover .hit { fill: var(--wash); }
+.lab { fill: var(--text); font-size: 11px; font-weight: 600; font-family: "Hanken Grotesk", system-ui, sans-serif; }
+.chart.week { max-width: 560px; margin: 0 auto; }
+.wcol .bar { fill: var(--teal); opacity: .45; transform-box: fill-box; transform-origin: bottom; animation: growy .7s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--d, 0ms); }
+.wcol.best .bar { opacity: 1; }
+.wcol .lab, .wcol .tick.top { animation: fade .5s both; animation-delay: calc(var(--d, 0ms) + .35s); }
+.tick.top { fill: var(--teal); font-weight: 600; }
 .chart .avg { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
 
 .hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .hbars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 5px; font-size: 13px; }
-.hb-num { text-align: right; color: var(--text2); }
+.hb-num { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+.hb-num em { font-style: normal; color: var(--muted); display: inline-block; min-width: 38px; }
+.hbars.grow .hb-track { transform-origin: left; animation: growx .7s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--d, 0ms); }
 .hb-track { grid-column: 1 / -1; display: flex; gap: 2px; height: 6px; }
 .hb-track span { display: block; height: 100%; border-radius: 2px; }
 .hb-track .ios { background: var(--ios); } .hb-track .android { background: var(--android); } .hb-track .teal { background: var(--teal); }
@@ -690,21 +832,61 @@ h3 { margin: 18px 0 6px; font-size: 12.5px; font-weight: 500; color: var(--text2
 .hbars.week .hb-track { grid-column: 2; height: 10px; }
 
 .cal-wrap { overflow-x: auto; }
-.cal { display: block; width: 100%; min-width: 720px; height: auto; }
-.cal .h0 { fill: transparent; stroke: var(--rule2); } .cal .h1 { fill: #1E2826; }
-.cal .h2 { fill: rgba(0, 168, 136, .30); } .cal .h3 { fill: rgba(0, 168, 136, .52); } .cal .h4 { fill: rgba(0, 168, 136, .76); } .cal .h5 { fill: #00B894; }
+.cal { display: block; width: 100%; height: auto; }
+.cal.wide { min-width: 720px; } .cal.narrow { display: none; }
+.cal rect { animation: fade .5s both; animation-delay: var(--d, 0ms); }
+.cal .h0 { fill: transparent; stroke: var(--rule2); } .cal .h1 { fill: var(--h1); }
+.cal .h2 { fill: var(--h2); } .cal .h3 { fill: var(--h3); } .cal .h4 { fill: var(--h4); } .cal .h5 { fill: var(--h5); }
 .legend.scale { gap: 4px; } .legend.scale span { margin: 0 6px; }
 .legend.scale i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; }
-.legend.scale .h1 { background: #1E2826; } .legend.scale .h2 { background: rgba(0, 168, 136, .30); } .legend.scale .h3 { background: rgba(0, 168, 136, .52); } .legend.scale .h4 { background: rgba(0, 168, 136, .76); } .legend.scale .h5 { background: #00B894; }
+.legend.scale .h1 { background: var(--h1); } .legend.scale .h2 { background: var(--h2); } .legend.scale .h3 { background: var(--h3); } .legend.scale .h4 { background: var(--h4); } .legend.scale .h5 { background: var(--h5); }
+
+/* Who was counted: a hundred squares, one for each phone in a hundred, then a line for each kind. Players in colour, the rest grey. */
+.counted { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.r-2-1 > .panel:first-child .counted { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.r-2-1 > .panel:first-child .counted .waffle { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.r-2-1 > .panel:first-child .counted .who { margin-top: 0; } .r-2-1 > .panel:first-child .counted .who li:first-child { border-top: 0; padding-top: 0; }
+.waffle { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; }
+.waffle i { aspect-ratio: 1; border-radius: 3px; animation: pop .4s cubic-bezier(.2, .9, .3, 1.2) both; animation-delay: var(--d, 0ms); }
+.waffle-say { margin: 12px 0 2px; font-size: 13px; color: var(--text2); }
+.waffle-say b { font: 400 22px/1.1 var(--num); color: var(--text); margin-right: 2px; }
+.w-player { background: var(--teal); } .w-robot { background: var(--g1); } .w-owner { background: var(--g2); } .w-other { background: var(--g3); } .w-all { background: var(--g3); }
+.who { list-style: none; margin: 12px 0 0; padding: 0; font-size: 13px; }
+.who li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--rule); }
+.who li:first-child { padding-top: 10px; }
+.who i { width: 8px; height: 8px; border-radius: 2px; align-self: center; }
+.who .w-num { font-variant-numeric: tabular-nums; }
+.who .w-num em { font-style: normal; color: var(--muted); display: inline-block; min-width: 40px; text-align: right; }
+.who li:first-child .w-name, .who li:first-child .w-num { font-weight: 600; }
+
+/* Day by day: a thin bar beside each day, players in colour and the left-out behind them in grey. */
+.sw.lo { background: var(--g2); }
+.tbl.days .c-bar { width: 34%; padding-left: 0; }
+.tbl.days td:first-child { white-space: nowrap; }
+.fold summary { cursor: pointer; font-size: 14px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::after { content: "+"; color: var(--muted); font-weight: 400; font-size: 18px; line-height: 1; }
+.fold[open] summary::after { content: "–"; }
+.fold[open] summary { margin-bottom: 10px; }
+.pbar { display: flex; gap: 2px; height: 6px; min-width: 60px; }
+.pbar span { display: block; height: 100%; border-radius: 2px; }
+.pbar, .share span { transform-origin: left; animation: growx .6s cubic-bezier(.2, .7, .2, 1) both; animation-delay: var(--d, 0ms); }
+.pbar .teal { background: var(--teal); } .pbar .lo { background: var(--g2); }
+.pbar span[style*="width:0.0%"] { display: none; }
+
+/* What the numbers mean: a word, then its line. */
+.means { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; font-size: 13px; }
+.means div { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--rule); }
+.means dt { color: var(--text); } .means dd { margin: 0; color: var(--text2); line-height: 1.45; }
 
 .map { display: block; width: 100%; height: auto; max-height: 430px; }
-.map .dots circle { fill: #57575B; }
+.map .dots circle { fill: var(--g1); }
 .map .mine { fill: var(--mine); stroke: var(--panel); stroke-width: 1.5; }
-.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #57575B; margin-right: 6px; }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--g1); margin-right: 6px; }
 .dot.mine { background: var(--mine); width: 9px; height: 9px; vertical-align: -1px; }
 .stack { display: flex; gap: 2px; height: 10px; }
 .stack span { border-radius: 2px; min-width: 3px; }
-.src-club { background: #D9D7D0; } .src-osm { background: #8C8B87; } .src-user { background: var(--mine); } .src-scan { background: #C99A2E; } .src-none { background: #333336; }
+.src-club { background: var(--src-club); } .src-osm { background: var(--src-osm); } .src-user { background: var(--mine); } .src-scan { background: var(--src-scan); } .src-none { background: var(--src-none); }
 .keys { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13px; }
 .keys li { display: grid; grid-template-columns: minmax(0, 1fr) auto 84px; gap: 10px; padding: 3px 0; align-items: center; }
 .keys li span { text-align: right; } .keys .k-name { text-align: left; }
@@ -714,7 +896,7 @@ h3 { margin: 18px 0 6px; font-size: 12.5px; font-weight: 500; color: var(--text2
 .tabs a { display: flex; align-items: center; gap: 7px; padding: 9px 10px 10px; color: var(--text2); font-size: 13.5px; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tabs a:hover { color: var(--text); }
 .tabs a[aria-selected] { color: var(--text); border-bottom-color: var(--accent); }
-.cnt { font-size: 11.5px; color: var(--muted); background: #232326; border-radius: 999px; padding: 0 7px; }
+.cnt { font-size: 11.5px; color: var(--muted); background: var(--chip); border-radius: 999px; padding: 0 7px; }
 .tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .tbl th, .tbl td { padding: 10px 12px; text-align: left; border-top: 1px solid var(--rule); vertical-align: middle; white-space: nowrap; }
 .tbl th:first-child, .tbl td:first-child { padding-left: 18px; white-space: normal; } .tbl th:last-child, .tbl td:last-child { padding-right: 18px; }
@@ -741,15 +923,20 @@ h3 { margin: 18px 0 6px; font-size: 12.5px; font-weight: 500; color: var(--text2
 a.pg:hover { color: var(--text); background: var(--hover); }
 .pg.off { opacity: .35; } .pg.now { border-color: transparent; color: var(--text2); }
 
-#tip { position: fixed; z-index: 9; pointer-events: none; background: #232326; border: 1px solid var(--rule2); border-radius: 8px; padding: 7px 10px; font-size: 12.5px; line-height: 1.5; min-width: 130px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+#tip { position: fixed; z-index: 9; pointer-events: none; background: var(--tip); border: 1px solid var(--rule2); border-radius: 8px; padding: 7px 10px; font-size: 12.5px; line-height: 1.5; min-width: 130px; box-shadow: 0 10px 30px var(--shadow); }
 #tip b { display: block; font-weight: 600; margin-bottom: 2px; }
 #tip div { display: flex; justify-content: space-between; gap: 16px; color: var(--text2); }
 #tip div span:last-child { color: var(--text); }
 
-@media (max-width: 1000px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .r-2-1 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1000px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .r-2-1, .r-1-1 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .r-2-1 > .panel:first-child .counted { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .r-2-1 > .panel:first-child .counted .waffle { grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; }
+  .r-2-1 > .panel:first-child .counted .who { margin-top: 12px; } .r-2-1 > .panel:first-child .counted .who li:first-child { border-top: 1px solid var(--rule); padding-top: 10px; }
+}
 @media (max-width: 760px) {
   .dock { bottom: max(10px, env(safe-area-inset-bottom)); }
-  .dock-bar { gap: 8px; padding: 8px 9px 9px; border-radius: 20px; background: linear-gradient(180deg, rgba(40, 40, 44, .94), rgba(22, 22, 25, .96)); }
+  .dock-bar { gap: 8px; padding: 8px 9px 9px; border-radius: 20px; background: var(--dock-solid); }
   .lbl { display: none; }
   .main { padding: 14px 12px calc(112px + env(safe-area-inset-bottom)); }
   .range { width: 100%; } .range a { flex: 1; text-align: center; padding: 9px 0; font-size: 13px; }
@@ -763,14 +950,27 @@ a.pg:hover { color: var(--text); background: var(--hover); }
   .top { flex-direction: column; align-items: flex-start; gap: 10px; }
   h1 { font-size: 26px; }
   .kpis { gap: 8px; } .kpi { padding: 12px 12px 10px; } .k-value { font-size: 24px; }
-  .chart.wide { display: none; } .chart.narrow { display: block; }
+  .plot { height: 240px; } .plot-tip { min-width: 150px; font-size: 12px; }
+  .r-1-1 { grid-template-columns: minmax(0, 1fr); }
+  .cmp-row { font-size: 11px; }
+  .cal.wide { display: none; } .cal.narrow { display: block; }
+  .k-hint { font-size: 11.5px; }
+  .means { grid-template-columns: minmax(0, 1fr); } .means div { grid-template-columns: 104px minmax(0, 1fr); }
+  .tbl.days .c-bar { width: 22%; } .pbar { min-width: 40px; }
+  .tbl.days th, .tbl.days td { padding-left: 5px; padding-right: 5px; }
   .tbl th, .tbl td { padding: 9px 8px; } .tbl th:first-child, .tbl td:first-child { padding-left: 14px; } .tbl th:last-child, .tbl td:last-child { padding-right: 14px; }
-  .tbl.cl th:nth-child(2), .tbl.cl td:nth-child(2), .tbl.cl th:nth-child(3), .tbl.cl td:nth-child(3), .c-from, .c-wait, .c-trend, .c-x { display: none; }
+  .tbl.cl th:nth-child(2), .tbl.cl td:nth-child(2), .tbl.cl th:nth-child(3), .tbl.cl td:nth-child(3), .c-from, .c-wait, .c-x { display: none; }
   .tbl { font-size: 13px; } .s-kind { display: inline; }
   .panel:has(.tbl[data-keep]) th { display: table-cell; }
 }`;
 
-const JS = `(function () {
+// The page's script. String.raw: a backslash here is the browser's, not this file's.
+const JS = String.raw`(function () {
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fmt = function (v, dp) { return Number(v || 0).toLocaleString('en-AU', { maximumFractionDigits: dp || 0 }); };
+  var ease = function (t) { return 1 - Math.pow(1 - t, 3); };
+
+  // ---- the small card that follows the pointer over a bar, a square or a row ----
   var tip = document.getElementById('tip');
   function show(e) {
     var g = e.target.closest && e.target.closest('[data-tip]');
@@ -779,7 +979,7 @@ const JS = `(function () {
     tip.innerHTML = '';
     var b = document.createElement('b'); b.textContent = parts[0]; tip.appendChild(b);
     for (var i = 1; i < parts.length; i++) {
-      var row = document.createElement('div'), kv = parts[i].split('\\t');
+      var row = document.createElement('div'), kv = parts[i].split('\t');
       for (var j = 0; j < kv.length; j++) { var s = document.createElement('span'); s.textContent = kv[j]; row.appendChild(s); }
       tip.appendChild(row);
     }
@@ -789,16 +989,239 @@ const JS = `(function () {
   }
   document.addEventListener('mousemove', show);
   document.addEventListener('mouseleave', function () { tip.hidden = true; });
-  // On a phone there is no pointer: a tap on a bar or a square shows its numbers, a tap anywhere else or a scroll hides them.
+  // On a phone there is no pointer: a tap shows the numbers, a tap anywhere else or a scroll hides them.
   if (window.matchMedia('(hover: none)').matches) {
     document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-tip]')) show(e); else tip.hidden = true; });
     window.addEventListener('scroll', function () { tip.hidden = true; }, { passive: true });
   }
   document.querySelectorAll('.cal-wrap').forEach(function (w) { w.scrollLeft = w.scrollWidth; });
 
-  // The dock: tiles near the pointer grow, the nearest most, easing toward their size each frame.
+  // ---- headline numbers count up to their value ----
+  if (!reduce) document.querySelectorAll('[data-count]').forEach(function (el) {
+    var text = el.textContent, to = parseFloat(text.replace(/,/g, ''));
+    if (!isFinite(to) || !to) return;
+    var dp = (text.split('.')[1] || '').length, t0 = performance.now();
+    (function step(now) {
+      var t = Math.min(1, (now - t0) / 700);
+      el.textContent = fmt(to * ease(t), dp) + (dp && t < 1 && fmt(to * ease(t), dp).indexOf('.') < 0 ? '.0' : '');
+      if (t < 1) requestAnimationFrame(step); else el.textContent = text;
+    })(t0);
+  });
+
+  // ---- the big chart ----
+  // A smooth line through the points that never overshoots them (so a quiet day never dips below nothing).
+  function curve(p) {
+    var n = p.length, i, out = p[0][0].toFixed(1) + ',' + p[0][1].toFixed(1);
+    if (n === 2) return out + 'L' + p[1][0].toFixed(1) + ',' + p[1][1].toFixed(1);
+    if (n < 2) return out;
+    var dx = [], dy = [], m = [];
+    for (i = 0; i < n - 1; i++) { dx[i] = p[i + 1][0] - p[i][0]; dy[i] = (p[i + 1][1] - p[i][1]) / dx[i]; }
+    m[0] = dy[0]; m[n - 1] = dy[n - 2];
+    for (i = 1; i < n - 1; i++) m[i] = dy[i - 1] * dy[i] <= 0 ? 0 : 3 * (dx[i - 1] + dx[i]) / ((2 * dx[i] + dx[i - 1]) / dy[i - 1] + (dx[i] + 2 * dx[i - 1]) / dy[i]);
+    for (i = 0; i < n - 1; i++) {
+      var h = dx[i] / 3;
+      out += 'C' + (p[i][0] + h).toFixed(1) + ',' + (p[i][1] + m[i] * h).toFixed(1) + ' ' + (p[i + 1][0] - h).toFixed(1) + ',' + (p[i + 1][1] - m[i + 1] * h).toFixed(1) + ' ' + p[i + 1][0].toFixed(1) + ',' + p[i + 1][1].toFixed(1);
+    }
+    return out;
+  }
+  // Stretches of the line that have numbers (a gap is a day with none yet).
+  function runs(vals, upTo) {
+    var out = [], cur = null;
+    for (var i = 0; i < vals.length; i++) {
+      if (vals[i] == null || (upTo != null && i > upTo)) { cur = null; continue; }
+      if (!cur) out.push(cur = []);
+      cur.push(i);
+    }
+    return out;
+  }
+  function niceTop(max) {
+    var raw = Math.max(max, 1) / 3, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), f = raw / mag;
+    var step = Math.max(1, (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag);
+    return { step: step, top: Math.ceil(max * 1.12 / step) * step };
+  }
+
+  document.querySelectorAll('.plot').forEach(function (el) {
+    var cfg = JSON.parse(el.getAttribute('data-plot')), n = cfg.labels.length;
+    var panel = el.closest('.panel'), title = panel && panel.querySelector('[data-plot-title]'), legend = panel && panel.querySelector('[data-plot-legend]');
+    var NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg'), main = document.createElementNS(NS, 'g'), over = document.createElementNS(NS, 'g');
+    svg.setAttribute('role', 'img'); svg.appendChild(main); svg.appendChild(over); el.appendChild(svg);
+    var card = document.createElement('div'); card.className = 'plot-tip'; card.hidden = true; el.appendChild(card);
+    var note = document.createElement('div'); note.className = 'plot-note'; note.hidden = true; el.appendChild(note);
+    var key = cfg.pick, W = 0, H = 0, at = -1, drawn = null, raf = 0;
+    var pad = { l: 36, r: 14, t: 20, b: 28 };
+
+    // What a headline number looks like on the chart: its parts stacked, their total, and the range before.
+    function shape(k) {
+      var m = cfg.metrics[k], stack = [], total = [], i, j;
+      for (i = 0; i < n; i++) {
+        var sum = 0, none = false;
+        for (j = 0; j < m.parts.length; j++) { var v = m.parts[j].values[i]; if (v == null) none = true; else sum += v; }
+        total[i] = none ? null : sum;
+      }
+      for (j = 0; j < m.parts.length; j++) { stack[j] = []; for (i = 0; i < n; i++) stack[j][i] = total[i] == null ? null : (j ? stack[j - 1][i] : 0) + m.parts[j].values[i]; }
+      var max = 1, known = 0, quiet = 0;
+      for (i = 0; i < n; i++) { if (total[i] > max) max = total[i]; if (m.before[i] > max) max = m.before[i]; if (total[i] != null) { known++; if (!total[i]) quiet++; } }
+      // Small or patchy numbers (three scans one day, none the next) read best as a column a day; a busy, steady number as a line.
+      var cols = max <= 12 || (known > 0 && quiet / known > 0.3);
+      return { m: m, stack: stack, total: total, before: m.before.slice(), top: niceTop(max).top, step: niceTop(max).step, cols: cols };
+    }
+    // Part of the way from one shape to the next: every point slides, and so does the scale.
+    function between(a, b, t) {
+      var mix = function (x, y) { return y == null ? null : (x == null ? 0 : x) + (y - (x == null ? 0 : x)) * t; };
+      var row = function (x, y) { return y.map(function (v, i) { return mix(x ? x[i] : 0, v); }); };
+      return { m: b.m, total: row(a && a.total, b.total), before: row(a && a.before, b.before), step: b.step, cols: b.cols,
+        stack: b.stack.map(function (s, j) { return row(a && a.stack[j], s); }), top: a ? a.top + (b.top - a.top) * t : b.top };
+    }
+    var cols = false;
+    function X(i) { var pw = W - pad.l - pad.r; return cols ? pad.l + (i + 0.5) * pw / n : n < 2 ? pad.l + pw / 2 : pad.l + i * pw / (n - 1); }
+    // A column standing on the baseline with a rounded top.
+    function col(x, y0, y1, w, r) {
+      r = Math.max(0, Math.min(r, w / 2, y0 - y1));
+      return 'M' + x.toFixed(1) + ',' + y0.toFixed(1) + 'V' + (y1 + r).toFixed(1) + 'Q' + x.toFixed(1) + ',' + y1.toFixed(1) + ' ' + (x + r).toFixed(1) + ',' + y1.toFixed(1) + 'H' + (x + w - r).toFixed(1) + 'Q' + (x + w).toFixed(1) + ',' + y1.toFixed(1) + ' ' + (x + w).toFixed(1) + ',' + (y1 + r).toFixed(1) + 'V' + y0.toFixed(1) + 'Z';
+    }
+
+    function draw(s) {
+      drawn = s; cols = !!s.cols;
+      var Y = function (v) { return pad.t + (H - pad.t - pad.b) * (1 - v / s.top); };
+      var base = Y(0), out = '', m = s.m, i, j, single = m.parts.length === 1;
+      var stepX = cols ? (W - pad.l - pad.r) / n : n > 1 ? (W - pad.l - pad.r) / (n - 1) : 0;
+      out += '<defs>' + m.parts.map(function (p) { return '<linearGradient id="fade-' + p.cls + '" x1="0" x2="0" y1="0" y2="1"><stop offset="0" class="s0 ' + p.cls + '"/><stop offset="1" class="s1 ' + p.cls + '"/></linearGradient>'; }).join('') + '</defs>';
+      // Weekends, lightly shaded: golf has a week to it.
+      for (i = 0; i < n; i++) if (cfg.weekend[i]) {
+        var x0 = Math.max(pad.l, X(i) - stepX / 2), x1 = Math.min(W - pad.r, X(i) + stepX / 2);
+        out += '<rect class="p-band" x="' + x0.toFixed(1) + '" y="' + pad.t + '" width="' + Math.max(0, x1 - x0).toFixed(1) + '" height="' + (base - pad.t).toFixed(1) + '"/>';
+      }
+      for (var v = 0; v <= s.top + 1e-9; v += s.step) {
+        out += '<line class="p-grid' + (v === 0 ? ' base' : '') + '" x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text class="p-tick" x="' + (pad.l - 8) + '" y="' + (Y(v) + 3.5).toFixed(1) + '" text-anchor="end">' + fmt(v) + '</text>';
+      }
+      var every = Math.max(1, Math.ceil(n / (W > 760 ? 9 : W > 480 ? 6 : 4)));
+      var room = X(n - 1) - cfg.labels[n - 1].length * (cols ? 3.2 : 6.4) - 10;      // where the last label begins
+      for (i = 0; i < n; i++) {
+        var last = i === n - 1;
+        if ((i % every === 0 && X(i) + cfg.labels[i].length * 3.2 < room) || last) out += '<text class="p-tick" x="' + X(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="' + (cols ? 'middle' : last ? 'end' : i === 0 ? 'start' : 'middle') + '">' + cfg.labels[i] + '</text>';
+      }
+      var topLine = s.stack[m.parts.length - 1], topCls = m.parts[m.parts.length - 1].cls;
+      if (cols) {
+        // A column a day, its parts stacked with a sliver between them. Today is not over, so its column is pale.
+        // The same day in the range before is a dotted mark across the column.
+        var bw = Math.max(2, Math.min(28, stepX * 0.62));
+        for (i = 0; i < n; i++) {
+          if (s.total[i] != null) for (j = 0; j < m.parts.length; j++) {
+            var y1 = Y(s.stack[j][i]), y0 = j ? Y(s.stack[j - 1][i]) - 2 : base, lastPart = j === m.parts.length - 1;
+            if (y0 - y1 > 0.4) out += '<path class="p-col ' + m.parts[j].cls + (i === m.now ? ' open' : '') + '" d="' + col(X(i) - bw / 2, y0, y1, bw, lastPart ? 4 : 0) + '"/>';
+          }
+          if (s.before[i] > 0) out += '<line class="p-was" x1="' + (X(i) - bw / 2 - 2).toFixed(1) + '" x2="' + (X(i) + bw / 2 + 2).toFixed(1) + '" y1="' + Y(s.before[i]).toFixed(1) + '" y2="' + Y(s.before[i]).toFixed(1) + '"/>';
+        }
+      } else {
+      // The range before, dotted, behind everything.
+      runs(s.before).forEach(function (r) { if (r.length > 1) out += '<path class="p-before" d="M' + curve(r.map(function (i) { return [X(i), Y(s.before[i])]; })) + '"/>'; });
+      // Each part: a wash under its line, then the line. Today is not over, so it stands apart as an open dot.
+      var solidTo = m.now >= 0 ? m.now - 1 : null;
+      for (j = 0; j < m.parts.length; j++) {
+        var cls = m.parts[j].cls;
+        runs(s.total, solidTo).forEach(function (r) {
+          var topPts = r.map(function (i) { return [X(i), Y(s.stack[j][i])]; });
+          if (r.length > 1) {
+            var under = j ? r.slice().reverse().map(function (i) { return [X(i), Y(s.stack[j - 1][i])]; }) : [[X(r[r.length - 1]), base], [X(r[0]), base]];
+            out += '<path class="p-area ' + cls + (single ? ' fade' : '') + '" d="M' + curve(topPts) + 'L' + (j ? curve(under) : under[0][0].toFixed(1) + ',' + base.toFixed(1) + 'L' + under[1][0].toFixed(1) + ',' + base.toFixed(1)) + 'Z"/>';
+            out += '<path class="p-line ' + cls + '" d="M' + curve(topPts) + '"/>';
+          } else out += '<circle class="p-dot ' + cls + '" cx="' + topPts[0][0].toFixed(1) + '" cy="' + topPts[0][1].toFixed(1) + '" r="4"/>';
+        });
+      }
+      if (m.now > 0 && s.total[m.now] != null && s.total[m.now - 1] != null) {
+        out += '<circle class="p-dot open ' + topCls + '" cx="' + X(m.now).toFixed(1) + '" cy="' + Y(topLine[m.now]).toFixed(1) + '" r="4"/>';
+      }
+      }
+      // The best finished day says its number.
+      var best = -1;
+      for (i = 0; i < n; i++) if (i !== m.now && s.total[i] != null && (best < 0 || s.total[i] > s.total[best])) best = i;
+      if (best >= 0 && s.total[best] > 0) {
+        var bx = X(best), by = Y(s.total[best]);
+        out += (cols ? '' : '<circle class="p-dot ' + topCls + '" cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="4"/>') + '<text class="p-peak" x="' + Math.max(pad.l + 14, Math.min(W - pad.r - 14, bx)).toFixed(1) + '" y="' + (by - 10).toFixed(1) + '" text-anchor="middle">' + fmt(target.total[best], m.dp) + '</text>';
+      }
+      main.innerHTML = out;
+      if (at >= 0) point(at);
+    }
+
+    var target = shape(key);
+    function go(from) {
+      cancelAnimationFrame(raf);
+      target = shape(key);
+      var known = target.total.filter(function (v) { return v != null; }).length;
+      note.hidden = !(known < 2 && target.m.empty); note.textContent = target.m.empty || '';
+      if (title) title.textContent = target.m.title;
+      if (legend) legend.innerHTML = target.m.parts.map(function (p) { return '<span><i class="sw ' + p.cls + '"></i>' + p.name + '</span>'; }).join('') + '<span><i class="sw dots"></i>' + cfg.was + '</span>' + (cfg.weekend.indexOf(1) >= 0 ? '<span><i class="sw band"></i>Weekend</span>' : '');
+      svg.setAttribute('aria-label', target.m.title);
+      if (reduce) { draw(between(null, target, 1)); return; }
+      var same = from && from.stack.length === target.stack.length && !!from.cols === !!target.cols, t0 = performance.now(), dur = from ? 520 : 900;
+      (function step(now) {
+        var t = Math.min(1, (now - t0) / dur);
+        draw(between(same ? from : null, target, ease(t)));
+        if (t < 1) raf = requestAnimationFrame(step);
+      })(t0);
+    }
+    function size() {
+      var w = el.clientWidth, h = el.clientHeight;
+      if (!w || (w === W && h === H)) return false;
+      W = w; H = h; svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('width', W); svg.setAttribute('height', H);
+      return true;
+    }
+
+    // Under the pointer (or the finger): a line down the day, a dot on each line, and the day's numbers.
+    function point(i) {
+      at = i;
+      var s = drawn, m = s.m, Y = function (v) { return pad.t + (H - pad.t - pad.b) * (1 - v / s.top); }, x = X(i), out = '';
+      if (cols) { var sw = (W - pad.l - pad.r) / n; out += '<rect class="p-hover" x="' + (x - sw / 2).toFixed(1) + '" y="' + pad.t + '" width="' + sw.toFixed(1) + '" height="' + (Y(0) - pad.t).toFixed(1) + '"/>'; }
+      else out += '<line class="p-cross" x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + pad.t + '" y2="' + Y(0).toFixed(1) + '"/>';
+      if (!cols && s.before[i] != null) out += '<circle class="p-dot was" cx="' + x.toFixed(1) + '" cy="' + Y(s.before[i]).toFixed(1) + '" r="3.5"/>';
+      if (!cols && s.total[i] != null) m.parts.forEach(function (p, j) { out += '<circle class="p-dot ring ' + p.cls + '" cx="' + x.toFixed(1) + '" cy="' + Y(s.stack[j][i]).toFixed(1) + '" r="5"/>'; });
+      over.innerHTML = out;
+      var t = target, rows = '<b>' + cfg.full[i] + (i === m.now ? ' <em>so far</em>' : '') + '</b>';
+      if (t.total[i] == null) rows += '<div><span>No number yet</span></div>';
+      else {
+        m.parts.forEach(function (p) { rows += '<div><span><i class="sw ' + p.cls + '"></i>' + p.name + '</span><span>' + fmt(p.values[i], m.dp) + '</span></div>'; });
+        if (m.parts.length > 1) rows += '<div class="sum"><span>Together</span><span>' + fmt(t.total[i], m.dp) + '</span></div>';
+      }
+      if (t.before[i] != null) {
+        var diff = t.total[i] != null && t.before[i] ? Math.round(100 * (t.total[i] - t.before[i]) / t.before[i]) : null;
+        rows += '<div><span><i class="sw dots"></i>' + cfg.wasDay + '</span><span>' + fmt(t.before[i], m.dp) + (diff == null || i === m.now ? '' : ' <em class="' + (diff > 0 ? 'up' : diff < 0 ? 'down' : '') + '">' + (diff > 0 ? '+' : diff < 0 ? '−' : '±') + Math.abs(diff) + '%</em>') + '</span></div>';
+      }
+      if (m.extra && m.extra.values[i] != null && t.total[i] != null) rows += '<div class="dim"><span>' + m.extra.name + '</span><span>' + fmt(m.extra.values[i]) + '</span></div>';
+      card.innerHTML = rows; card.hidden = false;
+      var cw = card.offsetWidth, left = x + 14 + cw > W ? x - 14 - cw : x + 14;
+      card.style.left = Math.max(4, left) + 'px';
+    }
+    function leave() { at = -1; over.innerHTML = ''; card.hidden = true; }
+    function move(e) {
+      if (!drawn || n < 1) return;
+      var r = el.getBoundingClientRect(), px = e.clientX - r.left;
+      var i = cols ? Math.floor((px - pad.l) / ((W - pad.l - pad.r) / n)) : n < 2 ? 0 : Math.round((px - pad.l) / ((W - pad.l - pad.r) / (n - 1)));
+      point(Math.max(0, Math.min(n - 1, i)));
+    }
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerdown', move);
+    el.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') leave(); });
+    document.addEventListener('pointerdown', function (e) { if (!el.contains(e.target)) leave(); });
+
+    // The headline numbers above the chart are its buttons.
+    var picks = document.querySelectorAll('.pick[data-pick]');
+    picks.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-pick');
+        if (!cfg.metrics[k] || k === key) return;
+        key = k; leave();
+        picks.forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+        go(drawn);
+      });
+    });
+    size(); go(null);
+    if (window.ResizeObserver) new ResizeObserver(function () { if (size() && drawn) { cancelAnimationFrame(raf); draw(between(null, target, 1)); } }).observe(el);
+  });
+
+  // ---- the dock: tiles near the pointer grow, the nearest most, easing toward their size each frame ----
   var bar = document.querySelector('.dock-bar');
-  if (!bar || !window.matchMedia('(hover: hover) and (pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!bar || !window.matchMedia('(hover: hover) and (pointer: fine)').matches || reduce) return;
   var items = Array.prototype.slice.call(bar.querySelectorAll('.di')), MAX = 0.55, REACH = 70;
   var cur = items.map(function () { return 1; }), goal = cur.slice(), px = null, running = false;
   function aim() {
