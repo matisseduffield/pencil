@@ -378,6 +378,14 @@ position (`near`, sent with a new course from app 1.0.13) within 3 km, or Cloudf
 the map's pars are exactly the card's. Different pars on the map rule a drawing out; two that fit equally mean
 no match. The course takes the drawing's position and its id in `osm`, and a later import never adds that
 drawing as a course of its own. Nobody's position is stored, and a position sent in a body is never used.
+
+**If no drawing fits, the course takes the place of a town** (`worker/town.mjs`, from `TOWN_FROM`, 14 December 2026).
+The `towns` table holds the world's cities and towns of about a thousand people or more (GeoNames, CC BY 4.0;
+`scripts/towns.mjs` makes the file to load). A new course takes a town its name mentions within 300 km of where
+it was sent from, or else, only with the phone's rounded position, the nearest town within 30 km. The course keeps
+the town's position, name (`place`) and country (`cc`), so every course a player adds can be on the map. A live
+course with no position is looked at again each night and on the dashboard's Refresh: it takes the town it names
+only if no other town shares the name.
 Commercial maps (Apple, Google) know more courses, but their terms restrict storing and republishing their
 results, which an open library does, so only OpenStreetMap's drawings are used.
 

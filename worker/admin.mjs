@@ -11,6 +11,7 @@ import { connected, refreshStores } from './stores.mjs';
 import { vetQueue, ownerDecides } from './vet.mjs';
 import { saltOf, network, ownerIsHere } from './who.mjs';
 import { WORLD, MAP_W, MAP_H } from './world.mjs';
+import { pinLive } from './town.mjs';
 
 const TZ = 'Australia/Adelaide';
 const RANGES = [7, 30, 90, 365];
@@ -98,7 +99,7 @@ export async function admin(request, env, url, fetcher = fetch) {
   if (p === '/admin/world.js') return new Response('window.PENCIL_WORLD=' + JSON.stringify({ w: MAP_W, h: MAP_H, c: WORLD.map(([cc, name, d, box]) => [cc, cc ? country(cc) : name, d, box]) }) + ';', { headers: { ...PAGE_HEADERS, 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'private, max-age=604800' } });
   if (p === '/admin/app.js') return new Response(JS, { headers: { ...PAGE_HEADERS, 'content-type': 'text/javascript; charset=utf-8' } });
   if (p === '/admin/refresh' && request.method === 'POST') {
-    await Promise.all([refreshStores(env, fetcher), vetQueue(env).catch(() => null)]);
+    await Promise.all([refreshStores(env, fetcher), vetQueue(env).catch(() => null).then(() => pinLive(env)).catch(() => null)]);
     return new Response(null, { status: 303, headers: { location: link(options(url)), 'cache-control': 'no-store' } });
   }
   // Approve, turn down or put back one submission. Only from this page (the browser says where a form came from).
@@ -108,6 +109,8 @@ export async function admin(request, env, url, fetcher = fetch) {
     const kind = f.get('kind'), id = f.get('id') || '', act = f.get('act');
     if (!['course', 'fix'].includes(kind) || !/^[\w-]{1,40}$/.test(id) || !['approve', 'reject', 'restore'].includes(act)) return new Response('Bad request', { status: 400 });
     await ownerDecides(env, kind, id, act);
+    // A course approved with no place takes the town it is named after, if only one town has that name (worker/town.mjs).
+    if (kind === 'course' && act === 'approve') await pinLive(env).catch(() => null);
     return new Response(null, { status: 303, headers: { location: link(options(url)), 'cache-control': 'no-store' } });
   }
   const o = options(url);

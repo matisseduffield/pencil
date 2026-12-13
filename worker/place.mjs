@@ -9,7 +9,8 @@
 //   - otherwise `rough`: Cloudflare's guess from the IP address, often only the city. A drawing within ROUGH_KM
 //     can be the course only if the map has every hole of it and its pars are the card's pars, in order.
 // A drawing whose holes are on the map with different pars is never the course. If more than one drawing could
-// be the course and nothing tells them apart, there is no match: the course stays without a position.
+// be the course and nothing tells them apart, there is no match: the course takes the place of a town instead
+// (worker/town.mjs), or stays without a position.
 import L from '../src/lib.js';
 
 export const NEAR_KM = 3;

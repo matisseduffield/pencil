@@ -31,6 +31,9 @@ AUTO_FROM = "2026-12-13"
 # From this day a course a player adds is matched to an unnamed course on the map for its position
 # (worker/place.mjs). The website said so the day before.
 PLACE_FROM = "2026-12-04"
+# From this day a course a player adds that no drawing on the map fits takes the place of a town instead
+# (worker/town.mjs). The privacy policy and home page were changed to say so when this was deployed.
+TOWN_FROM = "2026-12-14"
 # From this day the AI first look at what players send (worker/vet.mjs) asks Claude Haiku; before it only the free
 # rule checks run. The privacy policy said so from 11 December 2026, first for 25 December 2026; the owner brought
 # it forward on 13 December 2026, and the policy and home page were changed the same day to say 13 December.

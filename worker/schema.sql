@@ -131,6 +131,19 @@ CREATE TABLE IF NOT EXISTS spots (
 );
 CREATE INDEX IF NOT EXISTS spots_where ON spots (lat, lng);
 
+-- The world's cities and towns of about a thousand people or more: a name, a country and a position. Not shown
+-- to anyone. A course a player adds that no drawing fits takes the place of one (worker/town.mjs). `key` is the
+-- name as L.searchKey() makes it. Filled by scripts/towns.mjs; names and positions from GeoNames, CC BY 4.0.
+CREATE TABLE IF NOT EXISTS towns (
+  key TEXT NOT NULL,
+  name TEXT NOT NULL,
+  cc TEXT NOT NULL,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS towns_key ON towns (key);
+CREATE INDEX IF NOT EXISTS towns_where ON towns (lat, lng);
+
 -- For the owner's dashboard (icant.golf/admin, worker/admin.mjs). Counts only: nothing here is about a person.
 -- How many phones made each kind of request on a day, and how many requests: the nightly run adds up a finished
 -- day's `limits` rows (whose scrambled codes are then deleted as before) into one row a kind.
