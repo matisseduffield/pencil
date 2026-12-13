@@ -1,2 +1,3 @@
 The live score now follows the hole you're playing.
+Your average now shows against par, so every course compares fairly.
 Bug fixes and improvements.
