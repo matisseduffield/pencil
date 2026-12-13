@@ -154,13 +154,16 @@ export async function gather(env, range = 30) {
   for (const r of daily) if (r.day < (env.SORTED_FROM || SORTED_FROM) && ['search', 'scan', 'add'].includes(r.kind)) r.kind += '-all';
   const since = (await one(env, 'SELECT MIN(day) AS d FROM daily')).d || (live.length ? today : null);
   const useSeries = (kind, field, list) => list.map(b => daily.filter(r => r.kind === kind && keyOf(r.day) === b).reduce((s, r) => s + (r[field] || 0), 0));
-  // Days with numbers in them (not chart bars: in the year view a bar is a month).
-  const counted = (kind, list) => { const want = new Set(list); return new Set(daily.filter(r => r.kind === kind && want.has(keyOf(r.day))).map(r => r.day)).size; };
+  // Players' numbers begin on the first day anything was counted, or the day players were told apart if that is later.
+  const first = [since || today, env.SORTED_FROM || SORTED_FROM].sort()[1];
+  // How many days of a stretch were counted. A day nobody played is still a day: it pulls the average down.
+  const daysCounted = (a, b) => { const start = [a, first].sort()[1]; return start > b ? 0 : Math.round((Date.parse(b) - Date.parse(start)) / 86400000) + 1; };
+  const rangeStart = byMonth ? buckets[0] + '-01' : from, prevStart = byMonth ? prevBuckets[0] + '-01' : prevFrom;
   const usage = {};
   for (const [name, kind, field] of [['phones', 'search', 'callers'], ['searches', 'search', 'requests'], ['scans', 'scan', 'requests'], ['sent', 'add', 'requests']]) {
     const before = useSeries(kind, field, prevBuckets);
     usage[name] = { series: useSeries(kind, field, buckets), before, prev: before.reduce((a, b) => a + b, 0) };
-    if (name === 'phones') { usage.phones.days = counted(kind, buckets) ; usage.phones.prevDays = counted(kind, prevBuckets); }
+    if (name === 'phones') { usage.phones.days = daysCounted(rangeStart, today); usage.phones.prevDays = daysCounted(prevStart, addDays(rangeStart, -1)); }
   }
   // What was left out of those numbers (worker/who.mjs): the stores' test devices, the owner's own connections and
   // anything that is not Pencil, each counted beside the players'. 'all' is the days before they were told apart.
@@ -169,13 +172,12 @@ export async function gather(env, range = 30) {
     leftOut[g] = { phones: sum(useSeries('search-' + g, 'callers', buckets)), lookups: sum(useSeries('search-' + g, 'requests', buckets)), scans: sum(useSeries('scan-' + g, 'requests', buckets)), sent: sum(useSeries('add-' + g, 'requests', buckets)) };
   }
   usage.left = buckets.map((_, i) => sum(LEFT_OUT.map(g => useSeries('search-' + g, 'callers', [buckets[i]])[0])));
-  // Which bars have players' numbers at all: from the first day counted, and from the day players were told apart.
-  const first = [since || today, env.SORTED_FROM || SORTED_FROM].sort()[1];
+  // Which bars have players' numbers at all.
   usage.known = buckets.map(b => b >= keyOf(first));
   usage.knownBefore = prevBuckets.map(b => b >= keyOf(first));
   // Each day of the last 53 weeks, for the calendar.
   const calFrom = addDays(today, -(7 * 53 - 1) - ((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7) + 6);
-  const calendar = days(calFrom, today).map(d => ({ d, v: (daily.find(r => r.day === d && r.kind === 'search') || {}).callers || 0, counted: !!daily.find(r => r.day === d && r.kind === 'search') }));
+  const calendar = days(calFrom, today).map(d => ({ d, v: (daily.find(r => r.day === d && r.kind === 'search') || {}).callers || 0, counted: d >= first }));
 
   // What players sent, newest first: courses, cards filled in, corrections; and the library's own changes.
   const log = [];
@@ -551,7 +553,7 @@ function courses(d, o, c) {
   <div class="kpis">
     ${kpi('Courses live', n(L.live), '', '', '', 'Anyone can find these')}
     ${kpi('With a card', n(L.carded), `<span class="chg">${L.live ? Math.round(100 * L.carded / L.live) : 0}%</span>`, '', '', 'Pars filled in, ready to play')}
-    ${kpi('Sent by players', n(d.log.length), `<span class="chg">${n(d.log.filter(r => r.scanned).length)} scanned</span>`, '', '', 'Courses, cards and fixes, ever')}
+    ${kpi('Sent in', n(d.log.length), `<span class="chg">${n(d.log.filter(r => r.scanned).length)} scanned</span>`, '', '', 'Courses, cards and fixes, ever')}
     ${kpi('Waiting', n(lists.waiting.length), lists.waiting.length ? `<span class="chg">oldest ${ageDays(lists.waiting[lists.waiting.length - 1].at)}d</span>` : '', '', '', 'For you to approve or turn down')}
   </div>
   <section class="panel flush">
