@@ -120,7 +120,7 @@ export async function vetQueue(env, { client = null, limit = A_RUN } = {}) {
   let looked = 0;
   const out = { looked: 0, junk: 0, real: 0, unsure: 0, live: 0, ruled: 0 };
   let asked = (await env.DB.prepare("SELECT COUNT(*) AS n FROM vetting WHERE at = ? AND verdict IN ('junk', 'real', 'unsure') AND reason NOT LIKE 'Rule: %'").bind(today()).first()).n || 0;
-  // The model is asked only from AI_FROM (wrangler.toml, a date: the privacy policy gives notice first). Before
+  // The model is asked only from AI_FROM (wrangler.toml, a date: the privacy policy says it first). Before
   // that, and with no date set, only the free rules above run and the rest waits for the owner.
   const modelOn = !!env.AI_FROM && today() >= env.AI_FROM;
   const askOnce = async text => { if (!modelOn || asked >= ASKS_A_DAY) return null; asked++; return ask(client, text).catch(() => null); };
