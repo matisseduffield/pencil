@@ -137,7 +137,7 @@ export function otherNames(tags, name) {
   // The half of a two-way name that is not shown comes first, so it is searched too.
   const [, written] = bothWays(tags.name || '');
   if (written && written.toLowerCase() !== name.toLowerCase()) out.push(tidy(written, 60));
-  for (const k of ['name', 'name:en', 'int_name', 'official_name', 'alt_name', 'short_name', 'loc_name', 'old_name', 'alt_name:en', 'official_name:en']) {
+  for (const k of [...(written ? [] : ['name']), 'name:en', 'int_name', 'official_name', 'alt_name', 'short_name', 'loc_name', 'old_name', 'alt_name:en', 'official_name:en']) {
     for (const part of String(tags[k] || '').split(';')) {
       const v = tidy(part, 60);
       if (v.length >= 2 && v.toLowerCase() !== name.toLowerCase() && !out.some(o => o.toLowerCase() === v.toLowerCase())) out.push(v);
