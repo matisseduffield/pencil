@@ -109,6 +109,35 @@ async function answer(code, fresh) {
   return data;
 }
 
+// A course that two countries' answers both hold belongs to one of them: a territory with its own code lies
+// inside its country on the map (Hong Kong in China, Réunion in France, Åland in Finland), and a course drawn
+// across a border is in both. It goes to the smaller answer (the territory, not the country around it), and one
+// already in the library under another country (worker/seed) stays there. Gives the ids `code` must leave alone.
+let owners = null;
+function elsewhere(code) {
+  if (!owners) {
+    owners = new Map();
+    const dir = path.join(root, '.cache'), sizes = new Map(), held = new Map();
+    for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
+      const m = /^osm-([A-Z]{2})\.json$/.exec(f);
+      if (!m) continue;
+      const ids = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).elements.filter(e => e.tags && e.tags.leisure === 'golf_course').map(e => e.type + e.id);
+      sizes.set(m[1], ids.length);
+      for (const id of ids) { if (!held.has(id)) held.set(id, []); held.get(id).push(m[1]); }
+    }
+    for (const [id, codes] of held) if (codes.length > 1) owners.set(id, codes.sort((a, b) => sizes.get(a) - sizes.get(b) || a.localeCompare(b))[0]);
+    const seeds = path.join(root, 'worker/seed');
+    for (const f of fs.existsSync(seeds) ? fs.readdirSync(seeds) : []) {
+      const m = /^osm-([A-Z]{2})\.sql$/.exec(f);
+      if (!m || sizes.has(m[1])) continue;
+      for (const x of fs.readFileSync(path.join(seeds, f), 'utf8').matchAll(/^INSERT INTO incoming VALUES \('osm([nwr])(\d+)/gm)) owners.set({ n: 'node', w: 'way', r: 'relation' }[x[1]] + x[2], m[1]);
+    }
+  }
+  const skip = new Set();
+  for (const [id, owner] of owners) if (owner !== code) skip.add(id);
+  return skip;
+}
+
 const args = process.argv.slice(2), fresh = args.includes('--fresh'), fetchOnly = args.includes('--fetch-only'), codes = args.filter(a => /^[A-Za-z]{2}$/.test(a));
 for (const st of args.filter(a => /^[A-Za-z]{2}-[A-Za-z]{2}$/.test(a))) await stateAnswer(st.toUpperCase(), fresh);
 if (!codes.length && args.some(a => /^[A-Za-z]{2}-[A-Za-z]{2}$/.test(a))) process.exit(0);
@@ -118,10 +147,13 @@ for (const code of codes.map(c => c.toUpperCase())) {
   if (fetchOnly) { await answer(code, fresh); continue; }
   const cardsFile = path.join(root, `worker/cards/${code}.json`);
   const cards = fs.existsSync(cardsFile) ? JSON.parse(fs.readFileSync(cardsFile, 'utf8')) : [];
-  const built = build(await answer(code, fresh), code, cards, today);
+  const data = await answer(code, fresh), skip = elsewhere(code);
+  const built = build({ ...data, elements: data.elements.filter(e => !skip.has(e.type + e.id)) }, code, cards, today);
   const lines = [`-- Golf courses for ${code}, made ${today} by scripts/osm-import.mjs from OpenStreetMap and worker/cards/${code}.json.`,
     '-- Map data © OpenStreetMap contributors, Open Database License 1.0.', ...toSql(built, today)];
   fs.mkdirSync(path.join(root, 'worker/seed'), { recursive: true });
   fs.writeFileSync(path.join(root, `worker/seed/osm-${code}.sql`), lines.join('\n') + '\n');
-  console.log(JSON.stringify(built.report, null, 1));
+  // What was left out by name goes in a file beside the load, to be read through; the summary only counts it.
+  if (built.report.left.length) fs.writeFileSync(path.join(root, `.cache/left-${code}.txt`), built.report.left.join('\n') + '\n');
+  console.log(JSON.stringify({ ...built.report, left: built.report.left.length }, null, 1));
 }
