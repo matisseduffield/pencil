@@ -39,6 +39,7 @@ const SHOTS = [
   ['4-after-17', 17, 17],
   ['5-all-18', 18, 18],
   ['6-nine-after-4', 4, 4, PAR.slice(0, 9)],
+  ['7-after-9', 9, 9],
 ];
 
 let ws, seq = 0;
@@ -101,20 +102,18 @@ for (const [name, thru, on, par] of SHOTS) {
   await wait(2500);
   shot(name);
   if (name === '3-after-12') {
-    // The same round on the lock screen, and with the phone in its light look.
-    adb('shell cmd statusbar collapse');
-    adb('shell input keyevent KEYCODE_SLEEP'); await wait(1500);
-    adb('shell input keyevent KEYCODE_WAKEUP'); await wait(3000);
-    shot(name + '-lock');
-    adb('shell wm dismiss-keyguard'); await wait(1500);
-    adb('shell input keyevent 82'); await wait(1500);
-    adb('shell cmd uimode night no'); await wait(2500);
-    adb('shell cmd statusbar expand-notifications'); await wait(2500);
+    // The same round with the phone in its light look.
+    adb('shell cmd uimode night no'); await wait(3000);
     shot(name + '-light');
     adb('shell cmd uimode night yes'); await wait(2000);
   }
   adb('shell cmd statusbar collapse');
   await wait(800);
 }
+// The last one again on the lock screen (the emulator has none until it is given one).
+adb('shell locksettings set-disabled false');
+adb('shell input keyevent KEYCODE_SLEEP'); await wait(2000);
+adb('shell input keyevent KEYCODE_WAKEUP'); await wait(4000);
+shot('7-lock-screen');
 console.log(adb(`shell dumpsys notification --noredact | grep -A40 "pkg=${PKG}" | head -80`));
 ws.close();

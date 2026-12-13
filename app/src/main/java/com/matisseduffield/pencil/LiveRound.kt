@@ -18,7 +18,7 @@ import org.json.JSONObject
 
 /**
  * The round being played, in a notification that stays while the round does: your score against par,
- * the hole you are on, and your partners' scores. On Android 16 and later it asks to be shown as a
+ * the hole being played, and your partners' scores. On Android 16 and later it asks to be shown as a
  * Live Update, with your score in a chip in the status bar; before that it is an ordinary pinned
  * notification. The screens send what to show after each change, or null when no round is on.
  *
@@ -93,8 +93,8 @@ class LiveRound(private val activity: ComponentActivity) {
         val hole = card.optInt("hole")
         val par = card.optInt("par")
 
-        // Your score leads, as on the iPhone's lock screen card: "+6 thru 10" as the title, then the hole you
-        // are on and your partners' scores, and the course in the header. Plain text only: a Live Update (and the
+        // Your score leads, as on the iPhone's lock screen card: "+6 thru 10" as the title, then the hole being
+        // played and your partners' scores, and the course in the header. Plain text only: a Live Update (and the
         // phone makers' capsules built on it, such as ColorOS's Fluid Cloud) draws its own layout around it.
         val others = card.optJSONArray("others")
         val partners = (0 until minOf(3, others?.length() ?: 0)).mapNotNull { others?.optJSONObject(it) }
@@ -105,9 +105,12 @@ class LiveRound(private val activity: ComponentActivity) {
             thru >= holes -> "$score · all $holes"
             else -> "$score thru $thru"
         }
-        val line = partners.joinToString(" · ") { it.optString("name") + " " + it.optString("score") }
+        // Partners are named once one of them has a score. Before the first hole and after the last there is
+        // no hole to name under the title: the bar says the rest.
+        val line = if (partners.none { it.optInt("thru") > 0 }) ""
+        else partners.joinToString(" · ") { it.optString("name") + " " + it.optString("score") }
         val text = when {
-            thru == 0 -> if (line.isNotEmpty()) "Not started · $line" else "Not started"
+            thru == 0 || thru >= holes -> line
             line.isNotEmpty() -> "$where · $line"
             else -> where
         }
@@ -182,18 +185,17 @@ class LiveRound(private val activity: ComponentActivity) {
     }
 
     /**
-     * The whole round as one bar with a golf ball on the hole being played: orange behind the ball, dim ahead
-     * of it, and on 18 holes a small gap at the turn. A hole is two units long, so the ball sits in the middle
-     * of its hole, and at the very end once every hole has a score. A few plain pieces, because Android draws
-     * at most 10 (more and it paints one plain bar) and phone makers redraw the bar their own way: what every
-     * one of them keeps is how far along the ball is.
+     * The whole round as one bar with a golf ball on it, heading for a flag at the far end: orange for the
+     * holes behind the ball, dim for the ones ahead, and on 18 holes a small gap at the turn. The ball sits
+     * at the start of the hole being played, so it is at the very left on the first tee and at the flag once
+     * every hole has a score. A few plain pieces, because Android draws at most 10 (more and it paints one
+     * plain bar) and phone makers redraw the bar their own way: what all of them keep is how far along it is.
      */
     @androidx.annotation.RequiresApi(36)
     private fun bar(holes: Int, at: Int, finished: Boolean): Notification.ProgressStyle {
-        val end = holes * 2
-        val ball = if (finished) end else at.coerceIn(0, holes - 1) * 2 + 1
-        val cuts = sortedSetOf(0, ball, end)
-        if (holes == 18) cuts.add(end / 2)
+        val ball = if (finished) holes else at.coerceIn(0, holes - 1)
+        val cuts = sortedSetOf(0, ball, holes)
+        if (holes == 18) cuts.add(9)
         val segments = cuts.zipWithNext { from, to ->
             Notification.ProgressStyle.Segment(to - from).setColor(if (to <= ball) ACCENT else AHEAD)
         }
