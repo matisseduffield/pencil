@@ -104,8 +104,10 @@ for (const [view, q] of VIEWS) for (const [size, opts] of SIZES) for (const sche
   const page = await browser.newPage({ ...opts, colorScheme: scheme });
   await page.goto(`http://localhost:${port}/admin${q}`);
   await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(1600);                      // the charts draw themselves in
   // A whole-page picture: the dock sits at the bottom of the page rather than of the window.
-  await page.addStyleTag({ content: 'html.pin { position: relative; } html.pin .dock { position: absolute; }' });
+  // (and with the arriving animations switched off, so squares still waiting below the fold are in the picture)
+  await page.addStyleTag({ content: 'html.pin { position: relative; } html.pin .dock { position: absolute; } *, *::before, *::after { animation: none !important; }' });
   await page.evaluate(() => document.documentElement.classList.add('pin'));
   await page.screenshot({ path: path.join(out, view + '-' + name + '.png'), fullPage: true });
   await page.evaluate(() => document.documentElement.classList.toggle('pin', false));
