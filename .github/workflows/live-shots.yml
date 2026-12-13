@@ -1,0 +1,60 @@
+# Pictures of the round's notification (the Android live score) on an Android 16
+# emulator, so a change to how it is drawn can be looked at before it ships.
+# Runs on pull requests that change the notification, and by hand. The pictures
+# are in the log (lines starting SHOT) and in the run's files.
+name: Android live score pictures
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "app/src/main/java/com/matisseduffield/pencil/LiveRound.kt"
+      - "app/src/main/res/drawable/ic_tracker_*"
+      - "app/src/main/res/drawable/ic_live_*"
+      - "scripts/live-shots.mjs"
+      - ".github/workflows/live-shots.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      # The app bundles web/, which is built from src/.
+      - name: Build the screens
+        run: |
+          npm ci
+          node scripts/build.mjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      # A debug build: its page can be reached from the computer, which is how the made-up round goes in.
+      - name: Build a debug app
+        run: ./gradlew :app:assemblePlayDebug
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Take the pictures
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          emulator-boot-timeout: 900
+          script: node scripts/live-shots.mjs app/build/outputs/apk/play/debug/app-play-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-score-pictures
+          path: shots/
