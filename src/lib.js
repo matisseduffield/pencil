@@ -490,7 +490,7 @@
     if (s.normalize) s = s.normalize('NFD').replace(/[̀-ͯ]/g, '');
     return s.toLowerCase().replace(/[øæœßłđðþı]/g, function (ch) { return PLAIN[ch]; })
       .replace(/&/g, ' and ').replace(/['’`.]/g, '')
-      .replace(/[^a-z0-9Ͱ-῿ぁ-ヺー-ヿ㐀-鿿가-힯豈-﫿]+/g, ' ').trim();
+      .replace(/[^a-z0-9Ͱ-῿ぁ-ヺー-ヿ㐀-鿿가-힯豈-﫿０-９Ａ-Ｚａ-ｚｦ-ﾟ]+/g, ' ').trim();
   }
   // Whether every word typed is somewhere in the name, in any order. `key` has been through searchKey().
   function found(key, typed) {
