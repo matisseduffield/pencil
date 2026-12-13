@@ -26,7 +26,7 @@ Pages (a floating dock along the bottom: tiles grow as the pointer passes, like 
 
 - **Overview**: the range at a glance. Four headline numbers (average players a day, cards scanned, sent to the library, Pencil downloads), each with a bar for this range and one for the range before. A tile is a button: it puts its number on the one big chart (a line when the number is busy and steady, a column a day when it is small or patchy; the range before is dotted). Then what needs a look and where Pencil is downloaded.
 - **Players**: who plays and when. The year as a calendar, the average by weekday, who was counted and who was left out (a hundred squares), and a paged table by day.
-- **Courses**: tabs for waiting, sent, scanned, approved, turned down and library changes, 12 a page; the map; where cards come from.
+- **Courses**: tabs for waiting, sent, scanned, approved, turned down and library changes, 12 a page; where cards come from; and the library as a world map: every country's outline (`worker/world.mjs`, made by `scripts/world.mjs` from Natural Earth, public domain), the ones with courses a shade stronger, a dot for every course and a pulsing one for each from a player. Click a country, or its row in the list beside the map, to move in; "World" or Escape goes back.
 - **Downloads**: every app. Per day by store, per app, by country.
 
 Ranges 7 days to a year. The page follows the device's light or dark setting, and its animations stay still for anyone who asks for reduced motion. `SERVE=5300 node scripts/admin-shots.mjs` runs the made-up dashboard at localhost:5300/admin.
