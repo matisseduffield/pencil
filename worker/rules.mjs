@@ -7,6 +7,20 @@ export const DOTS = { black: '#3A3A3D', blue: '#5B8DEF', white: '#EAEAEA', yello
 
 // How long a hole of each par can believably be, in metres.
 export const LENGTHS = { 3: [60, 260], 4: [200, 480], 5: [380, 620], 6: [520, 800] };
+// The longest tee is held to those. A tee further forward may be shorter for the same par (a 185 m par 4 off the
+// front tee is ordinary), down to FORWARD of the shortest.
+export const FORWARD = 0.7;
+// Which of a card's tees is the longest (the first, if none has lengths).
+export function longestTee(tees) {
+  let best = 0, top = -1;
+  (tees || []).forEach((t, k) => { const total = t.m ? t.m.reduce((a, v) => a + (v || 0), 0) : -1; if (total > top) { top = total; best = k; } });
+  return best;
+}
+// Whether a hole of `m` metres can be that par, off the longest tee or one further forward.
+export function suits(par, m, forward) {
+  const range = LENGTHS[par];
+  return !range || (m >= range[0] * (forward ? FORWARD : 1) && m <= range[1]);
+}
 
 // Cells worth a second look on a card that has already been tidied (see cleanCourse in src/lib.js).
 export function doubts(course) {
@@ -21,13 +35,11 @@ export function doubts(course) {
     course.si.forEach((v, i) => { if (v == null || (n === 18 && v > 18)) out.push('index ' + (i + 1)); });
   }
   // A hole's length has to suit its par.
+  const long = longestTee(course.tees);
   course.tees.forEach((t, k) => {
     if (!t.m) return;
     const label = t.name || 'Tee ' + (k + 1);
-    t.m.forEach((v, i) => {
-      const range = LENGTHS[course.par[i]];
-      if (v == null || (range && (v < range[0] || v > range[1]))) out.push(label + ' ' + (i + 1));
-    });
+    t.m.forEach((v, i) => { if (v == null || !suits(course.par[i], v, k !== long)) out.push(label + ' ' + (i + 1)); });
   });
   return out;
 }

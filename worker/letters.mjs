@@ -1,0 +1,32 @@
+// Made by scripts/letters.mjs from the 11591 different words in the library's course names: do not edit.
+// A row for each first letter (a to z, then the start of a word), a character for each next letter (a to z, then
+// the end of a word): how surprising that pair is, in thirds of a bit, as a digit of base 36.
+export const PAIRS = [
+  'qheenmhieugac8uir9dcgigqgo9',
+  '8hwq7zzpczzczu9zz8ks9zszgzi',
+  '8tjqcxs7gz8dss7vtcqifvvznzf',
+  'akng8kdjcvxfknapzfcoepjzhv6',
+  'djjgeljlkymbhanmq8beojgner6',
+  'aomxaass7xqcpo7qxbkfgqsxmsb',
+  '8kol8niaezvcqkavzbffeqkznz8',
+  '6knp8lnv9zpjkm9pvinhdoizjz8',
+  'elcdbjesqxl9g6gitccdrhqpxpe',
+  '6pip8pppbpppkp6ppkkk9pkpppi',
+  'akqo7mzh9zsekgdozjclhlgziz6',
+  '9jld6jnpbzl8ipcnzqghhllzgwb',
+  '6ciu9prqazwmho8ezohpewnzkwa',
+  'biga9makeujmmeettndbklkvjr6',
+  'hjfdlnkmkvfdg7aiu8ffckdmksd',
+  '8nsu7oqeazpcpu8eubfffzozjzc',
+  'pppppppppppppppppkpp0pppppp',
+  '9iie9lhlazhgjealvedchlkzeya',
+  'dhfkbkpbdzhhkmdgoud7hjhznz6',
+  'anjt9nraczsfmn7rzcgdfrjzio9',
+  'fhefdjeoezhcc8mgq7bbwpwmoue',
+  '9www4sss4wwswwfwwnwwkwwwlwo',
+  '6kpl9ood9zjilc7svjhltsszgzb',
+  'dbfkafpffppffpfhpkhapifkpp5',
+  'dhigfkpkpzmegcflzhdgmkisuu3',
+  '7kpp7pkk9pkgpkcppkkpdggpff8',
+  'daaegfedjkfdbggcndadmjczmrz',
+];

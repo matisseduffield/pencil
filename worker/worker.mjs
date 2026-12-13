@@ -229,6 +229,7 @@ async function add(request, env) {
   const fixing = typeof body.fix === 'string' && body.fix.length <= 40;
   const target = fixing ? body.fix : typeof body.for === 'string' && body.for.length <= 40 ? body.for : null;
   const base = target ? await env.DB.prepare("SELECT id, data, status, holes, find, who, card_src, card_at FROM courses WHERE id = ? AND status IN ('ok', 'new')").bind(target).first() : null;
+  const how = body.src === 'scan' ? 'scan' : 'user';
   if (base && (base.status === 'ok' || fixing)) {
     const now = JSON.parse(base.data);
     let next, done = null;
@@ -244,7 +245,7 @@ async function add(request, env) {
       // It also counts towards the day's circuit breaker (AUTO_A_DAY).
       if (!deciding || (who && !doubts(next).length && (base.holes || (await allowAll(env, 'auto:all', AUTO_A_DAY))))) {
         done = await env.DB.prepare("UPDATE courses SET data = ?, holes = ?, src = src || '+user', card_src = ?, card_url = NULL, card_at = ? WHERE id = ? AND status = 'ok' AND holes = 0 RETURNING id")
-          .bind(JSON.stringify(next), c.par.length, body.src === 'scan' ? 'scan' : 'user', dayString(0), base.id).first();
+          .bind(JSON.stringify(next), c.par.length, how, dayString(0), base.id).first();
       }
     } else {
       next = { name: c.name, par: c.par, si: c.si, tees: c.tees };
@@ -277,21 +278,20 @@ async function add(request, env) {
         await env.DB.prepare('DELETE FROM fixes WHERE course = ? AND who = ?').bind(base.id, who).run();
         const n = (await env.DB.prepare('SELECT COUNT(*) AS n FROM fixes WHERE course = ?').bind(base.id).first()).n;
         if (n < FIXES_WAITING_AUTO) {
-          await env.DB.prepare('INSERT INTO fixes (id, course, data, created, who, proof) VALUES (?, ?, ?, ?, ?, ?)').bind(L.newId(), base.id, data, dayString(0), who, proof).run();
+          await env.DB.prepare('INSERT INTO fixes (id, course, data, created, who, proof, how) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(L.newId(), base.id, data, dayString(0), who, proof, how).run();
         }
         const shared = await settleCourse(env, base.id);
         return json({ id: base.id, filled: false, ...(shared ? { shared: true } : {}) });
       }
       const waiting = await env.DB.prepare('SELECT COUNT(*) AS n, SUM(data = ?) AS same FROM fixes WHERE course = ?').bind(data, base.id).first();
       if (waiting.n < FIXES_WAITING && !waiting.same) {
-        await env.DB.prepare('INSERT INTO fixes (id, course, data, created) VALUES (?, ?, ?, ?)').bind(L.newId(), base.id, data, dayString(0)).run();
+        await env.DB.prepare('INSERT INTO fixes (id, course, data, created, how) VALUES (?, ?, ?, ?, ?)').bind(L.newId(), base.id, data, dayString(0), how).run();
       }
     }
     return json(base.status === 'ok' ? { id: base.id, filled: !!done } : { id: base.id });
   }
   const id = /^[a-z0-9]{16}$/.test(body.id || '') ? body.id : L.newId();
   const data = JSON.stringify({ name: c.name, par: c.par, si: c.si, tees: c.tees });
-  const how = body.src === 'scan' ? 'scan' : 'user';
   const proof = deciding && who && (await proofOK(env, body, c, L.searchKey(c.name), c.name)) ? 1 : 0;
   // Its position comes from the map, never from what was sent (worker/place.mjs).
   const spot = await findSpot(env, c, fromOf(body, request));

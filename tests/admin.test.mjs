@@ -68,6 +68,11 @@ test('the page shows the library and the activity, with nothing about the caller
   assert.match(page('?view=courses&tab=approved'), /Nothing here/);
   assert.match(page('?view=downloads'), /once the App Store and Google Play keys are in/);
   assert.match(page('?view=nope&tab=nope&page=-4'), /<h1>Overview<\/h1>/);
+  // A scanned correction is listed as scanned, while it waits and once the owner has let it in.
+  e.DB.raw.prepare("INSERT INTO fixes (id, course, data, created, how) VALUES ('f1', 'riverside0000000', '{}', '2026-12-12', 'scan')").run();
+  e.DB.raw.prepare("UPDATE courses SET src = src || '+fix', card_src = 'scan', card_at = '2026-12-13' WHERE id = 'lakeside00000000'").run();
+  const later = await gather(e);
+  assert.deepEqual(later.log.filter(r => r.scanned).map(r => [r.course, r.status]).sort(), [['Lakeside', 'live'], ['Riverside', 'waiting']]);
   for (const r of [7, 90, 365]) for (const v of ['overview', 'players', 'downloads']) assert.match(render(await gather(e, r), options(new URL(`https://icant.golf/admin?view=${v}&days=${r}`))), /aria-current="page">\w+</);
 });
 

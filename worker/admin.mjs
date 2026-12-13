@@ -160,15 +160,15 @@ export async function gather(env, range = 30) {
   for (const c of await all(env, "SELECT id, name, status, src, created, cc, place, who, proof FROM courses WHERE src IN ('user', 'scan') ORDER BY created DESC, rowid DESC LIMIT 2000")) {
     log.push({ id: c.id, kind: 'course', vet: vetOf('course', c.id), at: c.created, type: 'New course', course: c.name, place: placeOf(c), scanned: c.src === 'scan', status: c.status === 'ok' ? 'live' : c.status === 'new' ? 'waiting' : 'declined', sender: c.who });
   }
-  for (const c of await all(env, "SELECT name, card_src, card_at, place, cc FROM courses WHERE (src LIKE '%+user' OR src LIKE '%+auto') AND card_at IS NOT NULL ORDER BY card_at DESC LIMIT 2000")) {
+  for (const c of await all(env, "SELECT name, card_src, card_at, place, cc FROM courses WHERE (src LIKE '%+user' OR src LIKE '%+auto' OR src LIKE '%+fix') AND card_at IS NOT NULL ORDER BY card_at DESC LIMIT 2000")) {
     log.push({ at: c.card_at, type: 'Card', course: c.name, place: placeOf(c), scanned: c.card_src === 'scan', status: 'live' });
   }
   for (const v of Object.values(vets).filter(v => v.kind === 'fix' && v.acted === 'rejected' && v.data)) {
     const f = JSON.parse(v.data), c = await one(env, 'SELECT name, place, cc FROM courses WHERE id = ?', f.course);
-    log.push({ id: v.id, kind: 'fix', vet: vetOf('fix', v.id), at: f.created, type: 'Correction', course: c.name || 'A removed course', place: placeOf(c), scanned: !!f.proof, status: 'declined' });
+    log.push({ id: v.id, kind: 'fix', vet: vetOf('fix', v.id), at: f.created, type: 'Correction', course: c.name || 'A removed course', place: placeOf(c), scanned: f.how === 'scan' || !!f.proof, status: 'declined' });
   }
-  for (const f of await all(env, 'SELECT f.id, f.course, f.created, f.who, f.proof, c.name, c.place, c.cc FROM fixes f LEFT JOIN courses c ON c.id = f.course ORDER BY f.created DESC LIMIT 2000')) {
-    log.push({ id: f.id, kind: 'fix', vet: vetOf('fix', f.id), at: f.created, type: 'Correction', course: f.name || 'A removed course', place: placeOf(f), scanned: !!f.proof, status: 'waiting', sender: f.who, votes: (votes[f.course] || {}).votes || 1 });
+  for (const f of await all(env, 'SELECT f.id, f.course, f.created, f.who, f.proof, f.how, c.name, c.place, c.cc FROM fixes f LEFT JOIN courses c ON c.id = f.course ORDER BY f.created DESC LIMIT 2000')) {
+    log.push({ id: f.id, kind: 'fix', vet: vetOf('fix', f.id), at: f.created, type: 'Correction', course: f.name || 'A removed course', place: placeOf(f), scanned: f.how === 'scan' || !!f.proof, status: 'waiting', sender: f.who, votes: (votes[f.course] || {}).votes || 1 });
   }
   log.sort((a, b) => String(b.at).localeCompare(String(a.at)));
   const changes = [];

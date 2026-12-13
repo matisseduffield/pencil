@@ -98,7 +98,8 @@ CREATE TABLE IF NOT EXISTS fixes (
   data TEXT NOT NULL,
   created TEXT NOT NULL,
   who TEXT,
-  proof INTEGER NOT NULL DEFAULT 0
+  proof INTEGER NOT NULL DEFAULT 0,
+  how TEXT                               -- 'scan' when it was read off a photo, so the dashboard can say so
 );
 CREATE INDEX IF NOT EXISTS fixes_course ON fixes (course);
 

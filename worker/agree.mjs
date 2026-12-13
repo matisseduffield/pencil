@@ -16,7 +16,7 @@
 // less than any real course, stroke indexes that are not one each, a hole length that does not suit its par, a
 // rating far from the par. That stops honest slips and mischief alike.
 import L from '../src/lib.js';
-import { LENGTHS, fullIndex } from './rules.mjs';
+import { fullIndex, longestTee, suits } from './rules.mjs';
 
 const key = v => JSON.stringify(v ?? null);
 
@@ -26,12 +26,12 @@ export function badParts(card) {
   const bad = new Set(), n = card.par.length, total = card.par.reduce((t, p) => t + p, 0);
   if (total < (n === 9 ? 27 : 62) || total > (n === 9 ? 38 : 74)) { bad.add('all'); return bad; }
   if (card.si && !fullIndex(card.si, n)) bad.add('index');
+  const long = longestTee(card.tees);
   (card.tees || []).forEach((t, k) => {
     if (t.m) t.m.forEach((v, i) => {
-      const range = LENGTHS[card.par[i]];
-      if (v == null || (range && (v < range[0] || v > range[1]))) {
+      if (v == null || !suits(card.par[i], v, k !== long)) {
         bad.add(`tee ${k + 1} lengths`); bad.add('tees');
-        if (k === 0) bad.add('par ' + (i + 1));             // the longest tee's length says the par is wrong
+        if (k === long) bad.add('par ' + (i + 1));          // the longest tee's length says the par is wrong
       }
     });
     // An eighteen-hole rating is close to par: more than 8 strokes off is a misread or a made-up number.
