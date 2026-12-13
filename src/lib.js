@@ -358,12 +358,16 @@
   }
 
   // ---- the round on the lock screen ----
-  // What the phone shows on its lock screen while a round is on: the course, the hole on screen, and
+  // What the phone shows on its lock screen while a round is on: the course, the hole being played, and
   // where each player stands, the player using the phone first. Kept small: the iPhone takes at most 4 KB.
   function liveCard(round) {
-    var holes = holesIn(round), first = holes[0], last = holes[holes.length - 1];
-    // Before any hole is chosen it is the first one played: the 10th, for a round started there.
-    var h = round.hole == null ? (holes.indexOf(round.start) >= 0 ? round.start : first) : Math.max(first, Math.min(last, round.hole));
+    var holes = holesIn(round), order = playOrder(round);
+    // The hole being played is the one after the last hole anyone has a score on, in the order played: scores
+    // go in on a hole's own screen, which stays up while everyone walks to the next tee. A hole further on
+    // that is open on screen counts instead (one was skipped). With every hole scored it is the last one.
+    var scored = -1, shown = order.indexOf(round.hole);
+    order.forEach(function (i, k) { if (round.players.some(function (pl) { return pl.s[i] != null; })) scored = k; });
+    var at = Math.min(order.length - 1, Math.max(scored + 1, shown)), h = order[at];
     var stb = round.fmt === 'stableford', me = meIndex(round);
     function cut(text, n) { text = String(text || '').trim(); return text.length > n ? text.slice(0, n - 1).trim() + '\u2026' : text; }
     function one(i) {
@@ -375,8 +379,8 @@
     var others = [];
     round.players.forEach(function (_, i) { if (i !== me && others.length < 3) others.push(one(i)); });
     // Your card as a strip, one letter a hole in the order played: u under par, p par, b bogey, d double,
-    // w worse, n scored on a hole with no par, - not yet. `at` is where the hole on screen is in it.
-    var order = playOrder(round), mine = round.players[me].s, par = round.course.par;
+    // w worse, n scored on a hole with no par, - not yet. `at` is where the hole being played is in it.
+    var mine = round.players[me].s, par = round.course.par;
     var strip = order.map(function (i) {
       if (mine[i] == null) return '-';
       if (!par[i]) return 'n';
@@ -386,7 +390,7 @@
     return {
       id: round.id, course: cut(round.course.name, 40), hole: h + 1, par: round.course.par[h] || 0,
       holes: holes.length, played: holesPlayed(round), stableford: stb, me: one(me), others: others,
-      strip: strip, at: Math.max(0, order.indexOf(h))
+      strip: strip, at: at
     };
   }
 

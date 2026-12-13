@@ -369,6 +369,28 @@ test('the lock screen strip is your card in the order played', () => {
   assert.equal(c.at, 3);
 });
 
+test('the lock screen card shows the hole being played, not the hole left on screen', () => {
+  const s = [5, 4, 3, 6, 4, 5, 2, ...Array(11).fill(null)];
+  // Scores for the 7th just went in, on the 7th's screen: the group is off to the 8th.
+  let c = L.liveCard(round(s, { done: false, hole: 6 }));
+  assert.equal(c.hole, 8);
+  assert.equal(c.par, PAR[7]);
+  assert.equal(c.at, 7);
+  // Looking back at an earlier hole does not move it.
+  assert.equal(L.liveCard(round(s, { done: false, hole: 1 })).hole, 8);
+  // A hole further on, open on screen, is the one being played (the 8th was skipped).
+  assert.equal(L.liveCard(round(s, { done: false, hole: 9 })).hole, 10);
+  // Every hole scored: it stays on the last.
+  c = L.liveCard(round(PAR.slice(), { done: false, hole: 17 }));
+  assert.equal(c.hole, 18);
+  assert.equal(c.at, 17);
+  // Started on the 10th with 10 to 18 scored: the 1st is next.
+  const back = PAR.map((p, i) => (i >= 9 ? p : null));
+  c = L.liveCard(round(back, { done: false, start: 9, hole: 17 }));
+  assert.equal(c.hole, 1);
+  assert.equal(c.at, 9);
+});
+
 test('best holes: under par first, then the harder par, in card order', () => {
   const s = PAR.map(p => p + 1);
   s[3] = 4;   // birdie on the 4th (index 3)

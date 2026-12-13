@@ -20,7 +20,7 @@
 // or anything else: worker/who.mjs), so the dashboard counts players only; nothing more is kept for that.
 import Anthropic from '@anthropic-ai/sdk';
 import L from '../src/lib.js';
-import { DOTS, LENGTHS, doubts } from './rules.mjs';
+import { DOTS, LENGTHS, doubts, untouched } from './rules.mjs';
 import { decide, tellingWords, nameKey, strictNameKey, namesThis, rudeName } from './agree.mjs';
 import { pickSpot, fromOf, NEAR_KM, ROUGH_KM } from './place.mjs';
 import { admin } from './admin.mjs';
@@ -247,11 +247,17 @@ async function add(request, env) {
       const sameTees = c.tees.length === (now.tees || []).length;
       const tees = c.tees.map((t, k) => ({ ...t, name: TEE_WORDS.includes(t.name.toLowerCase()) ? t.name : (sameTees && now.tees[k].name) || '' }));
       next = { name: now.name, par: c.par, si: c.si, tees };
+      // A card nobody filled in (every hole still the par 4 the app starts on, and nothing else) is not for other
+      // players: its sender keeps it on their phone, and the library takes no notice of it. One that was hardly
+      // touched (a hole or two changed) does not fill an empty course by itself: it waits as a correction.
+      const still = untouched(next), n = c.par.length;
+      if (still === n) return json({ id: base.id, filled: false });
+      const hardly = still >= n - n / 9;
       // From AUTO_FROM a first card fills an empty course at once only if nothing on it is out of the question
       // (doubts() in rules.mjs) and it does not come from a data centre or a VPN service. Otherwise it is kept as
       // a correction, a vote like any other: two senders who send the same card fill the course.
       // It also counts towards the day's circuit breaker (AUTO_A_DAY).
-      if (!deciding || (who && !doubts(next).length && (base.holes || (await allowAll(env, 'auto:all', AUTO_A_DAY))))) {
+      if (!hardly && !doubts(next).some(d => /^(par total|index) /.test(d)) && (!deciding || (who && !doubts(next).length && (base.holes || (await allowAll(env, 'auto:all', AUTO_A_DAY)))))) {
         done = await env.DB.prepare("UPDATE courses SET data = ?, holes = ?, src = src || '+user', card_src = ?, card_url = NULL, card_at = ? WHERE id = ? AND status = 'ok' AND holes = 0 RETURNING id")
           .bind(JSON.stringify(next), c.par.length, how, dayString(0), base.id).first();
       }

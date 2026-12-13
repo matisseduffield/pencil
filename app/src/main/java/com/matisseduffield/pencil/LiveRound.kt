@@ -18,7 +18,7 @@ import org.json.JSONObject
 
 /**
  * The round being played, in a notification that stays while the round does: your score against par,
- * the hole you are on, and your partners' scores. On Android 16 and later it asks to be shown as a
+ * the hole being played, and your partners' scores. On Android 16 and later it asks to be shown as a
  * Live Update, with your score in a chip in the status bar; before that it is an ordinary pinned
  * notification. The screens send what to show after each change, or null when no round is on.
  *
@@ -34,6 +34,11 @@ class LiveRound(private val activity: ComponentActivity) {
         // Notification.EXTRA_REQUEST_PROMOTED_ONGOING, by its value: the constant is newer than the SDK the app is built with.
         const val PROMOTED = "android.requestPromotedOngoing"
         const val ACCENT = 0xFFFF8C4A.toInt()
+        // The holes still to play: as quiet a grey as Android lets a piece be (it lifts anything fainter).
+        const val AHEAD = 0xFF747478.toInt()
+        // What the notification keeps to itself either side of the bar, and the gap between two pieces, in dp.
+        const val BAR_MARGINS = 100f
+        const val BAR_GAP = 4f
     }
 
     // Looked up when first used: this is made with the activity, before it can hand out system services.
@@ -91,8 +96,8 @@ class LiveRound(private val activity: ComponentActivity) {
         val hole = card.optInt("hole")
         val par = card.optInt("par")
 
-        // Your score leads, as on the iPhone's lock screen card: "+6 thru 10" as the title, then the hole you
-        // are on and your partners' scores, and the course in the header. Plain text only: a Live Update (and the
+        // Your score leads, as on the iPhone's lock screen card: "+6 thru 10" as the title, then the hole being
+        // played and your partners' scores, and the course in the header. Plain text only: a Live Update (and the
         // phone makers' capsules built on it, such as ColorOS's Fluid Cloud) draws its own layout around it.
         val others = card.optJSONArray("others")
         val partners = (0 until minOf(3, others?.length() ?: 0)).mapNotNull { others?.optJSONObject(it) }
@@ -103,9 +108,12 @@ class LiveRound(private val activity: ComponentActivity) {
             thru >= holes -> "$score · all $holes"
             else -> "$score thru $thru"
         }
-        val line = partners.joinToString(" · ") { it.optString("name") + " " + it.optString("score") }
+        // Partners are named once one of them has a score. Before the first hole and after the last there is
+        // no hole to name under the title: the bar says the rest.
+        val line = if (partners.none { it.optInt("thru") > 0 }) ""
+        else partners.joinToString(" · ") { it.optString("name") + " " + it.optString("score") }
         val text = when {
-            thru == 0 -> if (line.isNotEmpty()) "Not started · $line" else "Not started"
+            thru == 0 || thru >= holes -> line
             line.isNotEmpty() -> "$where · $line"
             else -> where
         }
@@ -129,9 +137,9 @@ class LiveRound(private val activity: ComponentActivity) {
             .setTimeoutAfter(8 * 60 * 60 * 1000L)
             .setCategory(Notification.CATEGORY_STATUS)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-        // Android 16: the nine being played as a bar of coloured holes.
-        val bar = card.optString("strip")
-        if (Build.VERSION.SDK_INT >= 36 && bar.isNotEmpty()) builder.setStyle(strip(bar, card.optInt("at")))
+        // Android 16: the nine being played as a row of even pieces, a hole each, in the app's colours.
+        val strip = card.optString("strip")
+        if (Build.VERSION.SDK_INT >= 36 && strip.isNotEmpty()) builder.setStyle(pieces(strip, card.optInt("at")))
         else builder.setStyle(Notification.BigTextStyle().bigText(text))
         builder.extras.putBoolean(PROMOTED, true)
         // The few characters in the status bar chip, where the phone has one: your score.
@@ -180,34 +188,44 @@ class LiveRound(private val activity: ComponentActivity) {
         for (intent in tries) if (runCatching { activity.startActivity(intent) }.isSuccess) return
     }
 
+    /** A hole's colour, as in the app (src/lib.js): u under par, p par, b bogey, d double, w worse, n no par, - not yet. */
+    private fun tint(c: Char): Int = when (c) {
+        'u' -> 0xFF6AA8F0.toInt()
+        'p' -> 0xFF4DBB7F.toInt()
+        'b' -> 0xFFE9B949.toInt()
+        'd' -> 0xFFEF8A4C.toInt()
+        'w' -> 0xFFEC6A6E.toInt()
+        'n' -> 0xFFB4B4B8.toInt()
+        else -> AHEAD
+    }
+
     /**
-     * The nine being played as a bar of nine even pieces, one a hole in the order played, in the app's colours
-     * (src/lib.js): u under par, p par, b bogey, d double, w worse, n no par, - not yet (dim grey). A golf ball
-     * marks the hole on screen (each hole is two units long, so the ball sits in the middle of its piece). Android draws at most 10 pieces (more and it paints one plain bar), so an 18-hole round shows the
-     * nine you are on: the score in the title already covers the whole round.
+     * The nine being played as a row of even pieces, a hole each in the order played, in the app's colours:
+     * the holes with a score lit, the rest grey. No marker: the first grey piece is the hole being played, and
+     * the text names it. Android draws at most 10 pieces (more and it paints one plain bar), so an 18-hole
+     * round shows the nine it is on, like a line of the card.
+     *
+     * Android gives every piece but the last a gap taken out of its own length, which leaves the last one
+     * longer than the rest. The lengths here make up for that, so all the pieces come out the same.
      */
     @androidx.annotation.RequiresApi(36)
-    private fun strip(strip: String, at: Int): Notification.ProgressStyle {
+    private fun pieces(strip: String, at: Int): Notification.ProgressStyle {
         val here = at.coerceIn(0, strip.length - 1)
         val from = if (strip.length > 9) here / 9 * 9 else 0
         val nine = strip.substring(from, minOf(strip.length, from + 9))
-        val segments = nine.map { c ->
-            Notification.ProgressStyle.Segment(2).setColor(
-                when (c) {
-                    'u' -> 0xFF6AA8F0.toInt()
-                    'p' -> 0xFF4DBB7F.toInt()
-                    'b' -> 0xFFE9B949.toInt()
-                    'd' -> 0xFFEF8A4C.toInt()
-                    'w' -> 0xFFEC6A6E.toInt()
-                    'n' -> 0xFF8E8E93.toInt()
-                    else -> 0x528E8E93
-                }
-            )
+        // The bar is about as wide as the screen less the notification's own margins, and a gap is 4dp.
+        val metrics = activity.resources.displayMetrics
+        val width = (metrics.widthPixels / metrics.density - BAR_MARGINS).coerceAtLeast(160f)
+        val piece = (width - (nine.length - 1) * BAR_GAP) / nine.length
+        val segments = nine.mapIndexed { i, c ->
+            val length = if (i < nine.length - 1) piece + BAR_GAP else piece
+            Notification.ProgressStyle.Segment((length * 100).toInt()).setColor(tint(c))
         }
+        // How far along the nine: the pieces before the first one with no score.
+        val done = nine.indexOf('-').let { if (it < 0) nine.length else it }
         return Notification.ProgressStyle()
             .setStyledByProgress(false)
             .setProgressSegments(segments)
-            .setProgressTrackerIcon(android.graphics.drawable.Icon.createWithResource(activity, R.drawable.ic_tracker_ball))
-            .setProgress((here - from) * 2 + 1)
+            .setProgress(segments.take(done).sumOf { it.length })
     }
 }

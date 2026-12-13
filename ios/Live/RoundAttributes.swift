@@ -14,7 +14,7 @@ struct RoundAttributes: ActivityAttributes {
 
     struct ContentState: Codable, Hashable {
         let course: String
-        /// The hole on screen, counted from 1, and its par (0 when the card has none).
+        /// The hole being played, counted from 1, and its par (0 when the card has none).
         let hole: Int
         let par: Int
         /// Holes in the round: 18, or 9.
@@ -23,7 +23,7 @@ struct RoundAttributes: ActivityAttributes {
         /// Up to three partners.
         let others: [Player]
         /// Your card, a letter a hole in the order played (u p b d w n, or - before a score), and where the
-        /// hole on screen is in it.
+        /// hole being played is in it.
         let strip: String
         let at: Int
     }

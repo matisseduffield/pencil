@@ -22,6 +22,10 @@ export function suits(par, m, forward) {
   return !range || (m >= range[0] * (forward ? FORWARD : 1) && m <= range[1]);
 }
 
+// How many holes of a card are still the par 4 the app starts every hole on, when nothing else was filled in
+// either (no stroke index, no tee details); -1 if something was. All of them: nobody entered the card.
+export const untouched = card => ((card.si && card.si.some(v => v)) || (card.tees || []).some(t => t.m || t.rating || t.slope) ? -1 : card.par.filter(p => p === 4).length);
+
 // Cells worth a second look on a card that has already been tidied (see cleanCourse in src/lib.js).
 export function doubts(course) {
   const out = [], n = course.par.length, total = course.par.reduce((t, p) => t + p, 0);

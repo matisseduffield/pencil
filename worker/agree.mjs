@@ -1,4 +1,4 @@
-// How the library decides for itself, with nobody checking by hand (from AUTO_FROM in wrangler.toml, 16 December
+// How the library decides for itself, with nobody checking by hand (from AUTO_FROM in wrangler.toml, 13 December
 // 2026). The owner asked for this on 2 December 2026: nothing is to wait for a person.
 //
 // Every correction still waiting for a course (one for each sender: a newer one replaces their older one, and each

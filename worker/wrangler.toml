@@ -25,14 +25,16 @@ SCAN_FIRST = "careful"
 SCAN_SECOND = "none"
 # The day the library starts deciding corrections and new courses itself (worker/agree.mjs), with nobody checking
 # by hand, and keeping a scrambled sender code on what waits. The privacy policy and terms published on
-# 2 December 2026 say so from this day (14 days' notice, as the terms promise).
-AUTO_FROM = "2026-12-17"
+# 2 December 2026 first said so from 17 December 2026. The owner brought it forward on 13 December 2026 (very few
+# players yet), and the policy, terms and home page were changed the same day to say 13 December.
+AUTO_FROM = "2026-12-13"
 # From this day a course a player adds is matched to an unnamed course on the map for its position
 # (worker/place.mjs). The website said so the day before.
 PLACE_FROM = "2026-12-04"
 # From this day the AI first look at what players send (worker/vet.mjs) asks Claude Haiku; before it only the free
-# rule checks run. The privacy policy says so from 11 December 2026 (14 days' notice, as the terms promise).
-AI_FROM = "2026-12-25"
+# rule checks run. The privacy policy said so from 11 December 2026, first for 25 December 2026; the owner brought
+# it forward on 13 December 2026, and the policy and home page were changed the same day to say 13 December.
+AI_FROM = "2026-12-13"
 # The owner's dashboard at /admin (worker/admin.mjs) opens only with a token from this Cloudflare Access team and
 # application (docs/dashboard.md). Neither is a secret. Store keys are secrets: see worker/stores.mjs.
 ACCESS_TEAM = "teloone.cloudflareaccess.com"
