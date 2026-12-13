@@ -34,6 +34,8 @@ class LiveRound(private val activity: ComponentActivity) {
         // Notification.EXTRA_REQUEST_PROMOTED_ONGOING, by its value: the constant is newer than the SDK the app is built with.
         const val PROMOTED = "android.requestPromotedOngoing"
         const val ACCENT = 0xFFFF8C4A.toInt()
+        // The holes still to play: a grey that sits back on a dark or a light notification.
+        const val AHEAD = 0x528E8E93
     }
 
     // Looked up when first used: this is made with the activity, before it can hand out system services.
@@ -129,9 +131,8 @@ class LiveRound(private val activity: ComponentActivity) {
             .setTimeoutAfter(8 * 60 * 60 * 1000L)
             .setCategory(Notification.CATEGORY_STATUS)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-        // Android 16: the nine being played as a bar of coloured holes.
-        val bar = card.optString("strip")
-        if (Build.VERSION.SDK_INT >= 36 && bar.isNotEmpty()) builder.setStyle(strip(bar, card.optInt("at")))
+        // Android 16: the round as a bar, a golf ball on the hole being played.
+        if (Build.VERSION.SDK_INT >= 36 && holes > 0) builder.setStyle(bar(holes, card.optInt("at"), thru >= holes))
         else builder.setStyle(Notification.BigTextStyle().bigText(text))
         builder.extras.putBoolean(PROMOTED, true)
         // The few characters in the status bar chip, where the phone has one: your score.
@@ -181,33 +182,26 @@ class LiveRound(private val activity: ComponentActivity) {
     }
 
     /**
-     * The nine being played as a bar of nine even pieces, one a hole in the order played, in the app's colours
-     * (src/lib.js): u under par, p par, b bogey, d double, w worse, n no par, - not yet (dim grey). A golf ball
-     * marks the hole on screen (each hole is two units long, so the ball sits in the middle of its piece). Android draws at most 10 pieces (more and it paints one plain bar), so an 18-hole round shows the
-     * nine you are on: the score in the title already covers the whole round.
+     * The whole round as one bar with a golf ball on the hole being played: orange behind the ball, dim ahead
+     * of it, and on 18 holes a small gap at the turn. A hole is two units long, so the ball sits in the middle
+     * of its hole, and at the very end once every hole has a score. A few plain pieces, because Android draws
+     * at most 10 (more and it paints one plain bar) and phone makers redraw the bar their own way: what every
+     * one of them keeps is how far along the ball is.
      */
     @androidx.annotation.RequiresApi(36)
-    private fun strip(strip: String, at: Int): Notification.ProgressStyle {
-        val here = at.coerceIn(0, strip.length - 1)
-        val from = if (strip.length > 9) here / 9 * 9 else 0
-        val nine = strip.substring(from, minOf(strip.length, from + 9))
-        val segments = nine.map { c ->
-            Notification.ProgressStyle.Segment(2).setColor(
-                when (c) {
-                    'u' -> 0xFF6AA8F0.toInt()
-                    'p' -> 0xFF4DBB7F.toInt()
-                    'b' -> 0xFFE9B949.toInt()
-                    'd' -> 0xFFEF8A4C.toInt()
-                    'w' -> 0xFFEC6A6E.toInt()
-                    'n' -> 0xFF8E8E93.toInt()
-                    else -> 0x528E8E93
-                }
-            )
+    private fun bar(holes: Int, at: Int, finished: Boolean): Notification.ProgressStyle {
+        val end = holes * 2
+        val ball = if (finished) end else at.coerceIn(0, holes - 1) * 2 + 1
+        val cuts = sortedSetOf(0, ball, end)
+        if (holes == 18) cuts.add(end / 2)
+        val segments = cuts.zipWithNext { from, to ->
+            Notification.ProgressStyle.Segment(to - from).setColor(if (to <= ball) ACCENT else AHEAD)
         }
         return Notification.ProgressStyle()
             .setStyledByProgress(false)
             .setProgressSegments(segments)
             .setProgressTrackerIcon(android.graphics.drawable.Icon.createWithResource(activity, R.drawable.ic_tracker_ball))
-            .setProgress((here - from) * 2 + 1)
+            .setProgressEndIcon(android.graphics.drawable.Icon.createWithResource(activity, R.drawable.ic_live_flag))
+            .setProgress(ball)
     }
 }
