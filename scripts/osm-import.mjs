@@ -67,7 +67,14 @@ out tags bb;
 way["golf"="hole"]["ref"](area.a);
 out tags geom;`;
 async function fetchCountry(code) {
-  if (!BY_STATE[code]) { const all = await overpass(ask(`area["ISO3166-1"="${code}"][admin_level=2]`)); return { elements: all.elements.filter(e => e.type !== 'area') }; }
+  // A country is the area the map gives its code; a territory with a code of its own (Hong Kong, Puerto Rico,
+  // Jersey) is drawn at a lower level than a country, so any boundary with the code will do.
+  if (!BY_STATE[code]) {
+    const all = await overpass(ask(`(area["ISO3166-1"="${code}"][admin_level=2];area["ISO3166-1"="${code}"]["boundary"="administrative"];)`));
+    const areas = all.elements.filter(e => e.type === 'area').length;
+    console.error(`${code}: ${areas ? all.elements.length - areas : 'the map has no such country'}`);
+    return { elements: all.elements.filter(e => e.type !== 'area'), areas };
+  }
   const seen = new Set(), elements = [], missing = [];
   for (const st of BY_STATE[code]) {
     const part = await stateAnswer(`${code}-${st}`);

@@ -2,8 +2,10 @@ name: Fetch course data
 
 # Asks OpenStreetMap (and OpenGolfAPI for the US) for each country's golf courses and commits the raw answers,
 # gzipped, to raw/ on the branch that asked, so scripts/osm-import.mjs can build the library from them where
-# those servers can't be reached. Runs when .github/course-fetch.txt changes on a claude/ branch: one line of
-# country codes, plus "oga" for OpenGolfAPI. raw/ is removed again before the branch is merged.
+# those servers can't be reached. Runs when .github/course-fetch.txt changes on a claude/ branch. Each line of
+# that file is one job: country codes (or states, "US-AL") asked one after another, or "oga" for OpenGolfAPI.
+# A country the map would not answer for is skipped and the rest go on. raw/ is removed again before the
+# branch is merged.
 on:
   push:
     branches: ["claude/**"]
@@ -20,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: read
-        run: echo "what=$(tr -s ' \n' ' ' < .github/course-fetch.txt | xargs | jq -R -c 'split(" ")')" >> "$GITHUB_OUTPUT"
+        run: echo "what=$(jq -R -s -c 'split("\n") | map(gsub("^ +| +$"; "")) | map(select(length > 0))' < .github/course-fetch.txt)" >> "$GITHUB_OUTPUT"
 
   fetch:
     needs: plan
@@ -43,14 +45,17 @@ jobs:
             node scripts/oga-fetch.mjs .cache/oga-US.json
             gzip -9 -c .cache/oga-US.json > out/oga-US.json.gz
           else
-            node scripts/osm-import.mjs ${{ matrix.what }} --fresh --fetch-only 2> >(tee out/log-${{ matrix.what }}.txt >&2)
-            gzip -9 -c .cache/osm-${{ matrix.what }}.json > out/osm-${{ matrix.what }}.json.gz
+            for code in ${{ matrix.what }}; do
+              node scripts/osm-import.mjs $code --fresh --fetch-only 2> >(tee -a out/log-${{ strategy.job-index }}.txt >&2) || echo "$code: no answer" | tee -a out/log-${{ strategy.job-index }}.txt
+              [ -f .cache/osm-$code.json ] && gzip -9 -c .cache/osm-$code.json > out/osm-$code.json.gz
+              sleep 3
+            done
           fi
           ls -la out
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: raw-${{ matrix.what }}
+          name: raw-${{ strategy.job-index }}
           path: out/
 
   commit:
