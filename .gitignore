@@ -14,3 +14,4 @@ shots/
 web/
 .cache/
 backups/
+worker/seed/towns.sql

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker from '../worker/worker.mjs';
 import { memoryDb, seed, DEMO_COURSES } from '../scripts/d1.mjs';
+import { pinLive, townKeys } from '../worker/town.mjs';
 
 const PAR = [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 3, 5, 4, 4, 3, 4, 4, 5];
 function env(extra = {}) {
@@ -381,6 +382,70 @@ test('when three senders add a course, the copy that goes live takes the place t
   await add('198.51.2.7', { near: { lat: -35.5, lng: 138.21 } });
   await add('198.51.3.7', { near: { lat: -35.51, lng: 138.2 } });
   assert.deepEqual({ ...e.DB.raw.prepare('SELECT status, lat, lng, osm FROM courses WHERE id = ?').get(a) }, { status: 'ok', lat: -35.5, lng: 138.2, osm: 'osmw60' });
+});
+
+// The towns of the world (worker/town.mjs): a course no drawing fits takes the place of one.
+const TOWNS = `INSERT INTO towns (key, name, cc, lat, lng) VALUES
+  ('port lincoln', 'Port Lincoln', 'AU', -34.726, 135.874), ('lincoln', 'Lincoln', 'AU', -34.9, 135.9), ('lincoln', 'Lincoln', 'GB', 53.227, -0.538),
+  ('tumby bay', 'Tumby Bay', 'AU', -34.375, 136.103), ('cummins', 'Cummins', 'AU', -34.264, 135.726),
+  ('lashio', 'Lashio', 'MM', 22.936, 97.75), ('stirling', 'Stirling', 'AU', -35.002, 138.72), ('stirling', 'Stirling', 'GB', 56.119, -3.937)`;
+
+test('a new course no drawing fits takes the place of a town: the one it names, or the nearest to the phone', async () => {
+  const e = env({ ...ON, TOWN_FROM: '2026-01-01' });
+  e.DB.raw.exec(TOWNS);
+  let ip = 10;
+  const add = (name, more, cf) => call(e, '/api/courses', { method: 'POST', headers: { 'cf-connecting-ip': '198.51.9.' + ip++ }, body: JSON.stringify({ name, par: PAR, ...more }) }, cf);
+  const place = async res => { const id = (await body(res)).id; return { ...e.DB.raw.prepare('SELECT lat, lng, osm, cc, place FROM courses WHERE id = ?').get(id) }; };
+  // The phone is beside Tumby Bay, but the name says Port Lincoln, 45 km away: the town it names, and the longer name.
+  assert.deepEqual(await place(await add('Port Lincoln Golf Club', { near: { lat: -34.38, lng: 136.1 } })), { lat: -34.726, lng: 135.874, osm: null, cc: 'AU', place: 'Port Lincoln' });
+  // Only the network's guess: still the town it names, if that is within 300 km.
+  assert.equal((await place(await add('Lincoln Links', {}, { latitude: '-34.9', longitude: '140.6' }))).place, null);
+  assert.equal((await place(await add('Lincoln Links', {}, { latitude: '-34.7', longitude: '135.9' }))).place, 'Lincoln');
+  // No town in the name: the nearest town to the phone, within 30 km. Never from the network's guess.
+  assert.deepEqual(await place(await add('The Dunes', { near: { lat: -34.3, lng: 135.75 } })), { lat: -34.264, lng: 135.726, osm: null, cc: 'AU', place: 'Cummins' });
+  assert.equal((await place(await add('The Dunes Two', {}, { latitude: '-34.3', longitude: '135.75' }))).lat, null);
+  assert.equal((await place(await add('The Dunes Three', { near: { lat: -30, lng: 130 } }))).lat, null);
+  // A position sent in the body is never used, and with nothing to go by there is no place.
+  assert.equal((await place(await add('Lashio Golf Club', { lat: 22.9, lng: 97.7 }))).lat, null);
+  // A drawing of the course on the map comes first, and brings its country.
+  e.DB.raw.exec("INSERT INTO spots (id, cc, lat, lng) VALUES ('osmw70', 'AU', -34.37, 136.11)");
+  assert.deepEqual(await place(await add('Tumby Bay Golf Club', { near: { lat: -34.38, lng: 136.1 } })), { lat: -34.37, lng: 136.11, osm: 'osmw70', cc: 'AU', place: null });
+  // Before TOWN_FROM, or with no towns loaded, a course is saved with no place as before.
+  e.TOWN_FROM = '2999-01-01';
+  assert.equal((await place(await add('Cummins Golf Club', { near: { lat: -34.26, lng: 135.73 } }))).lat, null);
+  e.TOWN_FROM = '2026-01-01';
+  e.DB.raw.exec('DROP TABLE towns');
+  const res = await add('Cummins Country Club', { near: { lat: -34.26, lng: 135.73 } });
+  assert.equal(res.status, 200);
+  assert.equal((await place(res)).lat, null);
+});
+
+test('when three senders add a course and none found a drawing, the live copy takes the town another found', async () => {
+  const e = env({ ...ON, TOWN_FROM: '2026-01-01' });
+  e.DB.raw.exec(TOWNS);
+  const add = (ip, more = {}) => call(e, '/api/courses', { method: 'POST', headers: { 'cf-connecting-ip': ip }, body: JSON.stringify({ name: 'Koppio Hills', par: PAR, ...more }) });
+  const a = (await body(await add('198.51.1.7'))).id;
+  await add('198.51.2.7');
+  await add('198.51.3.7', { near: { lat: -34.3, lng: 135.75 } });
+  assert.deepEqual({ ...e.DB.raw.prepare('SELECT status, lat, lng, osm, cc, place FROM courses WHERE id = ?').get(a) }, { status: 'ok', lat: -34.264, lng: 135.726, osm: null, cc: 'AU', place: 'Cummins' });
+});
+
+test('a live course with no place takes the one town it names, and only if no other town shares the name', async () => {
+  const e = env();
+  e.DB.raw.exec(TOWNS);
+  const put = (id, name, cc) => e.DB.raw.prepare("INSERT INTO courses (id, name, name_lc, find, holes, data, status, src, created, cc) VALUES (?, ?, ?, ?, 18, '{}', 'ok', 'user', '2026-12-01', ?)").run(id, name, name.toLowerCase(), name.toLowerCase(), cc || null);
+  put('lashio0000000000', 'Lashio Golf Club');
+  put('stirling00000000', 'Stirling Golf Club');
+  put('stirlinggb000000', 'Stirling Golf Club', 'GB');
+  put('royalpark0000000', 'Royal Park Golf Club');
+  assert.equal(await pinLive(e), 2);
+  const at = id => ({ ...e.DB.raw.prepare('SELECT lat, lng, cc, place FROM courses WHERE id = ?').get(id) });
+  assert.deepEqual(at('lashio0000000000'), { lat: 22.936, lng: 97.75, cc: 'MM', place: 'Lashio' });
+  assert.equal(at('stirling00000000').lat, null);            // one in Australia, one in Scotland: nothing tells them apart
+  assert.deepEqual(at('stirlinggb000000'), { lat: 56.119, lng: -3.937, cc: 'GB', place: 'Stirling' });
+  assert.equal(at('royalpark0000000').lat, null);
+  assert.deepEqual(townKeys('Royal Port Lincoln Golf Club'), ['royal port lincoln', 'royal port', 'port lincoln', 'port', 'lincoln']);
+  assert.deepEqual(townKeys('The Lakes Golf Club'), []);
 });
 
 test('a scan vouches only for the card it read: editing a waiting course afterwards loses it', async () => {

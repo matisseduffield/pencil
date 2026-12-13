@@ -23,6 +23,7 @@ import L from '../src/lib.js';
 import { DOTS, LENGTHS, doubts, untouched } from './rules.mjs';
 import { decide, tellingWords, nameKey, strictNameKey, namesThis, rudeName } from './agree.mjs';
 import { pickSpot, fromOf, NEAR_KM, ROUGH_KM } from './place.mjs';
+import { findTown, pinLive } from './town.mjs';
 import { admin } from './admin.mjs';
 import { refreshStores } from './stores.mjs';
 import { vetQueue } from './vet.mjs';
@@ -86,7 +87,7 @@ export default {
 async function nightly(env, ctx) {
     await rollUp(env);
     await env.DB.prepare('DELETE FROM limits WHERE day < ?').bind(dayString(-1)).run();
-    const stores = Promise.all([refreshStores(env).catch(() => {}), vetQueue(env).catch(() => {})]);
+    const stores = Promise.all([refreshStores(env).catch(() => {}), vetQueue(env).catch(() => {}).then(() => pinLive(env)).catch(() => {})]);
     if (ctx && ctx.waitUntil) ctx.waitUntil(stores); else await stores;
     if (!auto(env)) return;
     await env.DB.prepare('DELETE FROM fixes WHERE created < ?').bind(dayString(-KEEP_DAYS)).run();
@@ -179,7 +180,7 @@ async function search(url, request, env) {
 // The library is open data (it contains OpenStreetMap data, so the Open Database License asks for this).
 // Approved courses only, 1,000 at a time in id order; pass the last id back as `after` for the next page.
 const LICENCE = 'Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/';
-const CREDIT = 'Contains information from OpenStreetMap, © OpenStreetMap contributors, https://www.openstreetmap.org/copyright';
+const CREDIT = 'Contains information from OpenStreetMap, © OpenStreetMap contributors, https://www.openstreetmap.org/copyright. A course a player added may have the position of its town, from GeoNames, https://www.geonames.org/, CC BY 4.0';
 async function exportAll(url, request, env) {
   if (!(await allow(env, 'export', request, EXPORTS_A_DAY))) return json({ error: 'slow_down' }, 429);
   const after = (url.searchParams.get('after') || '').slice(0, 40);
@@ -307,10 +308,14 @@ async function add(request, env) {
   const id = /^[a-z0-9]{16}$/.test(body.id || '') ? body.id : L.newId();
   const data = JSON.stringify({ name: c.name, par: c.par, si: c.si, tees: c.tees });
   const proof = deciding && who && (await proofOK(env, body, c, L.searchKey(c.name), c.name)) ? 1 : 0;
-  // Its position comes from the map, never from what was sent (worker/place.mjs).
-  const spot = await findSpot(env, c, fromOf(body, request));
-  const put = await env.DB.prepare("INSERT OR IGNORE INTO courses (id, name, name_lc, find, holes, lat, lng, osm, data, status, src, created, card_src, card_at, who, proof) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?) RETURNING id")
-    .bind(id, c.name, c.name.toLowerCase(), L.searchKey(c.name), c.par.length, spot ? spot.lat : null, spot ? spot.lng : null, spot ? spot.id : null, data, how, dayString(0), how, dayString(0), who, proof).first();
+  // Its position comes from the map, never from what was sent: a drawing of the course with no name
+  // (worker/place.mjs), or else a town (worker/town.mjs).
+  const from = fromOf(body, request);
+  const spot = await findSpot(env, c, from);
+  const town = spot ? null : await townFor(env, c, from);
+  const at = spot || town;
+  const put = await env.DB.prepare("INSERT OR IGNORE INTO courses (id, name, name_lc, find, holes, lat, lng, osm, cc, place, data, status, src, created, card_src, card_at, who, proof) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?) RETURNING id")
+    .bind(id, c.name, c.name.toLowerCase(), L.searchKey(c.name), c.par.length, at ? at.lat : null, at ? at.lng : null, spot ? spot.id : null, at ? at.cc : null, town ? town.name : null, data, how, dayString(0), how, dayString(0), who, proof).first();
   if (put && deciding) await decideNew(env, id);
   return json({ id });
 }
@@ -321,9 +326,16 @@ async function findSpot(env, c, from) {
   if (!from || !env.PLACE_FROM || dayString(0) < env.PLACE_FROM) return null;      // from PLACE_FROM (wrangler.toml)
   const deg = (from.rough ? ROUGH_KM : NEAR_KM) / 111 + 0.01;
   const wide = deg / Math.max(0.2, Math.cos(from.lat * Math.PI / 180));
-  const rows = (await env.DB.prepare("SELECT id, lat, lng, par FROM spots WHERE lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? AND id NOT IN (SELECT osm FROM courses WHERE osm IS NOT NULL AND status = 'ok') LIMIT 2000")
+  const rows = (await env.DB.prepare("SELECT id, lat, lng, par, cc FROM spots WHERE lat BETWEEN ? AND ? AND lng BETWEEN ? AND ? AND id NOT IN (SELECT osm FROM courses WHERE osm IS NOT NULL AND status = 'ok') LIMIT 2000")
     .bind(from.lat - deg, from.lat + deg, from.lng - wide, from.lng + wide).all()).results;
   return pickSpot(rows.map(r => ({ ...r, par: r.par ? JSON.parse(r.par) : null })), c, from);
+}
+
+// The town a new course is in, when no drawing fits: from TOWN_FROM (wrangler.toml). A failure here (the towns
+// not loaded yet, say) must never stop a course being saved.
+async function townFor(env, c, from) {
+  if (!from || !env.TOWN_FROM || dayString(0) < env.TOWN_FROM) return null;
+  try { return await findTown(env, c, from); } catch { return null; }
 }
 
 // The waiting corrections for one course, put to the vote (decide() in worker/agree.mjs). Whatever wins goes into
@@ -370,15 +382,16 @@ async function decideNew(env, id) {
   if (row.proof) return live(row.id);
   const pars = JSON.stringify(JSON.parse(row.data).par), k = nameKey(row.name);
   // Only copies that pass the same checks count, and the first of those is the one that goes live.
-  const others = (await env.DB.prepare("SELECT id, name, data, who, created, lat, lng, osm FROM courses WHERE status = 'new' AND who IS NOT NULL ORDER BY created, rowid").all()).results
+  const others = (await env.DB.prepare("SELECT id, name, data, who, created, lat, lng, osm, cc, place FROM courses WHERE status = 'new' AND who IS NOT NULL ORDER BY created, rowid").all()).results
     .filter(o => nameKey(o.name) === k && JSON.stringify(JSON.parse(o.data).par) === pars && !rudeName(o.name) && !doubts(JSON.parse(o.data)).length);
   if (new Set(others.map(o => o.who)).size < 3) return;
   if (!(await live(others[0].id))) return;
-  // If the copy that went live found no place on the map and others did, it takes the place most of them found.
+  // If the copy that went live found no drawing on the map and others did, it takes the drawing most of them
+  // found. If none did and it has no place at all, it takes the town another copy found.
   if (others[0].osm == null) {
     const found = others.filter(o => o.osm != null), count = id => found.filter(o => o.osm === id).length;
-    const best = found.sort((a, b) => count(b.osm) - count(a.osm))[0];
-    if (best) await env.DB.prepare('UPDATE courses SET lat = ?, lng = ?, osm = ? WHERE id = ?').bind(best.lat, best.lng, best.osm, others[0].id).run();
+    const best = found.sort((a, b) => count(b.osm) - count(a.osm))[0] || (others[0].lat == null ? others.find(o => o.lat != null) : null);
+    if (best) await env.DB.prepare('UPDATE courses SET lat = ?, lng = ?, osm = ?, cc = COALESCE(?, cc), place = COALESCE(?, place) WHERE id = ?').bind(best.lat, best.lng, best.osm, best.cc, best.place, others[0].id).run();
   }
   for (const o of others.slice(1)) await env.DB.prepare("UPDATE courses SET status = 'no', who = NULL WHERE id = ? AND status = 'new'").bind(o.id).run();
 }

@@ -114,6 +114,35 @@ test('a day nobody played still counts as a day: it pulls the average down and s
   assert.match(render(d, options(new URL('https://icant.golf/admin?days=7'))), /Average players a day<\/span><span class="k-row"><span class="k-value" data-count>1</);
 });
 
+test('the library map: every placed course is on it, a player\'s by name, over the world\'s countries', async () => {
+  const e = env();
+  const put = e.DB.raw.prepare("INSERT INTO courses (id, name, name_lc, holes, lat, lng, data, status, src, created, cc) VALUES (?, ?, ?, 18, ?, ?, '{}', ?, ?, '2026-12-01', ?)");
+  put.run('m1', 'Royal Adelaide', 'royal adelaide', -34.9, 138.5, 'ok', 'osm', 'AU');
+  put.run('m2', 'Lashio Golf Club', 'lashio golf club', 22.94, 97.75, 'ok', 'user+fix', 'MM');
+  put.run('m3', 'Turned Down', 'turned down', 10, 10, 'no', 'user', 'AU');
+  const d = await gather(e), placed = d.library.points;
+  assert.deepEqual(placed.filter(p => p.length > 2).map(p => p[2]), ['Lashio Golf Club']);
+  assert.ok(placed.some(p => p[0] === -34.9 && p.length === 2));
+  assert.ok(!placed.some(p => p[0] === 10));
+  const page = render(d, options(new URL('https://icant.golf/admin?view=courses')));
+  const packed = Buffer.from(page.match(/data-pts="([^"]*)"/)[1], 'base64');
+  assert.equal(packed.length, 4 * placed.filter(p => p.length === 2).length);
+  assert.match(page, /data-mine="\[\[\d+(\.\d)?,\d+(\.\d)?,&quot;Lashio Golf Club&quot;\]\]"/);
+  assert.match(page, /data-zoom="MM"/);
+  assert.match(page, /<script src="\/admin\/world\.js"><\/script>/);
+  assert.doesNotMatch(render(d, options(new URL('https://icant.golf/admin'))), /world\.js/);
+  // Myanmar sits east of Australia's west coast and north of it: right of centre, above the middle.
+  const [x, y] = JSON.parse(page.match(/data-mine="([^"]*)"/)[1].replace(/&quot;/g, '"'))[0];
+  assert.ok(x > 700 && x < 800 && y > 130 && y < 210, `Lashio at ${x}, ${y}`);
+  // The shapes are served to the owner alone, like the rest of the page.
+  assert.equal((await call(env(E), '/admin/world.js')).status, 403);
+  const { WORLD, MAP_W, MAP_H } = await import('../worker/world.mjs');
+  const mm = WORLD.find(c => c[0] === 'MM');
+  assert.ok(mm && x >= mm[3][0] && x <= mm[3][2] && y >= mm[3][1] && y <= mm[3][3], 'Lashio falls inside Myanmar\'s box');
+  assert.equal(new Set(WORLD.map(c => c[0]).filter(Boolean)).size, WORLD.filter(c => c[0]).length);
+  assert.ok(WORLD.every(c => c[3][0] >= 0 && c[3][2] <= MAP_W && c[3][1] >= 0 && c[3][3] <= MAP_H));
+});
+
 test('the page shows the library and the activity, with nothing about the caller', async () => {
   const e = env();
   e.DB.raw.prepare("INSERT INTO courses (id, name, name_lc, holes, data, status, src, created, who) VALUES ('n1', 'Pine <b>Valley</b>', 'pine valley', 18, '{}', 'new', 'user', '2026-12-07', 'abcdef0123')").run();
