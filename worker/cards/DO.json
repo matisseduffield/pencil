@@ -1,4 +1,5 @@
 [
   { "id": "osmr11902095", "name": "Punta Espada Golf Course", "was": false },
-  { "id": "osmw255806156", "hide": true, "note": "The other half of Roco Ki, drawn as a second course under another spelling." }
+  { "id": "osmw255806156", "hide": true, "note": "The other half of Roco Ki, drawn as a second course under another spelling." },
+  { "id": "osmr16868487", "nocard": true, "note": "Teeth of the Dog. The map has hole 13 as a par 4 (total 73); Hole19 and GolfPass print par 3 (total 72)." }
 ]
