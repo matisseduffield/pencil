@@ -22,7 +22,14 @@ were one Google Play tester and almost all the rest were the owner's own phones.
 It only reads the numbers. Code: `worker/admin.mjs` (page), `worker/stores.mjs` (store reports), tables `daily`,
 `store_daily`, `store_seen` (`worker/migrate-5.sql`). Pictures with made-up numbers: `node scripts/admin-shots.mjs` (set COURSES_FIXTURE to a JSON list of `[lat, lng, cc, status, src, holes, card_src]` to draw the real map).
 
-Pages (a floating dock along the bottom: tiles grow as the pointer passes, like the macOS dock): Overview, Players (phones, week shape, year calendar, a paged table by day), Courses (tabs for waiting, sent, scanned, approved, turned down and library changes, 12 a page; map; where cards come from) and Downloads (per day with a 7-day average, by country, per app). Ranges 7 days to a year, each against the period before.
+Pages (a floating dock along the bottom: tiles grow as the pointer passes, like the macOS dock). Each shows something the others do not:
+
+- **Overview**: the range at a glance. Four headline numbers (average players a day, cards scanned, sent to the library, Pencil downloads), each with a bar for this range and one for the range before. A tile is a button: it puts its number on the one big chart (a line when the number is busy and steady, a column a day when it is small or patchy; the range before is dotted). Then what needs a look and where Pencil is downloaded.
+- **Players**: who plays and when. The year as a calendar, the average by weekday, who was counted and who was left out (a hundred squares), and a paged table by day.
+- **Courses**: tabs for waiting, sent, scanned, approved, turned down and library changes, 12 a page; the map; where cards come from.
+- **Downloads**: every app. Per day by store, per app, by country.
+
+Ranges 7 days to a year. The page follows the device's light or dark setting, and its animations stay still for anyone who asks for reduced motion. `SERVE=5300 node scripts/admin-shots.mjs` runs the made-up dashboard at localhost:5300/admin.
 
 ## Who can open it
 

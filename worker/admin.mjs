@@ -288,15 +288,6 @@ function change(cur, prev) {
   return `<span class="chg ${p > 0 ? 'up' : p < 0 ? 'down' : ''}">${p > 0 ? '+' : p < 0 ? '−' : '±'}${Math.abs(p)}%</span>`;
 }
 
-// A small line of values, its last point marked.
-function spark(values, cls = 'ink', w = 120, h = 30) {
-  if (!values.length) return '';
-  const max = Math.max(1, ...values), step = values.length > 1 ? w / (values.length - 1) : 0;
-  const pts = values.map((v, i) => [i * step, 3 + (h - 6) * (1 - v / max)]);
-  const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('');
-  const last = pts[pts.length - 1];
-  return `<svg class="spark ${cls}" viewBox="-3 0 ${w + 6} ${h}" preserveAspectRatio="none" aria-hidden="true"><path class="wash" d="${d}L${last[0].toFixed(1)},${h}L0,${h}Z"/><path d="${d}" vector-effect="non-scaling-stroke"/><circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.5"/></svg>`;
-}
 
 function roundTop(x, y, w, h, r) {
   const f = v => v.toFixed(1);
@@ -420,9 +411,11 @@ const plotPanel = (d, metrics, pick) => `<section class="panel hero"><div class=
 
 // A headline number: its name, the number and its change, a line saying what is counted, and two bars, this
 // range against the one before. With `pick` it is a button that puts its numbers on the big chart.
-function tile({ span = '', pick = '', on = false, label, value, chg = '', hint = '', now = null, before = null, fmt = n, cls = 'teal', foot = '' }) {
-  const top = Math.max(now || 0, before || 0, 1e-9);
-  const cmp = now == null ? '' : `<span class="cmp"><span class="cmp-row"><i class="${cls}" style="--w:${(100 * now / top).toFixed(1)}%"></i><em>Last ${esc(span)}</em><b>${fmt(now)}</b></span><span class="cmp-row"><i class="was" style="--w:${(100 * (before || 0) / top).toFixed(1)}%"></i><em>${esc(span)} before</em><b>${fmt(before || 0)}</b></span></span>`;
+function tile({ span = '', pick = '', on = false, label, value, chg = '', hint = '', now = null, before = null, fmt = n, cls = 'teal', foot = '', rows = null }) {
+  // Two bars on one scale under the number: this range and the one before, unless the tile brings its own pair.
+  const pair = rows || (now == null ? null : [[`Last ${span}`, now, fmt(now), cls], [`${span} before`, before || 0, fmt(before || 0), 'was']]);
+  const top = pair ? Math.max(...pair.map(r => r[1]), 1e-9) : 1;
+  const cmp = !pair ? '' : `<span class="cmp">${pair.map(([name, v, text, c]) => `<span class="cmp-row"><em>${esc(name)}</em><b>${text}</b><i class="${c}" style="--w:${(100 * v / top).toFixed(1)}%"></i></span>`).join('')}</span>`;
   const inner = `<span class="k-label">${esc(label)}</span><span class="k-row"><span class="k-value" data-count>${value}</span>${chg}</span>${hint ? `<span class="k-hint">${esc(hint)}</span>` : ''}${cmp}${foot ? `<span class="k-foot">${foot}</span>` : ''}`;
   return pick ? `<button type="button" class="kpi pick" data-pick="${pick}" aria-pressed="${on}">${inner}</button>` : `<div class="kpi">${inner}</div>`;
 }
@@ -444,20 +437,14 @@ function weekShape(d) {
   return `<svg class="chart week" viewBox="0 0 ${W} ${H}" role="img" aria-label="Average players by day of the week"><line x1="0" x2="${W}" y1="${H - bottom}" y2="${H - bottom}" class="grid base"/>${cols}</svg>`;
 }
 const calLegend = '<div class="legend scale"><span>Fewer</span><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><i class="h5"></i><span>More</span></div>';
-// Under the calendar: the busiest day it holds, and how many days had anyone at all.
-function calNote(d) {
-  const days = d.calendar.filter(c => c.counted), best = days.reduce((b, c) => (c.v > b.v ? c : b), { v: 0 });
-  if (!days.length) return '<p class="fine">Nothing counted yet.</p>';
-  return `<p class="fine">${best.v ? `Busiest day <b>${esc(longDay(best.d))}</b> with ${n(best.v)}. ` : ''}Someone played on <b>${n(days.filter(c => c.v > 0).length)}</b> of ${n(days.length)} days counted.</p>`;
-}
 
 // Who was counted and who was left out: a hundred squares, one for each phone in a hundred, coloured by who it
 // was; then a line for each kind with its number and its share.
 const WHO = [
-  ['player', 'Players', 'Counted. Pencil on a phone.'],
+  ['player', 'Players', 'Pencil on a phone. These are counted.'],
   ['robot', 'Store test devices', 'Google Play and App Review opening each upload.'],
   ['owner', 'You', 'Any connection you open this page from.'],
-  ['other', 'Not Pencil', 'Scripts, crawlers and browsers.'],
+  ['other', 'Scripts and browsers', 'Not the app: scripts, crawlers and web browsers.'],
   ['all', 'Before 14 Dec', 'Everyone together, mostly test devices and you.'],
 ];
 function counted(d, c) {
@@ -470,9 +457,9 @@ function counted(d, c) {
   const squares = rows.flatMap(([k], i) => Array(cells[i]).fill(k));
   return `<div class="counted"><div><div class="waffle" role="img" aria-label="Of every 100 phones, ${cells[0]} were players">${squares.map((k, i) => `<i class="w-${k}" style="--d:${i * 9}ms"></i>`).join('')}</div>
     <p class="waffle-say"><b>${cells[0]} in every 100</b> phones were real players.</p></div>
-    <ul class="who">${rows.map(([k, label, note], i) => `<li data-tip="${esc(label)}|Phones\t${n(v[k])}|Share\t${Math.round(exact[i])}%"><i class="w-${k}"></i><span class="w-name">${esc(label)}</span><span class="w-num">${n(v[k])}<em>${Math.round(exact[i])}%</em></span><span class="w-note">${esc(note)}</span></li>`).join('')}</ul></div>`;
+    <ul class="who">${rows.map(([k, label, note], i) => `<li data-tip="${esc(label)}|${esc(note)}|Phones\t${n(v[k])}|Share\t${Math.round(exact[i])}%"><i class="w-${k}"></i><span class="w-name">${esc(label)}</span><span class="w-num">${n(v[k])}<em>${Math.round(exact[i])}%</em></span></li>`).join('')}</ul></div>`;
 }
-const countedAside = 'phones, once a day each';
+const countedAside = 'phones a day';
 
 // What each number is, in a line.
 const MEANS = [
@@ -487,14 +474,12 @@ const MEANS = [
 ];
 const means = () => `<details class="panel fold"><summary>What the numbers mean</summary><dl class="means">${MEANS.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></details>`;
 
-const per = (a, b) => a.map((v, i) => (b[i] ? Math.round(10 * v / b[i]) / 10 : 0));
-// The four numbers about players, as the big chart wants them.
+// The numbers about players, as the big chart wants them.
 function playerMetrics(d, c) {
   const U = c.U, k = { known: U.known, knownBefore: U.knownBefore, now: d.byMonth ? -1 : d.buckets.length - 1 };
-  const starting = 'Real players are counted from 14 December. The line fills in from here.';
+  const starting = 'Real players are counted from 14 December.';
   return {
     players: metric('players', 'Players each ' + each(d), [{ name: 'Players', cls: 'teal', values: U.phones.series }], U.phones.before, { ...k, extra: { name: 'Left out', values: U.left }, empty: starting }),
-    lookups: metric('lookups', 'Lookups per player each ' + each(d), [{ name: 'Lookups per player', cls: 'teal', values: per(U.searches.series, U.phones.series) }], per(U.searches.before, U.phones.before), { ...k, dp: 1, empty: starting }),
     scans: metric('scans', 'Cards scanned each ' + each(d), [{ name: 'Cards scanned', cls: 'teal', values: U.scans.series }], U.scans.before, { ...k, empty: starting }),
     sent: metric('sent', 'Sent to the library each ' + each(d), [{ name: 'Sent', cls: 'teal', values: U.sent.series }], U.sent.before, { ...k, empty: starting }),
   };
@@ -514,34 +499,31 @@ function overview(d, o, c) {
     ${c.anyStore ? tile({ span: c.rangeName, pick: 'downloads', label: 'Pencil downloads', value: n(sum(pdl)), chg: change(sum(pdl), P.prev), hint: 'First installs, both stores', now: sum(pdl), before: P.prev, cls: 'ios' }) : tile({ label: 'Pencil downloads', value: '–', hint: 'First installs, both stores', foot: 'Not connected' })}
   </div>
   ${plotPanel(d, metrics, 'players')}
-  <div class="row r-2-1">
-    ${panel('Who was counted', counted(d, c), { aside: countedAside })}
+  <div class="row r-1-1">
     ${panel('Needs a look', `<div class="big" data-count>${n(waiting.length)}</div><ul class="mini">${waiting.slice(0, 4).map(r => `<li><span>${esc(r.course)}</span><span class="dim">${r.type}</span></li>`).join('') || '<li class="dim">Nothing waiting</li>'}</ul><a class="more" href="${link(o, { view: 'courses', tab: 'waiting', page: 1 })}">Open courses</a>`, { aside: `${n(L.waiting)} new · ${n(L.queueFix.length)} fixes` })}
-  </div>
-  <div class="row r-2-1">
-    ${panel('The year in players', `<div class="cal-wrap">${calendar(d.calendar)}</div>${calNote(d)}`, { aside: calLegend })}
     ${panel('Where Pencil is downloaded', c.anyStore ? where(P.places) : '<div class="empty">–</div>', { aside: c.rangeName })}
   </div>`;
 }
 
 function players(d, o, c) {
-  const U = c.U, ph = U.phones.series, M = playerMetrics(d, c);
+  const U = c.U, ph = U.phones.series, has = i => !U.known || U.known[i];
   const perPlayer = sum(ph) ? sum(U.searches.series) / sum(ph) : 0, perBefore = U.phones.prev ? U.searches.prev / U.phones.prev : 0;
+  const best = ph.reduce((b, v, i) => (has(i) && v > b.v ? { v, i } : b), { v: 0, i: -1 });
+  const played = ph.filter((v, i) => has(i) && v > 0).length, counted_ = ph.filter((_, i) => has(i)).length;
   const rows = d.buckets.map((b, i) => ({ b, phones: ph[i], left: U.left[i], searches: U.searches.series[i], scans: U.scans.series[i], sent: U.sent.series[i] })).reverse();
   const widest = Math.max(1, ...rows.map(r => r.phones + r.left));
   return `
-  <div class="kpis picks">
-    ${tile({ span: c.rangeName, pick: 'players', on: true, label: 'Average players a day', value: d.since ? f1(c.phonesAvg) : '–', chg: d.since ? change(c.phonesAvg, c.phonesPrevAvg) : '', hint: 'Opened the course list', now: c.phonesAvg, before: c.phonesPrevAvg, fmt: f1 })}
-    ${tile({ span: c.rangeName, pick: 'lookups', label: 'Lookups per player', value: perPlayer ? f1(perPlayer) : '–', chg: perPlayer ? change(perPlayer, perBefore) : '', hint: 'Loads of the course list, each', now: perPlayer, before: perBefore, fmt: f1 })}
-    ${tile({ span: c.rangeName, pick: 'scans', label: 'Cards scanned', value: n(sum(U.scans.series)), chg: change(sum(U.scans.series), U.scans.prev), hint: 'Scorecard photos read', now: sum(U.scans.series), before: U.scans.prev })}
-    ${tile({ span: c.rangeName, pick: 'sent', label: 'Sent to the library', value: n(sum(U.sent.series)), chg: change(sum(U.sent.series), U.sent.prev), hint: 'New courses, cards and fixes', now: sum(U.sent.series), before: U.sent.prev })}
+  <div class="kpis">
+    ${tile({ span: c.rangeName, label: 'Average players a day', value: d.since ? f1(c.phonesAvg) : '–', chg: d.since ? change(c.phonesAvg, c.phonesPrevAvg) : '', hint: 'Opened the course list', now: c.phonesAvg, before: c.phonesPrevAvg, fmt: f1 })}
+    ${tile({ span: c.rangeName, label: 'Lookups per player', value: perPlayer ? f1(perPlayer) : '–', chg: perPlayer ? change(perPlayer, perBefore) : '', hint: 'Loads of the course list', now: perPlayer, before: perBefore, fmt: f1 })}
+    ${tile({ label: 'Busiest ' + each(d), value: best.v ? n(best.v) : '–', hint: best.i >= 0 ? longDay(d.buckets[best.i]) : 'No players yet', rows: best.v ? [['Busiest', best.v, n(best.v), 'teal'], ['Average', c.phonesAvg, f1(c.phonesAvg), 'was']] : null })}
+    ${tile({ label: (d.byMonth ? 'Months' : 'Days') + ' with a player', value: n(played), hint: 'of ' + n(counted_), rows: counted_ ? [['With', played, n(played), 'teal'], ['Without', counted_ - played, n(counted_ - played), 'was']] : null })}
   </div>
-  ${plotPanel(d, [M.players, M.lookups, M.scans, M.sent], 'players')}
+  ${panel('The year in players', `<div class="cal-wrap">${calendar(d.calendar)}</div>`, { aside: calLegend })}
   <div class="row r-1-1">
     ${panel('By weekday', weekShape(d), { aside: 'average players' })}
     ${panel('Who was counted', counted(d, c), { aside: countedAside })}
   </div>
-  ${panel('The year in players', `<div class="cal-wrap">${calendar(d.calendar)}</div>${calNote(d)}`, { aside: calLegend })}
   ${panel((d.byMonth ? 'Month by month' : 'Day by day'), `<table class="tbl days"><thead><tr><th>${d.byMonth ? 'Month' : 'Day'}</th><th class="c-bar"></th><th class="num">Players</th><th class="num">Lookups</th><th class="num">Scans</th><th class="num">Sent</th></tr></thead>
     <tbody>${pageOf(rows, o).map((r, i) => `<tr data-tip="${esc(longDay(r.b))}|Players\t${n(r.phones)}|Left out\t${n(r.left)}"><td>${esc(longDay(r.b))}</td><td class="c-bar"><span class="pbar" style="--d:${i * 35}ms"><span class="teal" style="width:${(100 * r.phones / widest).toFixed(1)}%"></span><span class="lo" style="width:${(100 * r.left / widest).toFixed(1)}%"></span></span></td><td class="num strong">${n(r.phones)}</td><td class="num">${n(r.searches)}</td><td class="num">${n(r.scans)}</td><td class="num">${n(r.sent)}</td></tr>`).join('')}</tbody></table>${pager(o, rows.length)}`, { cls: 'flush', aside: '<div class="legend"><span><i class="sw teal"></i>Players</span><span><i class="sw lo"></i>Left out</span></div>' })}
   ${means()}`;
@@ -602,13 +584,13 @@ function downloads(d, o, c) {
     ${tile({ span: c.rangeName, pick: 'all', on: true, label: 'Downloads, all apps', value: n(sum(c.dl)), chg: change(sum(c.dl), S.prev), hint: 'First installs, both stores', now: sum(c.dl), before: S.prev, cls: 'ink' })}
     ${S.apple.on ? tile({ span: c.rangeName, pick: 'ios', label: 'iPhone', value: n(sum(S.ios)), chg: change(sum(S.ios), sum(S.iosBefore)), hint: 'From the App Store', now: sum(S.ios), before: sum(S.iosBefore), cls: 'ios', foot: note('App Store', S.apple) }) : tile({ label: 'iPhone', value: '–', foot: note('App Store', S.apple) })}
     ${S.play.on ? tile({ span: c.rangeName, pick: 'android', label: 'Android', value: n(sum(S.android)), chg: change(sum(S.android), sum(S.androidBefore)), hint: n(S.uninstalls) + ' uninstalled', now: sum(S.android), before: sum(S.androidBefore), cls: 'android', foot: note('Google Play', S.play) }) : tile({ label: 'Android', value: '–', foot: note('Google Play', S.play) })}
-    ${tile({ label: 'All time', value: n(S.total), hint: 'Every app, since launch' })}
+    ${tile({ label: 'All time', value: n(S.total), hint: 'Every app, since launch', rows: [['iPhone', sum(apps.map(a => a.ios)), n(sum(apps.map(a => a.ios))), 'ios'], ['Android', sum(apps.map(a => a.android)), n(sum(apps.map(a => a.android))), 'android']] })}
   </div>
   ${plotPanel(d, metrics, 'all')}
-  <p class="fine under">Stores report a day or two late${S.latest ? `. Latest: ${esc(dayLabel(S.latest))}` : ''}.</p>
+  ${S.latest ? `<p class="fine under">Stores have reported up to ${esc(dayLabel(S.latest))}.</p>` : ''}
   <div class="row r-2-1">
-    ${panel('App by app', `<table class="tbl"><thead><tr><th>App</th><th class="num">${esc(c.rangeName)}</th><th class="num">Change</th><th class="c-trend">Trend</th><th class="num c-x">iPhone</th><th class="num c-x">Android</th><th class="num c-x">On Android now</th><th class="num">All time</th></tr></thead>
-    <tbody>${apps.map((a, i) => `<tr${a.name === 'Pencil' ? ' class="me"' : ''}><td><span class="nm">${esc(a.name)}</span><span class="share" style="--d:${i * 60}ms"><span style="width:${(100 * sum(a.series) / top).toFixed(1)}%"></span></span></td><td class="num">${n(sum(a.series))}</td><td class="num">${change(sum(a.series), a.prev)}</td><td class="c-trend">${spark(c.reported(a.series), 'ink', 120, 22)}</td><td class="num c-x">${a.hasIos ? n(a.ios) : '<span class="dim">–</span>'}</td><td class="num c-x">${a.hasAndroid ? n(a.android) : '<span class="dim">–</span>'}</td><td class="num c-x">${a.active != null ? n(a.active) : '<span class="dim">–</span>'}</td><td class="num strong">${n(a.ios + a.android)}</td></tr>`).join('')}</tbody></table>`, { cls: 'flush' })}
+    ${panel('App by app', `<table class="tbl"><thead><tr><th>App</th><th class="num">${esc(c.rangeName)}</th><th class="num">Change</th><th class="num c-x">iPhone</th><th class="num c-x">Android</th><th class="num c-x">On Android now</th><th class="num">All time</th></tr></thead>
+    <tbody>${apps.map((a, i) => `<tr${a.name === 'Pencil' ? ' class="me"' : ''}><td><span class="nm">${esc(a.name)}</span><span class="share" style="--d:${i * 60}ms"><span style="width:${(100 * sum(a.series) / top).toFixed(1)}%"></span></span></td><td class="num">${n(sum(a.series))}</td><td class="num">${change(sum(a.series), a.prev)}</td><td class="num c-x">${a.hasIos ? n(a.ios) : '<span class="dim">–</span>'}</td><td class="num c-x">${a.hasAndroid ? n(a.android) : '<span class="dim">–</span>'}</td><td class="num c-x">${a.active != null ? n(a.active) : '<span class="dim">–</span>'}</td><td class="num strong">${n(a.ios + a.android)}</td></tr>`).join('')}</tbody></table>`, { cls: 'flush' })}
     ${panel('Where from', where(S.places), { aside: c.rangeName })}
   </div>`;
 }
@@ -623,7 +605,7 @@ export function render(d, o = { view: 'overview', days: d.range, tab: 'waiting',
   const dock = Object.entries(views).map(([k, [label]]) => `<a class="di" href="${link(o, { view: k, page: 1, tab: 'waiting' })}" aria-label="${label}"${k === o.view ? ' aria-current="page"' : ''}>${tile(icon(k), label, k === 'courses' && waiting ? `<b class="badge">${n(waiting)}</b>` : '')}</a>`).join('')
     + `<span class="sep" aria-hidden="true"></span><form method="post" action="${link(o).replace('/admin', '/admin/refresh')}"><button class="di" type="submit" aria-label="Refresh stores">${tile(icon('refresh'), updated ? 'Refresh · read ' + esc(when(updated)) : 'Refresh stores')}</button></form>`;
   const range = o.view === 'courses' ? '' : `<nav class="range" aria-label="Range">${RANGES.map(r => `<a href="${link(o, { days: r, page: 1 })}"${r === d.range ? ' aria-current="page"' : ''}>${{ 7: '7D', 30: '30D', 90: '90D', 365: '1Y' }[r]}</a>`).join('')}</nav>`;
-  const sub = o.view === 'courses' ? 'The shared course library' : o.view === 'downloads' ? `Every app, last ${c.rangeName}, against the ${c.rangeName} before` : `Players only, last ${c.rangeName}, against the ${c.rangeName} before`;
+  const sub = o.view === 'courses' ? 'The shared course library' : o.view === 'downloads' ? `Every app, last ${c.rangeName}` : `Real players only, last ${c.rangeName}`;
   return `<!doctype html>
 <html lang="en-AU">
 <head>
@@ -755,14 +737,6 @@ h1 { margin: 0; font: 400 30px/1.1 var(--num); letter-spacing: -.01em; }
 .k-foot { color: var(--muted); font-size: 12px; margin-top: 4px; }
 .k-hint { color: var(--muted); font-size: 12px; line-height: 1.35; margin-top: 3px; }
 .chg { font-size: 12.5px; color: var(--muted); } .chg.up { color: var(--up); } .chg.down { color: var(--down); }
-.spark { display: block; width: 100%; height: 28px; margin-top: 8px; overflow: visible; }
-.spark path { fill: none; stroke: var(--text2); stroke-width: 1.5; stroke-linejoin: round; }
-.spark path.wash { fill: var(--text2); stroke: none; opacity: .12; }
-.spark circle { fill: var(--text); }
-.spark.teal path { stroke: var(--teal); } .spark.teal circle { fill: var(--teal); }
-.spark.ios path { stroke: var(--ios); } .spark.ios circle { fill: var(--ios); }
-.spark.android path { stroke: var(--android); } .spark.android circle { fill: var(--android); }
-td .spark { height: 22px; margin: 0; width: 120px; }
 
 .row { display: grid; gap: 12px; margin-bottom: 12px; }
 .r-2-1 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
@@ -882,7 +856,6 @@ h3 { margin: 18px 0 6px; font-size: 12.5px; font-weight: 500; color: var(--text2
 .who .w-num { font-variant-numeric: tabular-nums; }
 .who .w-num em { font-style: normal; color: var(--muted); display: inline-block; min-width: 40px; text-align: right; }
 .who li:first-child .w-name, .who li:first-child .w-num { font-weight: 600; }
-.who .w-note { grid-column: 2 / -1; color: var(--muted); font-size: 12px; line-height: 1.35; }
 
 /* Day by day: a thin bar beside each day, players in colour and the left-out behind them in grey. */
 .sw.lo { background: var(--g2); }
@@ -984,7 +957,7 @@ a.pg:hover { color: var(--text); background: var(--hover); }
   .tbl.days .c-bar { width: 22%; } .pbar { min-width: 40px; }
   .tbl.days th, .tbl.days td { padding-left: 5px; padding-right: 5px; }
   .tbl th, .tbl td { padding: 9px 8px; } .tbl th:first-child, .tbl td:first-child { padding-left: 14px; } .tbl th:last-child, .tbl td:last-child { padding-right: 14px; }
-  .tbl.cl th:nth-child(2), .tbl.cl td:nth-child(2), .tbl.cl th:nth-child(3), .tbl.cl td:nth-child(3), .c-from, .c-wait, .c-trend, .c-x { display: none; }
+  .tbl.cl th:nth-child(2), .tbl.cl td:nth-child(2), .tbl.cl th:nth-child(3), .tbl.cl td:nth-child(3), .c-from, .c-wait, .c-x { display: none; }
   .tbl { font-size: 13px; } .s-kind { display: inline; }
   .panel:has(.tbl[data-keep]) th { display: table-cell; }
 }`;

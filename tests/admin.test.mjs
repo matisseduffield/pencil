@@ -99,7 +99,7 @@ test('days before players were told apart are shown as left out, not as players'
   assert.equal(d.usage.phones.series.reduce((a, b) => a + b, 0), 0);
   assert.equal(d.usage.scans.series.reduce((a, b) => a + b, 0), 0);
   assert.deepEqual(d.leftOut.all, { phones: 30, lookups: 81, scans: 8, sent: 0 });
-  assert.match(render(d, options(new URL('https://icant.golf/admin?days=365'))), /Before 14 Dec/);
+  assert.match(render(d, options(new URL('https://icant.golf/admin?view=players&days=365'))), /Before 14 Dec/);
 });
 
 test('the page shows the library and the activity, with nothing about the caller', async () => {
