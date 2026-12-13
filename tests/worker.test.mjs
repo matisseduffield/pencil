@@ -680,3 +680,24 @@ test('an error report from the app is kept once, blanked; a server error is kept
   await new Promise(done => setTimeout(done, 10));
   assert.equal(e.DB.raw.prepare("SELECT message FROM oops WHERE side = 'server'").get()?.message, 'Error: D1 down');
 });
+
+test('a card nobody filled in never reaches other players: an empty library course stays empty', async () => {
+  // 10 to 12 December 2026: seven map courses were given the app's starting card (every hole par 4) by players who
+  // tapped Save without typing anything, and everyone saw it.
+  const e = env();
+  seed(e.DB, [{ id: 'osmw7', name: 'Camas Meadows', par: [] }, { id: 'osmw8', name: 'Daniel Island Club', par: [] }, { id: 'osmw6', name: 'Elk Ridge', par: [] }]);
+  const send = (id, par, more = {}) => call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ for: id, name: 'Any name', par, ...more }) }).then(body);
+  const holes = id => e.DB.raw.prepare('SELECT holes FROM courses WHERE id = ?').get(id).holes;
+  // Blank: kept on the sender's phone only. The library takes no notice of it at all.
+  assert.equal((await send('osmw7', PAR.map(() => 4))).filled, false);
+  assert.equal(holes('osmw7'), 0);
+  assert.equal(e.DB.raw.prepare('SELECT COUNT(*) AS n FROM fixes').get().n, 0);
+  // One hole changed: not shown to anyone, but kept as a correction for a look.
+  assert.equal((await send('osmw8', [3, 4, 4, 4, 4, 4, 4, 4, 4])).filled, false);
+  assert.equal(holes('osmw8'), 0);
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM fixes WHERE course = 'osmw8'").get().n, 1);
+  // A card somebody did fill in goes in as before; so does every hole par 4 when the rest of the card is there.
+  assert.equal((await send('osmw6', PAR)).filled, true);
+  assert.equal(holes('osmw6'), 18);
+  assert.equal((await send('osmw7', PAR.map(() => 4), { si: PAR.map((_, i) => i + 1) })).filled, true);
+});

@@ -13,7 +13,7 @@
 // Every verdict is kept in `vetting`, so nothing is looked at twice; the owner's own choice on the dashboard wins.
 import Anthropic from '@anthropic-ai/sdk';
 import L from '../src/lib.js';
-import { doubts } from './rules.mjs';
+import { doubts, untouched } from './rules.mjs';
 import { tellingWords, rudeName } from './agree.mjs';
 import { PAIRS } from './letters.mjs';
 
@@ -36,9 +36,6 @@ export function oddness(word) {
   for (let i = 0; i + 1 < s.length; i++) sum += parseInt(PAIRS[at(s[i])][at(s[i + 1])], 36);
   return sum / 3 / (s.length - 1);
 }
-// How many holes are still the par 4 the app starts every hole on, when nothing else was filled in either
-// (no stroke index, no tee details); -1 if something was.
-const untouched = data => ((data.si && data.si.some(v => v)) || (data.tees || []).some(t => t.m || t.rating || t.slope) ? -1 : data.par.filter(p => p === 4).length);
 // `age` is how many days ago the course was sent, `fixes` how many corrections wait for it.
 export function plainlyJunk(name, data, { age = 0, fixes = 0 } = {}) {
   if (TEST_WORDS.test(name)) return 'Test name';
