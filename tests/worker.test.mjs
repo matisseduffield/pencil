@@ -198,6 +198,14 @@ test('saving a card with nothing changed sends no correction, and a tee keeps th
   assert.deepEqual([fix.tees[0].name, fix.tees[0].slope, fix.tees[1].name], ['Mens', 124, 'Blue']);
 });
 
+test('a correction remembers whether it was scanned or typed', async () => {
+  const e = env();
+  const send = (id, more) => call(e, '/api/courses', { method: 'POST', body: JSON.stringify({ fix: id, name: 'Any name', par: [5, ...PAR.slice(1)], ...more }) });
+  await send('riverside0000000', { src: 'scan' });
+  await send('lakeside00000000', {});
+  assert.deepEqual(e.DB.raw.prepare('SELECT course, how FROM fixes ORDER BY course').all().map(r => [r.course, r.how]), [['lakeside00000000', 'user'], ['riverside0000000', 'scan']]);
+});
+
 // The library deciding for itself (worker/agree.mjs), switched on by AUTO_FROM.
 const ON = { AUTO_FROM: '2026-01-01', PLACE_FROM: '2026-01-01' };
 // A clean read of Mount Osmond's card: nothing in doubt, its name printed, and an index the library lacks.
