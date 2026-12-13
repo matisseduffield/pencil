@@ -135,7 +135,7 @@ struct LockScreen: View {
     }
 }
 
-/// Your card in the order played, a bar a hole, in the app's colours; the hole on screen stands taller.
+/// Your card in the order played, a bar a hole, in the app's colours; the hole being played stands taller.
 struct Strip: View {
     let strip: String
     let at: Int

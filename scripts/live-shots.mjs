@@ -110,10 +110,5 @@ for (const [name, thru, on, par] of SHOTS) {
   adb('shell cmd statusbar collapse');
   await wait(800);
 }
-// The last one again on the lock screen (the emulator has none until it is given one).
-adb('shell locksettings set-disabled false');
-adb('shell input keyevent KEYCODE_SLEEP'); await wait(2000);
-adb('shell input keyevent KEYCODE_WAKEUP'); await wait(4000);
-shot('7-lock-screen');
 console.log(adb(`shell dumpsys notification --noredact | grep -A40 "pkg=${PKG}" | head -80`));
 ws.close();
