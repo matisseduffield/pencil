@@ -92,6 +92,16 @@ test('only players are counted: test devices, the owner and scripts each go on a
   assert.deepEqual(adds, ['add', 'add-robot']);
 });
 
+test('days before players were told apart are shown as left out, not as players', async () => {
+  const e = env();
+  e.DB.raw.prepare("INSERT INTO daily VALUES ('2026-12-10', 'search', 30, 81), ('2026-12-10', 'scan', 8, 8)").run();
+  const d = await gather(e, 365);
+  assert.equal(d.usage.phones.series.reduce((a, b) => a + b, 0), 0);
+  assert.equal(d.usage.scans.series.reduce((a, b) => a + b, 0), 0);
+  assert.deepEqual(d.leftOut.all, { phones: 30, lookups: 81, scans: 8, sent: 0 });
+  assert.match(render(d, options(new URL('https://icant.golf/admin?days=365'))), /Before 14 Dec/);
+});
+
 test('the page shows the library and the activity, with nothing about the caller', async () => {
   const e = env();
   e.DB.raw.prepare("INSERT INTO courses (id, name, name_lc, holes, data, status, src, created, who) VALUES ('n1', 'Pine <b>Valley</b>', 'pine valley', 18, '{}', 'new', 'user', '2026-12-07', 'abcdef0123')").run();

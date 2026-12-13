@@ -14,6 +14,9 @@ import { saltOf, network, ownerIsHere } from './who.mjs';
 const TZ = 'Australia/Adelaide';
 const RANGES = [7, 30, 90, 365];
 const LEFT_OUT = ['robot', 'owner', 'other', 'all'];
+// Players were told apart from test devices, the owner and scripts from this day on (worker/who.mjs went live on
+// the 13th, part of the way through it). The days before are everyone together: shown as left out, not as players.
+const SORTED_FROM = '2026-12-14';
 const sum = a => a.reduce((x, y) => x + y, 0);
 const day = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
 
@@ -146,6 +149,7 @@ export async function gather(env, range = 30) {
   const daily = await all(env, 'SELECT day, kind, callers, requests FROM daily WHERE day >= ? ORDER BY day', useFrom);
   const live = await all(env, "SELECT substr(key, 1, instr(key, ':') - 1) AS kind, COUNT(*) AS callers, SUM(n) AS requests FROM limits WHERE day = ? AND key NOT LIKE '%:all' GROUP BY 1", today);
   for (const r of live) daily.push({ day: today, ...r });
+  for (const r of daily) if (r.day < (env.SORTED_FROM || SORTED_FROM) && ['search', 'scan', 'add'].includes(r.kind)) r.kind += '-all';
   const since = (await one(env, 'SELECT MIN(day) AS d FROM daily')).d || (live.length ? today : null);
   const useSeries = (kind, field, list) => list.map(b => daily.filter(r => r.kind === kind && keyOf(r.day) === b).reduce((s, r) => s + (r[field] || 0), 0));
   // Days with numbers in them (not chart bars: in the year view a bar is a month).
@@ -474,7 +478,7 @@ const WHO = [
   ['robot', 'Store test devices', 'Google Play and App Review opening each upload.'],
   ['owner', 'You', 'Any connection you open this page from.'],
   ['other', 'Not Pencil', 'Scripts, crawlers and browsers.'],
-  ['all', 'Before 13 Dec', 'Everyone together: not told apart yet.'],
+  ['all', 'Before 14 Dec', 'Everyone together, mostly test devices and you.'],
 ];
 function counted(d, c) {
   const v = { player: sum(c.U.phones.series), ...Object.fromEntries(LEFT_OUT.map(g => [g, d.leftOut[g].phones])) };

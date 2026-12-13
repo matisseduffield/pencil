@@ -12,7 +12,7 @@ import { memoryDb, seed, DEMO_COURSES } from './d1.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const out = path.resolve(process.argv[2] || path.join(here, '../design/admin'));
-const env = { DB: memoryDb(), ADMIN_OPEN: 'local', ASC_ISSUER: 'x', ASC_KEY_ID: 'x', ASC_KEY: 'x', ASC_VENDOR: 'x', PLAY_KEY: '{}', PLAY_BUCKET: 'x' };
+const env = { DB: memoryDb(), ADMIN_OPEN: 'local', SORTED_FROM: '2000-01-01', ASC_ISSUER: 'x', ASC_KEY_ID: 'x', ASC_KEY: 'x', ASC_VENDOR: 'x', PLAY_KEY: '{}', PLAY_BUCKET: 'x' };
 seed(env.DB, DEMO_COURSES);
 const db = env.DB.raw, day = k => new Date(Date.now() + k * 86400000).toISOString().slice(0, 10);
 // Made-up history: phones a day, a few courses and corrections, and downloads for four apps.
