@@ -253,9 +253,11 @@ main > section + section { padding-block: 0 40px; }
   .gallery { --gh: 300px; --pad: 16px; gap: 12px; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
   .gallery img { border-radius: 16px; }
   .gallery:focus-visible { outline-offset: -2px; }
-  .foot { flex-direction: column; align-items: flex-start; gap: 0; }
-  .foot .who { gap: 0 14px; }
-  .foot .who .brand { flex-basis: 100%; }
+  /* The foot sits in the middle, like the name and the stores at the top. */
+  .foot { flex-direction: column; align-items: center; gap: 0; padding-block: 24px 36px; text-align: center; }
+  .foot .who { flex-direction: column; gap: 0; }
+  .foot .brand { min-height: 36px; }
+  .foot nav { justify-content: center; margin-top: 2px; }
 }
 @media (max-width: 560px) {
   .stores { --bh: min(52px, calc((100vw - 48px) / 6.36)); display: grid; grid-template-columns: repeat(2, auto); justify-content: center; margin-top: 32px; }
