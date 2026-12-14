@@ -316,6 +316,14 @@ There is no "More apps" row: the privacy policy says what the home page links to
 - `site/img/panel-0..8.webp`: the store pictures as teloone.au shows them (the wide one first). 0, 1 and 3
   were made again from the app on 12 December 2026 because the store's then still showed the Card page the app no longer has (the store's own, `store/ios/screenshots` and `store/play`, were replaced with the same three the same day);
   the rest are teloone.au's files.
+  The stores' own pictures (`store/ios/screenshots`, `store/play`) were all made again on 14 December 2026 from
+  1.1.11, every one upright: the App Store turns a wide picture on its side when the rest of the set is upright.
+  Each is laid out in its final pixels with the screens photographed at the size they are shown, so nothing is
+  scaled afterwards. The site's panels are still the earlier set.
+  `store/ios/header/` holds the App Store's product page header (iOS 27 and later): a 3840 x 1646 picture and a
+  ten second loop of the same card filling in, headline inside Apple's safe area. fastlane does not send these: the
+  `ios-listing` workflow's `header-send` does (`store/ios/header.mjs`), putting the video on a version that is
+  still open, or sending it for review on its own when none is.
 Picture addresses carry `?v=1`; change it when a picture changes. The design boards of the home page
 (`SiteHome`, `SiteHomePhone`) are still the old page: `scripts/boards.mjs` reads only `styles.css`, and
 `design/site-assets.json` lists the old pictures.

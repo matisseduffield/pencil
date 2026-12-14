@@ -1,3 +1,2 @@
-The live score now follows the hole you're playing.
-Your average now shows against par, so every course compares fairly.
+The course library now covers the whole world.
 Bug fixes and improvements.

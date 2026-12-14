@@ -228,18 +228,14 @@ main > section + section { padding-block: 0 40px; }
 .promise strong { font-size: 1rem; font-weight: 600; line-height: 1.25; }
 .promise span { color: var(--muted); font-size: .88rem; line-height: 1.4; text-wrap: pretty; }
 
-/* ---- the foot: who makes it, where to write, and the notices the site owes its readers ---- */
-.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px; margin-top: 16px; padding-block: 18px 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+/* ---- the foot: who makes it and where to write ---- */
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 32px; margin-top: 16px; padding-block: 18px 32px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
 .foot .who { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
 .foot .brand { gap: 8px; font-size: .98rem; }
 .foot .face { width: 22px; height: 22px; }
 .foot nav a { font-size: .9rem; }
 .foot nav { flex-wrap: wrap; gap: 0 22px; }
 .foot[id] { scroll-margin-top: 16px; }
-.notes { padding-bottom: 32px; color: color-mix(in srgb, var(--muted) 82%, var(--bg)); font-size: .8rem; line-height: 1.55; }
-.notes p + p { margin-top: 10px; }
-.notes a { color: inherit; font-weight: 400; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--muted) 50%, transparent); }
-@media (hover: hover) { .notes a:hover { color: var(--ink); } }
 .face-eyes { transform-box: fill-box; transform-origin: center; }
 
 /* ---- narrower windows ---- */
@@ -257,9 +253,11 @@ main > section + section { padding-block: 0 40px; }
   .gallery { --gh: 300px; --pad: 16px; gap: 12px; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
   .gallery img { border-radius: 16px; }
   .gallery:focus-visible { outline-offset: -2px; }
-  .foot { flex-direction: column; align-items: flex-start; gap: 0; }
-  .foot .who { gap: 0 14px; }
-  .foot .who .brand { flex-basis: 100%; }
+  /* The foot sits in the middle, like the name and the stores at the top. */
+  .foot { flex-direction: column; align-items: center; gap: 0; padding-block: 24px 36px; text-align: center; }
+  .foot .who { flex-direction: column; gap: 0; }
+  .foot .brand { min-height: 36px; }
+  .foot nav { justify-content: center; margin-top: 2px; }
 }
 @media (max-width: 560px) {
   .stores { --bh: min(52px, calc((100vw - 48px) / 6.36)); display: grid; grid-template-columns: repeat(2, auto); justify-content: center; margin-top: 32px; }
