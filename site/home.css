@@ -228,18 +228,14 @@ main > section + section { padding-block: 0 40px; }
 .promise strong { font-size: 1rem; font-weight: 600; line-height: 1.25; }
 .promise span { color: var(--muted); font-size: .88rem; line-height: 1.4; text-wrap: pretty; }
 
-/* ---- the foot: who makes it, where to write, and one line of credit for the course data ---- */
-.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 32px; margin-top: 16px; padding-block: 18px 36px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+/* ---- the foot: who makes it and where to write ---- */
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 32px; margin-top: 16px; padding-block: 18px 32px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
 .foot .who { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
 .foot .brand { gap: 8px; font-size: .98rem; }
 .foot .face { width: 22px; height: 22px; }
 .foot nav a { font-size: .9rem; }
 .foot nav { flex-wrap: wrap; gap: 0 22px; }
 .foot[id] { scroll-margin-top: 16px; }
-.credit { display: flex; flex-wrap: wrap; gap: 0 18px; flex-basis: 100%; margin-top: 6px; color: color-mix(in srgb, var(--muted) 72%, var(--bg)); font-size: .78rem; line-height: 1.7; }
-.credit span { white-space: nowrap; }
-.credit a { color: inherit; font-weight: 400; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--muted) 40%, transparent); }
-@media (hover: hover) { .credit a:hover { color: var(--ink); } }
 .face-eyes { transform-box: fill-box; transform-origin: center; }
 
 /* ---- narrower windows ---- */
