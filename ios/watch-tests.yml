@@ -1,0 +1,33 @@
+# The watch app's tap-through tests, kept out of project.yml so the project that ships has no test
+# target and keeps the schemes Xcode makes for it. `xcodegen generate --spec watch-tests.yml` makes
+# PencilWatchTests.xcodeproj: everything in project.yml, plus the tests and a scheme that runs them
+# (WatchUITests/FlowTests.swift, run by .github/workflows/watch.yml).
+name: PencilWatchTests
+include:
+  - project.yml
+targets:
+  PencilWatchUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    deploymentTarget: "11.0"
+    sources:
+      - path: WatchUITests
+    dependencies:
+      - target: PencilWatch
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.matisseduffield.pencil.watchkitapp.uitests
+        TEST_TARGET_NAME: PencilWatch
+        SDKROOT: watchos
+        TARGETED_DEVICE_FAMILY: "4"
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  WatchTests:
+    build:
+      targets:
+        PencilWatch: all
+        PencilWatchUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - PencilWatchUITests

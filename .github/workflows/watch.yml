@@ -15,6 +15,7 @@ on:
       - "ios/Shell/WatchLink.swift"
       - "ios/Shell/Shell.swift"
       - "ios/project.yml"
+      - "ios/watch-tests.yml"
       - "ios/watch-shots.sh"
       - "src/lib.js"
       - "scripts/watch-fixtures.mjs"
@@ -94,7 +95,8 @@ jobs:
         run: |
           cd ios
           set -o pipefail
-          TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test -project "$APP.xcodeproj" -scheme WatchTests \
+          xcodegen generate --spec watch-tests.yml
+          TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test -project PencilWatchTests.xcodeproj -scheme WatchTests \
             -destination "platform=watchOS Simulator,id=$ID" -derivedDataPath build \
             CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > test.log 2>&1 \
             || { grep -E "error:|error |XCTAssert|failed|Test Case|TEST" test.log | sort -u | tail -80; exit 1; }

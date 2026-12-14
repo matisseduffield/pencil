@@ -114,32 +114,3 @@ targets:
         # Apple Watch only.
         TARGETED_DEVICE_FAMILY: "4"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-  # Taps through the watch app on a watch simulator, as a player would: a group scores a hole, a swipe
-  # goes to the next, a round is finished (WatchUITests/FlowTests.swift, run by .github/workflows/watch.yml).
-  # Never part of the app that ships.
-  PencilWatchUITests:
-    type: bundle.ui-testing
-    platform: watchOS
-    deploymentTarget: "11.0"
-    sources:
-      - path: WatchUITests
-    dependencies:
-      - target: PencilWatch
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.matisseduffield.pencil.watchkitapp.uitests
-        TEST_TARGET_NAME: PencilWatch
-        SDKROOT: watchos
-        TARGETED_DEVICE_FAMILY: "4"
-        GENERATE_INFOPLIST_FILE: YES
-schemes:
-  # Only for those taps. The apps themselves are built by the schemes Xcode makes for each target.
-  WatchTests:
-    build:
-      targets:
-        PencilWatch: all
-        PencilWatchUITests: [test]
-    test:
-      config: Debug
-      targets:
-        - PencilWatchUITests
