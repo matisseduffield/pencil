@@ -46,7 +46,8 @@ struct RoundPages: View {
 
     init(card: Card) {
         self.card = card
-        var first = card.playing
+        // The hole being played, or the one the phone has open if that is further on (a hole was skipped).
+        var first = min(max(card.playing, card.at), max(card.holes.count - 1, 0))
         #if DEBUG
         if let k = Demo.number("-hole") { first = k }
         #endif

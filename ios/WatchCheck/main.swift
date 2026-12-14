@@ -50,7 +50,6 @@ for f in fixtures {
     same(card.played, e.played, "\(f.name): holes played")
     same(card.everyoneDone, e.everyoneDone, "\(f.name): everyone done")
     same(card.playing, e.playing, "\(f.name): the hole being played")
-    same(card.playing, card.at, "\(f.name): the hole the phone says is being played")
     for p in players {
         for k in card.holes.indices {
             let got = card.keys(p, k).map { key -> String in

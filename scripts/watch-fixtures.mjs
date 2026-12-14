@@ -36,7 +36,7 @@ export const rounds = {
   'started on the 10th': [round([
     { name: 'Jo', s: [null, null, null, null, null, null, null, null, null, 5, 3, 6, 4, null, null, null, null, null] },
     { name: 'Sam', me: true, s: [null, null, null, null, null, null, null, null, null, 4, 4, 5, 5, 4, null, null, null, null] },
-  ], { start: 9 }), 'yd'],
+  ], { start: 9, hole: 9 }), 'yd'],
   'the front nine only': [round(three(), { play: 'front' }), 'yd'],
   'the back nine only, started there': [round([{ name: 'Sam', me: true, s: [null, null, null, null, null, null, null, null, null, 4, 2, 7, null, null, null, null, null, null] }], { play: 'back' }), 'm'],
   'a course with no card yet: some holes have no par': [round([
