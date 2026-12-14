@@ -307,6 +307,8 @@
     if (card) P.lib.add(Object.assign({ for: card.id }, card));
     P.review(st);
   }
+  // Finish asked for on the watch (src/app/00-shared.js).
+  P.finishRound = finish;
 
   P.views.round = {
     tpl: 'Main',
@@ -327,6 +329,7 @@
         var row = r.players[sel].s, clear = row[h] === v;
         ui.more = false;
         P.app.tick();
+        P.touch(r, sel, h);
         ctx.update(function () {
           row[h] = clear ? null : v;
           if (!clear && st.settings.after === 'next') ui.sel = L.nextPlayer(r, h, sel);
@@ -388,20 +391,19 @@
           color: col, tint: col + '22', cls: S.mark(st, v, par), pick: onPick
         };
       }
-      var dial = [], v, top = base + 4;
-      for (v = 1; v <= top; v++) (function (v) {
-        var word = !par ? '' : stb ? pts(L.points(v, par, sf[sel].shots[h])) : L.wordFor(v, par);
-        dial.push(key(v, word, v + (word ? ', ' + word : ''), function () { pick(v); }, current === v));
-      })(v);
-      // In Stableford nobody counts past the score that earns nothing: picking up records exactly that score.
-      var wipe = par ? par + 2 + (stb ? sf[sel].shots[h] : 0) : null;
-      if (stb && wipe != null && wipe > top) dial.push(key(wipe, 'Pick up', 'Pick up, no points', function () { pick(wipe); }, current === wipe));
-      var past = current != null && current > top && !(stb && current === wipe);
-      dial.push(Object.assign(key(past ? current : top + 1, past ? 'Add one' : 'More', 'One more stroke', function () {
-        var row = r.players[sel].s;
-        P.app.tick();
-        ctx.update(function () { row[h] = Math.min(30, Math.max(top, row[h] || 0) + 1); });
-      }, past), past ? {} : { n: '+', color: '#A0A0A3', tint: '#A0A0A322', cls: '' }));
+      // The row itself is worked out in lib.js (L.scoreKeys), which the watch's row is checked against.
+      var top = base + 4;
+      var dial = L.scoreKeys(r, sel, h).map(function (k) {
+        if (k.kind === 'pickUp') return key(k.value, k.word, 'Pick up, no points', function () { pick(k.value); }, current === k.value);
+        if (k.kind === 'score') return key(k.value, k.word, k.value + (k.word ? ', ' + k.word : ''), function () { pick(k.value); }, current === k.value);
+        var past = k.label !== '+';
+        return Object.assign(key(past ? current : top + 1, k.word, 'One more stroke', function () {
+          var row = r.players[sel].s;
+          P.app.tick();
+          P.touch(r, sel, h);
+          ctx.update(function () { row[h] = Math.min(30, Math.max(top, row[h] || 0) + 1); });
+        }, past), past ? {} : { n: '+', color: '#A0A0A3', tint: '#A0A0A322', cls: '' });
+      });
       var focus = current == null ? base : current;
       // Keep the lit score in the middle of the row whenever the screen is drawn.
       setTimeout(function () {
