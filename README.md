@@ -14,7 +14,7 @@ stored again and that list updated. Privacy and Terms are far too long for a boa
 
 ## Layout
 
-- `src/lib.js`: the rules (score colours and marks, totals, handicap arithmetic, dates). No DOM. Tested by `node --test`.
+- `src/lib.js`: the rules (score colours and marks, totals, handicap arithmetic, dates, the row of scores, the round as a watch gets it). No DOM. Tested by `node --test`.
 - `src/engine.js`: saved state (`localStorage` key `pencil.v1`), addresses (`#/rounds`, `#/course/<id>`) and drawing a view.
 - `src/views/*.html`: one template a screen, taken from the design boards. `{{dotted.names}}`, `<sc-for>`, `<sc-if>`.
   A leading `<style>` holds rules for that view only, each prefixed `.v-Name`.
@@ -129,6 +129,9 @@ The screens are web code in `web/`. The app around them (Android now, iPhone nex
   - app to page: `{type:'info', version, location, camera}` after hello and whenever it may have changed. The
     last two say what the phone has already allowed, so nearby courses can load and the camera can come on
     without asking again.
+  - for a watch (the iPhone app only, see "The Apple Watch app"): `info` carries `watch: true` when a paired watch
+    has Pencil on it; the page then sends `{type:'watch', round}` (the round as `L.watchCard` makes it, or null)
+    whenever it changes, takes `{type:'watch', edits}` back, and answers `{type:'watchSeen', n}`.
 - **Insets.** The screens draw edge to edge and read `--sat` and `--sab` (top and bottom, in CSS pixels). The
   iPhone gets them from `env(safe-area-inset-*)`; the Android app sets them before the page starts.
 - **Outside links** (`https://icant.golf/privacy/`, `/terms/`, openstreetmap.org, `mailto:`) open outside the app.
@@ -256,6 +259,42 @@ Bundle id `com.matisseduffield.pencil`, iPhone only, iOS 17 or later, dark only.
   "After three finished 18-hole rounds" and the reviewer notes' "A round of fewer than 18 holes ... does not count
   toward the handicap" in `store/ios/`, and set `P.storeUrl` (`src/app/60-misc.js`) so About's Rate button opens
   the listing (then add to the privacy policy that Rate opens the store page).
+
+## The Apple Watch app
+
+`ios/Watch/` is Pencil on Apple Watch: a small SwiftUI app that scores the round that is on in the iPhone app. A
+watch cannot show the phone's screens, so these are drawn to match them, with the same two typefaces
+(`ios/Watch/Fonts`, the files of `src/fonts` as TTF) and colours. It rides inside the iPhone app (target
+`PencilWatch` in `ios/project.yml`, bundle `com.matisseduffield.pencil.watchkitapp`, watchOS 11 or later), so there
+is one listing and one download. A round is started on the phone; the watch never chooses a course or players.
+
+- **Screens** (`Screens.swift`): one screen a hole, with its number, par and length, and every player with where
+  they stand. A tap on a name opens that player's row of scores: par in the middle, one score either side, a swipe
+  sideways for the rest, as on the phone; the next player still without a score follows by itself. Playing alone,
+  the row is on the hole screen. Holes are pages one above the other (a swipe up or the crown), so a sideways swipe
+  always belongs to the scores. After the last hole: the total and Finish, or "Save 7 holes" for a round cut short.
+  Everything is drawn on a 208-point-wide design and scaled to the watch.
+- **The rules, once more** (`Rules.swift`, Foundation only): where a player stands, the strip, Stableford points
+  and the row of scores, written again in Swift. `scripts/watch-fixtures.mjs` makes test rounds with the answers
+  `src/lib.js` gives, and `ios/WatchCheck/main.swift` works each one out again and fails on any difference. The
+  row of scores itself is `L.scoreKeys`, which the phone's hole screen draws too, so there is one definition of it.
+- **Staying in step** (`Store.swift` on the watch, `ios/Shell/WatchLink.swift` on the phone, WatchConnectivity:
+  straight between the two devices, no server). The page sends the round as `L.watchCard` makes it (the holes in
+  the order played, every score), only when the app says a paired watch has Pencil on it. A score tapped on the
+  watch is saved there first and shown at once, so it works with the phone out of reach; it goes to the phone
+  with a number that only rises, again and again until the phone's next copy of the round says it has it (`ack`).
+  On the phone the shell keeps those scores on disk until the page has taken them (`watchSeen`), because they can
+  arrive while the app is asleep with no page running. `L.watchApply` adds them to the round: a score the phone
+  changed after it was tapped on the watch is not undone when the watch's copy arrives late (`P.touch` remembers
+  when, under `pencil.watch`), and Finish on the watch finishes the round as the phone's own button does.
+- **In the watch's widget stack** the system already shows the iPhone's lock-screen score by itself. A tap on it
+  opens the watch app (`WKSupportsLiveActivityLaunchAttributeTypes`). It has no layout of Pencil's own yet.
+- **Checking it**: `.github/workflows/watch.yml` runs on pull requests that touch any of this. It checks the rules,
+  builds the watch app and the iPhone app that carries it for the simulator, and takes pictures of every screen on
+  a watch simulator (`ios/watch-shots.sh`; a debug build takes a made-up round from `-demo`, so no phone is needed
+  beside it). The pictures are in the log as `SHOT` lines and in the run's files. What a simulator cannot show is
+  the link between a real phone and a real watch: that needs a round with both, through TestFlight.
+- Not there yet: starting a round on the watch, giving a hole its par on the watch, a complication, Wear OS.
 
 ## The website
 
