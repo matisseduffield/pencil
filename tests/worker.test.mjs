@@ -766,3 +766,33 @@ test('a card nobody filled in never reaches other players: an empty library cour
   assert.equal(holes('osmw6'), 18);
   assert.equal((await send('osmw7', PAR.map(() => 4), { si: PAR.map((_, i) => i + 1) })).filled, true);
 });
+
+test('the download link sends a phone to its own store, and anything else to the page with both', async () => {
+  const { storeFor, STORES } = await import('../worker/worker.mjs');
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 410.0.0.0';
+  const ANDROID = 'Mozilla/5.0 (Linux; Android 16; CPH2699 Build/BP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36 Instagram 410.0.0.0';
+  const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15';
+  assert.equal(storeFor(IPHONE), STORES.apple);
+  assert.equal(storeFor('Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)'), STORES.apple);
+  assert.equal(storeFor(ANDROID), STORES.play);
+  for (const ua of [MAC, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'facebookexternalhit/1.1', '', undefined]) assert.equal(storeFor(ua), '');
+
+  const seen = [];
+  const e = { ASSETS: { fetch: async req => { seen.push(new URL(req.url).pathname); return new Response('<h1>Pencil</h1>', { headers: { 'content-type': 'text/html' } }); } } };
+  for (const path of ['/download', '/download/']) {
+    const apple = await call(e, path, { headers: { 'user-agent': IPHONE } });
+    assert.equal(apple.status, 302);
+    assert.equal(apple.headers.get('location'), 'https://apps.apple.com/app/id6840923291');
+    assert.equal(apple.headers.get('cache-control'), 'no-store');
+    const play = await call(e, path, { headers: { 'user-agent': ANDROID } });
+    assert.equal(play.status, 302);
+    assert.equal(play.headers.get('location'), 'https://play.google.com/store/apps/details?id=com.matisseduffield.pencil');
+  }
+  assert.deepEqual(seen, [], 'a phone never loads the page');
+  const desk = await call(e, '/download', { headers: { 'user-agent': MAC } });
+  assert.equal(desk.status, 200);
+  assert.match(await desk.text(), /Pencil/);
+  // Only the download link looks at the browser: a phone still gets the home page.
+  assert.equal((await call(e, '/', { headers: { 'user-agent': IPHONE } })).status, 200);
+  assert.deepEqual(seen, ['/download', '/']);
+});

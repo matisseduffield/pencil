@@ -43,9 +43,27 @@ const TEE_WORDS = ['black', 'blue', 'white', 'yellow', 'red', 'green', 'gold', '
 const MAX_PHOTO = 3 * 1024 * 1024;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
+// icant.golf/download is the one link to hand out. A phone goes straight to its own store; anything else (a
+// computer, an iPad that says it is a Mac, a link preview) gets the page in site/download with both badges.
+// The browser type in the request is read for this one answer and nothing is kept.
+export const STORES = {
+  apple: 'https://apps.apple.com/app/id6840923291',
+  play: 'https://play.google.com/store/apps/details?id=com.matisseduffield.pencil',
+};
+export function storeFor(agent) {
+  const ua = String(agent || '');
+  if (/\b(iPhone|iPad|iPod)\b/.test(ua)) return STORES.apple;
+  if (/\bAndroid\b/.test(ua)) return STORES.play;
+  return '';
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/download' || url.pathname === '/download/') {
+      const store = (request.method === 'GET' || request.method === 'HEAD') && storeFor(request.headers.get('user-agent'));
+      if (store) return new Response(null, { status: 302, headers: { location: store, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
+    }
     if (url.pathname === '/admin' || url.pathname.startsWith('/admin/') || url.pathname.startsWith('/api/admin')) {
       try { return await admin(request, env, url); } catch (e) { oopsServer(env, ctx, e, url.pathname); return new Response('Something went wrong', { status: 500, headers: { 'cache-control': 'no-store' } }); }
     }
