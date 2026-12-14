@@ -11,6 +11,7 @@ on:
     paths:
       - "ios/Watch/**"
       - "ios/WatchCheck/**"
+      - "ios/WatchUITests/**"
       - "ios/Shell/WatchLink.swift"
       - "ios/Shell/Shell.swift"
       - "ios/project.yml"
@@ -86,6 +87,19 @@ jobs:
           xcrun simctl status_bar "$ID" override --time "10:09" || true
           xcrun simctl install "$ID" "build/Build/Products/Debug-watchsimulator/$WATCH.app"
           ID="$ID" bash watch-shots.sh
+          echo "ID=$ID" >> "$GITHUB_ENV"
+      # The pictures show how each screen looks; this taps through them as a player would
+      # (ios/WatchUITests), and keeps a few more pictures along the way.
+      - name: Tap through it
+        run: |
+          cd ios
+          set -o pipefail
+          TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test -project "$APP.xcodeproj" -scheme WatchTests \
+            -destination "platform=watchOS Simulator,id=$ID" -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > test.log 2>&1 \
+            || { grep -E "error:|error |XCTAssert|failed|Test Case|TEST" test.log | sort -u | tail -80; exit 1; }
+          grep -E "Test Case .* (passed|failed)|Executed" test.log | tail -20
+          for f in shots/flow-*.png; do [ -f "$f" ] && echo "SHOT $(basename "$f") $(base64 -i "$f" | tr -d '\n')"; done
           xcrun simctl spawn "$ID" log show --last 5m --predicate "process == \"$WATCH\"" --style compact | tail -60 > shots/log.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
@@ -95,4 +109,5 @@ jobs:
             ios/shots
             ios/watch.log
             ios/build.log
+            ios/test.log
           retention-days: 7

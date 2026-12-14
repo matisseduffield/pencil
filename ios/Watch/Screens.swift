@@ -94,13 +94,15 @@ struct HolePage: View {
         VStack(spacing: 0) {
             if let p = picking, !solo, card.players.indices.contains(p) {
                 pickerHead(p)
-                Dial(card: card, p: p, k: k, u: u) { key in pick(p, key) }
-                    .padding(.top, 14 * u)
                 Spacer(minLength: 0)
+                Dial(card: card, p: p, k: k, u: u, tall: 92) { key in pick(p, key) }
+                Spacer(minLength: 0)
+                Strip(card: card, k: k, u: u, who: p)
+                    .padding(.bottom, 11 * u)
             } else {
                 holeHead
                 if solo {
-                    Dial(card: card, p: 0, k: k, u: u) { key in pick(0, key) }
+                    Dial(card: card, p: 0, k: k, u: u, tall: 72) { key in pick(0, key) }
                         .padding(.top, 12 * u)
                     Spacer(minLength: 0)
                     Text(line)
@@ -111,7 +113,7 @@ struct HolePage: View {
                     players
                     Spacer(minLength: 0)
                 }
-                Strip(card: card, k: k, u: u)
+                Strip(card: card, k: k, u: u, who: card.mine)
                     .padding(.bottom, 11 * u)
             }
         }
@@ -164,7 +166,7 @@ struct HolePage: View {
         }
         .buttonStyle(.plain)
         .frame(height: 56 * u, alignment: .top)
-        .accessibilityLabel("Back to everyone")
+        .accessibilityLabel("\(card.players[p].name), back to everyone")
     }
 
     /// Everyone on one screen, however many: the rows share the room.
@@ -179,7 +181,9 @@ struct HolePage: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 8 * u)
+        // (A little more room on the right: the dots that show which page this is sit at that edge.)
+        .padding(.leading, 8 * u)
+        .padding(.trailing, 12 * u)
         .padding(.top, (n >= 4 ? 0 : 6) * u)
     }
 
@@ -247,7 +251,7 @@ struct PlayerRow: View {
         .background(RoundedRectangle(cornerRadius: 14 * u, style: .continuous).fill(on ? Ink.row : Color.clear))
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(card.players[p].name), " + (score > 0 ? "\(score)" : "no score"))
+        .accessibilityLabel("\(card.players[p].name), " + (score > 0 ? "\(score)" : "no score") + ", \(card.standing(p))")
     }
 }
 
@@ -258,6 +262,8 @@ struct Dial: View {
     let p: Int
     let k: Int
     let u: CGFloat
+    /// How tall a score is: taller where the row has the screen to itself.
+    let tall: CGFloat
     let pick: (Key) -> Void
 
     var body: some View {
@@ -269,7 +275,7 @@ struct Dial: View {
                 HStack(alignment: .top, spacing: 8 * u) {
                     ForEach(keys) { key in
                         Button { pick(key) } label: {
-                            KeyView(key: key, par: par, lit: key == lit, middle: key.kind == .score && key.value == (par > 0 ? par : 4), u: u)
+                            KeyView(key: key, par: par, lit: key == lit, middle: key.kind == .score && key.value == (par > 0 ? par : 4), tall: tall, u: u)
                         }
                         .buttonStyle(.plain)
                         .id(key.id)
@@ -290,7 +296,7 @@ struct Dial: View {
                 withAnimation { reader.scrollTo(to, anchor: .center) }
             }
         }
-        .frame(height: 96 * u)
+        .frame(height: (tall + 24) * u)
         // The scores fade out at the edges, as on the phone.
         .mask(
             LinearGradient(stops: [
@@ -307,6 +313,7 @@ struct KeyView: View {
     let lit: Bool
     /// Par: ringed, so the middle of the row is plain to see.
     let middle: Bool
+    let tall: CGFloat
     let u: CGFloat
 
     var body: some View {
@@ -319,10 +326,10 @@ struct KeyView: View {
                     RoundedRectangle(cornerRadius: 18 * u, style: .continuous).strokeBorder(colour, lineWidth: 1.5 * u)
                 }
                 Text(key.label)
-                    .font(plain ? Ink.sans(28 * u) : Ink.serif(36 * u))
+                    .font(plain ? Ink.sans(28 * u) : Ink.serif((tall > 80 ? 40 : 36) * u))
                     .foregroundStyle(lit ? Ink.onKey : colour)
             }
-            .frame(width: 54 * u, height: 72 * u)
+            .frame(width: 54 * u, height: tall * u)
             Text(key.word)
                 .font(Ink.sans(12 * u))
                 .foregroundStyle(lit ? Ink.text : Ink.dim)
@@ -339,14 +346,16 @@ struct KeyView: View {
 // MARK: The strip
 
 /// The nine being played, a piece a hole in the app's colours; the hole on screen stands taller.
-/// The same strip as the lock screen's.
+/// The same strip as the lock screen's. While a player is being scored it shows that player's card.
 struct Strip: View {
     let card: Card
     let k: Int
     let u: CGFloat
+    /// Whose card: the wearer's, or the player being scored.
+    let who: Int
 
     var body: some View {
-        let all = Array(card.strip(card.mine)), from = (k / 9) * 9, to = min(from + 9, all.count)
+        let all = Array(card.strip(who)), from = (k / 9) * 9, to = min(from + 9, all.count)
         HStack(spacing: 3 * u) {
             ForEach(Array(from..<max(from, to)), id: \.self) { i in
                 let here = i == k, c = all[i]
