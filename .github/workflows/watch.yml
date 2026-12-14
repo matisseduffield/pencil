@@ -58,6 +58,19 @@ jobs:
             -destination 'generic/platform=watchOS Simulator' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO build > watch.log 2>&1 || { grep -E "error:|error |BUILD" watch.log | sort -u | tail -80; exit 1; }
           grep -E "warning: " watch.log | grep -v "^ld:" | sort -u | tail -30 || true
+      # Once more the way it ships, for a real watch: the release build leaves out the made-up rounds
+      # the pictures use, and a real watch counts in smaller numbers than the simulator does. A mistake
+      # that only shows there would otherwise wait for the App Store build to find it.
+      - name: Build the watch app as it ships
+        run: |
+          cd ios
+          set -o pipefail
+          xcodebuild -project "$APP.xcodeproj" -scheme "$WATCH" -configuration Release \
+            -destination 'generic/platform=watchOS' -derivedDataPath build-release \
+            CODE_SIGNING_ALLOWED=NO build > watch-release.log 2>&1 || { grep -E "error:|error |BUILD" watch-release.log | sort -u | tail -80; exit 1; }
+          if strings "build-release/Build/Products/Release-watchos/$WATCH.app/$WATCH" | grep -x -E -e "-demo|-hole|-pick|-scored|-saved"; then
+            echo "The release build still holds the pictures' made-up rounds."; exit 1
+          fi
       # The iPhone app carries the watch app inside it, so it is built whole as well.
       - name: Build the iPhone app with the watch app in it
         run: |
@@ -128,4 +141,5 @@ jobs:
             ios/build.log
             ios/test.log
             ios/test-build.log
+            ios/watch-release.log
           retention-days: 7
