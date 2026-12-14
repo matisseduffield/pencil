@@ -31,7 +31,7 @@ env:
 jobs:
   watch:
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       # The watch scores a round by rules written again in Swift. Test rounds go through
@@ -96,10 +96,25 @@ jobs:
           cd ios
           set -o pipefail
           xcodegen generate --spec watch-tests.yml
-          TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test -project PencilWatchTests.xcodeproj -scheme WatchTests \
+          xcodebuild build-for-testing -project PencilWatchTests.xcodeproj -scheme WatchTests \
             -destination "platform=watchOS Simulator,id=$ID" -derivedDataPath build \
-            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > test.log 2>&1 \
-            || { grep -E "error:|error |XCTAssert|failed|Test Case|TEST" test.log | sort -u | tail -80; exit 1; }
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > test-build.log 2>&1 \
+            || { grep -E "error:|error |BUILD" test-build.log | sort -u | tail -60; exit 1; }
+          # A watch simulator on a shared runner is sometimes too slow to let the tests' own app start
+          # ("The test runner hung before establishing connection"), which says nothing about Pencil.
+          # So the simulator starts afresh for each go, and a go that never ran a test gets one more.
+          for go in 1 2; do
+            xcrun simctl shutdown "$ID" || true
+            xcrun simctl boot "$ID"
+            xcrun simctl bootstatus "$ID" -b
+            if TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test-without-building -project PencilWatchTests.xcodeproj \
+              -scheme WatchTests -destination "platform=watchOS Simulator,id=$ID" -derivedDataPath build > test.log 2>&1
+            then break; fi
+            grep -E "error:|error |XCTAssert|failed|Test Case|TEST|hung" test.log | cut -c1-400 | sort -u | tail -60
+            xcrun simctl spawn "$ID" log show --last 8m --style compact \
+              --predicate 'process CONTAINS "Runner" OR process == "testmanagerd"' | cut -c1-300 | tail -40 || true
+            if grep -q "Test Case" test.log || [ "$go" = 2 ]; then exit 1; fi
+          done
           grep -E "Test Case .* (passed|failed)|Executed" test.log | tail -20
           for f in shots/flow-*.png; do [ -f "$f" ] && echo "SHOT $(basename "$f") $(base64 -i "$f" | tr -d '\n')"; done
           xcrun simctl spawn "$ID" log show --last 5m --predicate "process == \"$WATCH\"" --style compact | tail -60 > shots/log.txt || true
@@ -112,4 +127,5 @@ jobs:
             ios/watch.log
             ios/build.log
             ios/test.log
+            ios/test-build.log
           retention-days: 7
