@@ -238,6 +238,13 @@ main > section + section { padding-block: 0 40px; }
 .foot[id] { scroll-margin-top: 16px; }
 .face-eyes { transform-box: fill-box; transform-origin: center; }
 
+/* ---- the download page (/download): the name and the two stores, in the middle of the window.
+   A phone never sees it: the server sends an iPhone or an Android phone straight to its store. ---- */
+.get { align-items: center; justify-content: center; min-height: 100svh; padding-block: 48px; text-align: center; }
+.get .stores { justify-content: center; }
+.get .back { margin-top: 44px; font-size: .95rem; }
+.get .back a { color: var(--muted); }
+
 /* ---- narrower windows ---- */
 @media (max-width: 960px) {
   /* One column: the name and stores in the middle, then the pictures. The phone gives way to them. */
