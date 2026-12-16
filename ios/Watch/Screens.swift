@@ -380,7 +380,7 @@ struct Finish: View {
     let u: CGFloat
 
     var body: some View {
-        let me = card.mine, played = card.played
+        let me = card.mine, played = card.played, others = card.players.indices.filter { $0 != me }
         VStack(spacing: 0) {
             Text(card.standing(me))
                 .font(Ink.serif((card.stableford ? 46 : 66) * u))
@@ -394,11 +394,17 @@ struct Finish: View {
                 .foregroundStyle(Ink.dim)
                 .lineLimit(1)
                 .padding(.horizontal, 16 * u)
-            HStack(spacing: 14 * u) {
-                ForEach(card.players.indices.filter { $0 != me }, id: \.self) { p in
-                    HStack(alignment: .firstTextBaseline, spacing: 5 * u) {
-                        Text(card.players[p].name).font(Ink.sans(13.5 * u)).foregroundStyle(Ink.dim).lineLimit(1)
-                        Text(card.standing(p)).font(Ink.serif(17 * u)).foregroundStyle(Ink.text).fixedSize()
+            // The others on one line where their names fit, on two where they do not (three long names).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14 * u) {
+                    ForEach(others, id: \.self) { other($0) }
+                }
+                VStack(spacing: 3 * u) {
+                    HStack(spacing: 14 * u) {
+                        ForEach(Array(others.prefix(2)), id: \.self) { other($0) }
+                    }
+                    HStack(spacing: 14 * u) {
+                        ForEach(Array(others.dropFirst(2)), id: \.self) { other($0) }
                     }
                 }
             }
@@ -434,6 +440,16 @@ struct Finish: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
+extension Finish {
+    /// Another player and where they stand: "Jo +14".
+    private func other(_ p: Int) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5 * u) {
+            Text(card.players[p].name).font(Ink.sans(13.5 * u)).foregroundStyle(Ink.dim).lineLimit(1)
+            Text(card.standing(p)).font(Ink.serif(17 * u)).foregroundStyle(Ink.text).fixedSize()
+        }
     }
 }
 

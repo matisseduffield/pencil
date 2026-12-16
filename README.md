@@ -292,7 +292,11 @@ is one listing and one download. A round is started on the phone; the watch neve
 - **Checking it**: `.github/workflows/watch.yml` runs on pull requests that touch any of this. It checks the rules,
   builds the watch app and the iPhone app that carries it for the simulator, and takes pictures of every screen on
   a watch simulator (`ios/watch-shots.sh`; a debug build takes a made-up round from `-demo`, so no phone is needed
-  beside it). The pictures are in the log as `SHOT` lines and in the run's files. What a simulator cannot show is
+  beside it), on the largest ordinary watch and a few again on the smallest. It builds the watch app once more the
+  way it ships, for a real watch, and taps through it as a player would (`ios/WatchUITests`, made into its own
+  project by `ios/watch-tests.yml` so the project that ships has no tests in it). The pictures are in the log as
+  `SHOT` lines and in the run's files; the App Store's Apple Watch screenshots
+  (`store/ios/screenshots/en-AU/watch-*.png`, 416 by 496) are five of them. What a simulator cannot show is
   the link between a real phone and a real watch: that needs a round with both, through TestFlight.
 - Not there yet: starting a round on the watch, giving a hole its par on the watch, a complication, Wear OS.
 
