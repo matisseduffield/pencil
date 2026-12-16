@@ -394,6 +394,72 @@
     };
   }
 
+  // ---- the row of scores ----
+  function pts(n) { return n + (n === 1 ? ' pt' : ' pts'); }
+
+  // The scores a player picks from on one hole, in order: every score from an ace to four over (with no
+  // par, to eight), each with its word ("Birdie", or in Stableford "3 pts"; nothing with no par); in
+  // Stableford the score that earns nothing, as "Pick up", where it is past those; and a last key that
+  // adds a stroke, which shows the score itself once the player is past the row. The phone's hole screen
+  // and the watch (ios/Watch/Rules.swift, checked against this) both draw this row.
+  function scoreKeys(round, p, h) {
+    var par = round.course.par[h], base = par || 4, top = base + 4, stb = round.fmt === 'stableford';
+    var current = round.players[p].s[h], shots = stb ? shotsFor(round, round.players[p].hcp)[h] : 0, out = [];
+    for (var v = 1; v <= top; v++) {
+      out.push({ kind: 'score', value: v, label: String(v), word: !par ? '' : stb ? pts(points(v, par, shots)) : wordFor(v, par) });
+    }
+    // In Stableford nobody counts past the score that earns nothing: picking up records exactly that score.
+    var wipe = par ? par + 2 + shots : null;
+    if (stb && wipe != null && wipe > top) out.push({ kind: 'pickUp', value: wipe, label: String(wipe), word: 'Pick up' });
+    var past = current != null && current > top && !(stb && current === wipe);
+    out.push({ kind: 'more', value: Math.min(30, Math.max(top, current || 0) + 1), label: past ? String(current) : '+', word: past ? 'Add one' : 'More' });
+    return out;
+  }
+
+  // ---- the round on a watch ----
+  // What a watch needs to score the round by itself: the holes in the order played, each with its place on
+  // the card (`i`), its number, par (0 with none) and length in the player's units (0 with none), and every
+  // player's scores in that same order (0 before a score). In Stableford, the shots each player gets a hole.
+  // `at` is where the hole being played is, as on the lock screen.
+  function watchCard(round, units) {
+    var order = playOrder(round), stb = round.fmt === 'stableford', par = round.course.par, me = meIndex(round);
+    var m = round.course.tee && round.course.tee.m, live = liveCard(round), yards = units === 'yd';
+    return {
+      id: round.id, course: live.course, stableford: stb, unit: yards ? 'yd' : 'm', at: live.at,
+      holes: order.map(function (i) {
+        return { i: i, n: i + 1, par: par[i] || 0, len: m && m[i] ? (yards ? toYards(m[i]) : Math.round(m[i])) : 0 };
+      }),
+      players: round.players.map(function (pl, p) {
+        var name = String(pl.name || '').trim();
+        if (name.length > 14) name = name.slice(0, 13).trim() + '\u2026';
+        var one = { name: name, me: p === me, s: order.map(function (i) { return pl.s[i] == null ? 0 : pl.s[i]; }) };
+        if (stb) { var shots = shotsFor(round, pl.hcp); one.shots = order.map(function (i) { return shots[i]; }); }
+        return one;
+      })
+    };
+  }
+
+  // Scores put in on the watch, added to the round. An edit is { round, p, h, v, at }: player, the hole's
+  // place on the card, the score (0 takes it away) and when it was tapped; { round, done: true } finishes.
+  // `touched` says when this phone last changed a score itself ('p:h' to a time): a watch score tapped
+  // before that is left out, so the later change wins. Edits for another round are ignored.
+  // Gives whether anything changed and whether the watch asked to finish.
+  function watchApply(round, edits, touched) {
+    var holes = holesIn(round), changed = false, done = false;
+    (edits || []).forEach(function (e) {
+      if (!e || e.round !== round.id) return;
+      if (e.done === true) { done = true; return; }
+      var pl = round.players[e.p], v = e.v;
+      if (!pl || holes.indexOf(e.h) < 0 || typeof v !== 'number' || v !== Math.floor(v) || v < 0 || v > 30) return;
+      var mine = touched && touched[e.p + ':' + e.h];
+      if (mine && typeof e.at === 'number' && e.at < mine) return;
+      var next = v === 0 ? null : v;
+      if ((pl.s[e.h] == null ? null : pl.s[e.h]) === next) return;
+      pl.s[e.h] = next; changed = true;
+    });
+    return { changed: changed, done: done };
+  }
+
   // ---- courses ----
 
   function totalMetres(m, from, to) {
@@ -605,7 +671,7 @@
     countRule: countRule, strokesGiven: strokesGiven, adjustedGross: adjustedGross, differential: differential,
     expectedNine: expectedNine, pairedDifferential: pairedDifferential, isNine: isNine,
     indexFrom: indexFrom, handicap: handicap, indexBefore: indexBefore, ratingOf: ratingOf,
-    courseHandicap: courseHandicap, shotsFor: shotsFor, points: points, stableford: stableford, liveCard: liveCard,
+    courseHandicap: courseHandicap, shotsFor: shotsFor, points: points, stableford: stableford, liveCard: liveCard, watchCard: watchCard, watchApply: watchApply, scoreKeys: scoreKeys, pts: pts,
     totalMetres: totalMetres, toYards: toYards, fromYards: fromYards, parseHcp: parseHcp, fmtHcp: fmtHcp, km: km, kmLabel: kmLabel, cleanCourse: cleanCourse, learnCard: learnCard, searchKey: searchKey, found: found,
     joinStates: joinStates, isoDate: isoDate, parseDate: parseDate, fmtDate: fmtDate, fmtInt: fmtInt, newId: newId, round1: round1
   };

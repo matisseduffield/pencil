@@ -173,30 +173,69 @@
       try { msg = JSON.parse(e.data); } catch (x) { return; }
       // Continue with Apple or Google, answered (src/app/50-account.js).
       if (msg.type === 'signIn') { if (P.account) P.account.answer(msg); return; }
+      // Scores put in on the watch (the iPhone app keeps them until this page has taken them).
+      if (msg.type === 'watch') { fromWatch(msg.edits); return; }
       if (msg.type !== 'info') return;
-      var was = P.app.info, same = was && was.version === msg.version && was.location === msg.location && was.camera === msg.camera && String(was.signIn) === String(msg.signIn);
+      var was = P.app.info, same = was && was.version === msg.version && was.location === msg.location && was.camera === msg.camera && String(was.signIn) === String(msg.signIn) && !!was.watch === !!msg.watch;
       try { localStorage.setItem('oops.v', String(msg.version || '')); } catch (x) {}   // for error reports (oops.js)
-      P.app.info = msg;                                // { version, location, camera, signIn }: location and camera say what the phone already allows; signIn, the ways into an account it can do itself
+      P.app.info = msg;                                // { version, location, camera, signIn, watch }: location and camera say what the phone already allows; signIn, the ways into an account it can do itself
       if (quietLocate && msg.location) { quietLocate = false; P.lib.locate(true); }
       // The phone says this again each time the app comes back to the front. Only what changed needs a redraw.
       // The round's live score is sent again either way: notifications or Live Activities may have just been
       // turned on in the phone's settings, and it should show now, not after the next score.
-      shownLive = undefined;
+      shownLive = shownWatch = undefined;
       if (!same) P.render(); else P.live();
     };
     P.app.send({ type: 'hello' });
   }
 
-  // The round being played, on the lock screen. After each draw the phone is told what to show, but only
-  // when that has changed; null takes it away (the round was finished, deleted, or there is none).
-  var shownLive;
+  // The round being played, on the lock screen and on a watch. After each draw the phone is told what to
+  // show, but only when that has changed; null takes it away (the round was finished, deleted, or there is none).
+  // The watch gets more than the lock screen: every hole and every score, so it can score the round itself.
+  var shownLive, shownWatch;
   P.live = function () {
     if (!port) return;
-    var r = S.current(P.state), card = r && !r.done ? L.liveCard(r) : null, text = JSON.stringify(card);
-    if (text === shownLive) return;
-    shownLive = text;
-    P.app.send({ type: 'live', round: card });
+    var r = S.current(P.state), on = r && !r.done;
+    var card = on ? L.liveCard(r) : null, text = JSON.stringify(card);
+    if (text !== shownLive) { shownLive = text; P.app.send({ type: 'live', round: card }); }
+    // Only where the app says a watch with Pencil on it is paired (`info.watch`).
+    if (!wrist()) return;
+    var mini = on ? L.watchCard(r, P.state.settings.units) : null, wtext = JSON.stringify(mini);
+    if (wtext !== shownWatch) { shownWatch = wtext; P.app.send({ type: 'watch', round: mini }); }
   };
+  function wrist() { return !!(P.app.info && P.app.info.watch); }
+
+  // A score changed on this phone: remembered with the time, so a score tapped on the watch before it,
+  // but arriving after, does not undo it (L.watchApply). Kept for the round being played only.
+  var TOUCH = 'pencil.watch';
+  function touches(id) {
+    try { var t = JSON.parse(localStorage.getItem(TOUCH)); if (t && t.id === id && t.t && typeof t.t === 'object') return t; } catch (e) { /* start again */ }
+    return { id: id, t: {} };
+  }
+  P.touch = function (r, p, h) {
+    if (!port || !wrist() || !r || r.done) return;
+    var t = touches(r.id);
+    t.t[p + ':' + h] = Date.now();
+    try { localStorage.setItem(TOUCH, JSON.stringify(t)); } catch (e) { /* full: the watch's score may win */ }
+  };
+
+  // Scores from the watch, added to the round being played. The app is told the last one taken (`n`, which
+  // only ever rises), so it can stop keeping them and tell the watch they have arrived.
+  function fromWatch(edits) {
+    if (!Array.isArray(edits) || !edits.length) return;
+    var st = P.state, r = S.current(st), seen = 0;
+    edits.forEach(function (e) { if (e && typeof e.n === 'number' && e.n > seen) seen = e.n; });
+    if (r && !r.done) {
+      var res = L.watchApply(r, edits, touches(r.id).t);
+      if (res.changed || res.done) {
+        P.update(function (s) {
+          if (res.done && L.holesPlayed(r) > 0 && P.finishRound) P.finishRound(s, r);
+        });
+      }
+    }
+    if (seen) P.app.send({ type: 'watchSeen', n: seen });
+  }
+  P.fromWatch = fromWatch;
 
   // "Rating 71.4 · Slope 128", or as much of it as the card gave.
   S.rated = function (tee) {

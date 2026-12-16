@@ -1,0 +1,157 @@
+# Pencil on Apple Watch: checks its rules against the phone's, builds it (and the
+# iPhone app that carries it) for the simulator on a GitHub Mac, and takes
+# pictures of every screen on a watch simulator, so a change can be looked at
+# before it ships. Runs on pull requests that touch the watch app or what it
+# shares with the phone, and by hand. The pictures are in the log (lines
+# starting SHOT) and in the run's files.
+name: Apple Watch
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "ios/Watch/**"
+      - "ios/WatchCheck/**"
+      - "ios/WatchUITests/**"
+      - "ios/Shell/WatchLink.swift"
+      - "ios/Shell/Shell.swift"
+      - "ios/project.yml"
+      - "ios/watch-tests.yml"
+      - "ios/watch-shots.sh"
+      - "src/lib.js"
+      - "scripts/watch-fixtures.mjs"
+      - ".github/workflows/watch.yml"
+
+permissions:
+  contents: read
+
+env:
+  APP: Pencil
+  WATCH: PencilWatch
+
+jobs:
+  watch:
+    runs-on: xcode-27
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      # The watch scores a round by rules written again in Swift. Test rounds go through
+      # both, and any answer that differs stops the build.
+      - name: Check the watch's rules against the phone's
+        run: |
+          node scripts/watch-fixtures.mjs > "$RUNNER_TEMP/fixtures.json"
+          swiftc ios/Watch/Rules.swift ios/WatchCheck/main.swift -o "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check" "$RUNNER_TEMP/fixtures.json"
+      # The iPhone app bundles ios/bundle/web: a checked copy of web/, which is built from src/.
+      - name: Build the screens and make the iPhone copy
+        run: |
+          node scripts/build.mjs
+          node scripts/ios-bundle.mjs
+      - name: Make the Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Build the watch app
+        run: |
+          cd ios
+          set -o pipefail
+          xcodebuild -project "$APP.xcodeproj" -scheme "$WATCH" -configuration Debug \
+            -destination 'generic/platform=watchOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build > watch.log 2>&1 || { grep -E "error:|error |BUILD" watch.log | sort -u | tail -80; exit 1; }
+          grep -E "warning: " watch.log | grep -v "^ld:" | sort -u | tail -30 || true
+      # Once more the way it ships, for a real watch: the release build leaves out the made-up rounds
+      # the pictures use, and a real watch counts in smaller numbers than the simulator does. A mistake
+      # that only shows there would otherwise wait for the App Store build to find it.
+      - name: Build the watch app as it ships
+        run: |
+          cd ios
+          set -o pipefail
+          xcodebuild -project "$APP.xcodeproj" -scheme "$WATCH" -configuration Release \
+            -destination 'generic/platform=watchOS' -derivedDataPath build-release \
+            CODE_SIGNING_ALLOWED=NO build > watch-release.log 2>&1 || { grep -E "error:|error |BUILD" watch-release.log | sort -u | tail -80; exit 1; }
+          if strings "build-release/Build/Products/Release-watchos/$WATCH.app/$WATCH" | grep -x -E -e "-demo|-hole|-pick|-scored|-saved"; then
+            echo "The release build still holds the pictures' made-up rounds."; exit 1
+          fi
+      # The iPhone app carries the watch app inside it, so it is built whole as well.
+      - name: Build the iPhone app with the watch app in it
+        run: |
+          cd ios
+          set -o pipefail
+          xcodebuild -project "$APP.xcodeproj" -scheme "$APP" -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { grep -E "error:|error |BUILD" build.log | sort -u | tail -80; exit 1; }
+          grep -E "warning: " build.log | grep -v "^ld:" | sort -u | tail -30 || true
+          echo "In the iPhone app:"
+          find "build/Build/Products/Debug-iphonesimulator/$APP.app/Watch" -maxdepth 2 | head -20
+          test -d "build/Build/Products/Debug-iphonesimulator/$APP.app/Watch/$WATCH.app"
+      - name: Take the pictures
+        run: |
+          cd ios
+          cat > pick.py <<'PY'
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          w = [x for k in sorted(d) if 'watchOS' in k for x in d[k] if x['name'].startswith('Apple Watch')]
+          if sys.argv[1:] == ['small']:
+              # The smallest watch there is: the clock takes the same room on it, the screens get less.
+              best = next((m for size in ('40mm', '41mm', '42mm') for m in [[x for x in w if size in x['name']]] if m), w)
+          else:
+              # The largest ordinary watch on the newest watchOS there is.
+              best = [x for x in w if '46mm' in x['name']] or [x for x in w if 'Ultra' not in x['name']] or w
+          print(best[-1]['name'], file=sys.stderr)
+          print(best[-1]['udid'])
+          PY
+          ID=$(xcrun simctl list devices available -j | python3 pick.py)
+          xcrun simctl boot "$ID"
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl status_bar "$ID" override --time "10:09" || true
+          xcrun simctl install "$ID" "build/Build/Products/Debug-watchsimulator/$WATCH.app"
+          ID="$ID" bash watch-shots.sh
+          echo "ID=$ID" >> "$GITHUB_ENV"
+          SMALL=$(xcrun simctl list devices available -j | python3 pick.py small)
+          if [ "$SMALL" != "$ID" ]; then
+            xcrun simctl boot "$SMALL"
+            xcrun simctl bootstatus "$SMALL" -b
+            xcrun simctl install "$SMALL" "build/Build/Products/Debug-watchsimulator/$WATCH.app"
+            ID="$SMALL" SET=small bash watch-shots.sh
+            xcrun simctl shutdown "$SMALL" || true
+          fi
+      # The pictures show how each screen looks; this taps through them as a player would
+      # (ios/WatchUITests), and keeps a few more pictures along the way.
+      - name: Tap through it
+        run: |
+          cd ios
+          set -o pipefail
+          xcodegen generate --spec watch-tests.yml
+          xcodebuild build-for-testing -project PencilWatchTests.xcodeproj -scheme WatchTests \
+            -destination "platform=watchOS Simulator,id=$ID" -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO > test-build.log 2>&1 \
+            || { grep -E "error:|error |BUILD" test-build.log | sort -u | tail -60; exit 1; }
+          # A watch simulator on a shared runner is sometimes too slow to let the tests' own app start
+          # ("The test runner hung before establishing connection"), which says nothing about Pencil.
+          # So the simulator starts afresh for each go, and a go that never ran a test gets one more.
+          for go in 1 2; do
+            xcrun simctl shutdown "$ID" || true
+            xcrun simctl boot "$ID"
+            xcrun simctl bootstatus "$ID" -b
+            if TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test-without-building -project PencilWatchTests.xcodeproj \
+              -scheme WatchTests -destination "platform=watchOS Simulator,id=$ID" -derivedDataPath build > test.log 2>&1
+            then break; fi
+            grep -E "error:|error |XCTAssert|failed|Test Case|TEST|hung" test.log | cut -c1-400 | sort -u | tail -60
+            xcrun simctl spawn "$ID" log show --last 8m --style compact \
+              --predicate 'process CONTAINS "Runner" OR process == "testmanagerd"' | cut -c1-300 | tail -40 || true
+            if grep -q "Test Case" test.log || [ "$go" = 2 ]; then exit 1; fi
+          done
+          grep -E "Test Case .* (passed|failed)|Executed" test.log | tail -20
+          for f in shots/flow-*.png; do [ -f "$f" ] && echo "SHOT $(basename "$f") $(base64 -i "$f" | tr -d '\n')"; done
+          xcrun simctl spawn "$ID" log show --last 5m --predicate "process == \"$WATCH\"" --style compact | tail -60 > shots/log.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apple-watch
+          path: |
+            ios/shots
+            ios/watch.log
+            ios/build.log
+            ios/test.log
+            ios/test-build.log
+            ios/watch-release.log
+          retention-days: 7

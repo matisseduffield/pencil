@@ -172,6 +172,7 @@
         erase: function () {
           if (!ctx.ui.sure) return ctx.set({ sure: true });
           P.app.send({ type: 'forget' });
+          try { localStorage.removeItem('pencil.watch'); } catch (e) { /* ignore */ }
           P.reset();
         }
       };

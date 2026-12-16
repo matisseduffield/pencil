@@ -3,7 +3,7 @@
 // It began as the file my apps share (APPS/app-store/shell/Shell.swift) and has been cut down to what
 // Pencil does. It shows the bundled screens in a web view, lends them the share sheet, a tick on score
 // keys, the camera for the scan screen's frame and the phone's position for nearby courses, keeps the
-// screen on while scoring, shows the round on the lock screen, opens links in Safari or Mail, signs in with Apple or Google for
+// screen on while scoring, shows the round on the lock screen and passes it to the watch (WatchLink.swift), opens links in Safari or Mail, signs in with Apple or Google for
 // the optional account (SignIn.swift), and keeps a copy of what the screens have saved.
 // A screen can ask it for nothing else.
 import UIKit
@@ -129,6 +129,10 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         probe()
         #endif
 
+        // Scores from the watch go to the screens, and the screens hear when a watch comes or goes.
+        WatchLink.shared.deliver = { [weak self] edits in self?.send(["type": "watch", "edits": edits]) }
+        WatchLink.shared.changed = { [weak self] in self?.sendInfo() }
+
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(resigned), name: UIApplication.willResignActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(active), name: UIApplication.didBecomeActiveNotification, object: nil)
@@ -213,6 +217,8 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             "camera": AVCaptureDevice.authorizationStatus(for: .video) == .authorized,
             // The ways into an account the app can do itself (email is always there).
             "signIn": SignIn.providers,
+            // A paired watch has Pencil on it: the screens then send the round for it (WatchLink.swift).
+            "watch": WatchLink.shared.hasWatch,
         ])
     }
 
@@ -225,6 +231,8 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         switch type {
         case "hello":
             sendInfo()
+            // Scores tapped on the watch while there was no page to take them.
+            WatchLink.shared.flush()
         case "share":
             share([msg["text"] as? String ?? ""])
         case "shareFile":
@@ -251,6 +259,12 @@ final class Shell: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         case "live":
             // The round being played, on the lock screen (nothing: none is on).
             LiveRound.show(msg["round"] as? [String: Any])
+        case "watch":
+            // The same round for the watch, with every hole and score (nothing: none is on).
+            WatchLink.shared.show(msg["round"] as? [String: Any])
+        case "watchSeen":
+            // The screens have taken the watch's scores up to this one.
+            if let n = (msg["n"] as? NSNumber)?.doubleValue { WatchLink.shared.seen(n) }
         case "locate":
             if let id = (msg["id"] as? NSNumber)?.intValue { locate(id) }
         case "signIn":
@@ -465,6 +479,8 @@ final class Pages: NSObject, WKURLSchemeHandler {
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         StoreUpdate.watch()
+        // Before any screen: the watch can wake the app to hand it scores.
+        WatchLink.shared.start()
         return true
     }
 
