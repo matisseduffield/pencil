@@ -89,9 +89,13 @@ jobs:
           cat > pick.py <<'PY'
           import json, sys
           d = json.load(sys.stdin)['devices']
-          # The largest ordinary watch on the newest watchOS there is.
           w = [x for k in sorted(d) if 'watchOS' in k for x in d[k] if x['name'].startswith('Apple Watch')]
-          best = [x for x in w if '46mm' in x['name']] or [x for x in w if 'Ultra' not in x['name']] or w
+          if sys.argv[1:] == ['small']:
+              # The smallest watch there is: the clock takes the same room on it, the screens get less.
+              best = next((m for size in ('40mm', '41mm', '42mm') for m in [[x for x in w if size in x['name']]] if m), w)
+          else:
+              # The largest ordinary watch on the newest watchOS there is.
+              best = [x for x in w if '46mm' in x['name']] or [x for x in w if 'Ultra' not in x['name']] or w
           print(best[-1]['name'], file=sys.stderr)
           print(best[-1]['udid'])
           PY
@@ -102,6 +106,14 @@ jobs:
           xcrun simctl install "$ID" "build/Build/Products/Debug-watchsimulator/$WATCH.app"
           ID="$ID" bash watch-shots.sh
           echo "ID=$ID" >> "$GITHUB_ENV"
+          SMALL=$(xcrun simctl list devices available -j | python3 pick.py small)
+          if [ "$SMALL" != "$ID" ]; then
+            xcrun simctl boot "$SMALL"
+            xcrun simctl bootstatus "$SMALL" -b
+            xcrun simctl install "$SMALL" "build/Build/Products/Debug-watchsimulator/$WATCH.app"
+            ID="$SMALL" SET=small bash watch-shots.sh
+            xcrun simctl shutdown "$SMALL" || true
+          fi
       # The pictures show how each screen looks; this taps through them as a player would
       # (ios/WatchUITests), and keeps a few more pictures along the way.
       - name: Tap through it
