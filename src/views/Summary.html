@@ -89,11 +89,11 @@
     </div>
     <div aria-hidden="true" style="position: relative; flex: 1; margin: 12px 6px 6px">
       <div style="position: absolute; left: -6px; right: -6px; top: {{zeroTop}}%; border-top: 1px dashed #4A4A4D"></div>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible">
+      <svg class="wipe" viewBox="0 0 100 100" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible">
         <path d="{{runPath}}" fill="none" stroke="#6E6E72" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
       </svg>
       <sc-for list="{{runDots}}" as="d">
-        <span style="position: absolute; left: {{d.x}}%; top: {{d.y}}%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: {{d.c}}"></span>
+        <span class="dot" style="position: absolute; left: {{d.x}}%; top: {{d.y}}%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: {{d.c}}"></span>
       </sc-for>
     </div>
     <div aria-hidden="true" style="display: flex; justify-content: space-between; flex: none; margin: 0 2px; font-size: 12px; color: #8D8F96">

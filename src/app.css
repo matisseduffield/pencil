@@ -57,7 +57,40 @@ img { -webkit-user-drag: none; }
 @keyframes tab-in { from { opacity: .5; } }
 #app.in { animation: screen-in .15s cubic-bezier(.2, .7, .3, 1); }
 #app.in.tab { animation: tab-in .1s ease-out; }
-@media (prefers-reduced-motion: reduce) { #app.in { animation: none; } }
+/* Back: the screen returned to comes in from the left. */
+@keyframes screen-back { from { opacity: .4; transform: translateX(-28px); } }
+#app.back { animation: screen-back .22s cubic-bezier(.2, .8, .2, 1); }
+/* A screen just opened (#app.enter, for about a second): its parts rise in one after another, charts
+   draw from the left, the form bars grow, strips fill and dots pop in as the line reaches them. */
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes wipe { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -2% -20% 0); } }
+@keyframes grow { from { transform: scaleY(0); } }
+@keyframes pop { from { opacity: 0; transform: scale(.4); } }
+@keyframes tabpop { 0% { transform: scale(.82); } 60% { transform: scale(1.12); } 100% { transform: none; } }
+#app.enter .screen > :not(style) { animation: rise .42s cubic-bezier(.2, .8, .2, 1) both; }
+#app.enter .screen > :nth-child(2) { animation-delay: .04s; }
+#app.enter .screen > :nth-child(3) { animation-delay: .08s; }
+#app.enter .screen > :nth-child(4) { animation-delay: .12s; }
+#app.enter .screen > :nth-child(5) { animation-delay: .16s; }
+#app.enter .screen > :nth-child(6) { animation-delay: .2s; }
+#app.enter .screen > :nth-child(n+7) { animation-delay: .24s; }
+#app.enter svg.wipe { animation: wipe .8s .12s cubic-bezier(.3, .7, .2, 1) both; }
+#app.enter .dot { animation: pop .3s cubic-bezier(.3, 1.5, .5, 1) both; }
+#app.enter .bars .bar i { transform-origin: bottom; animation: grow .55s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.12s + var(--i, 0) * 22ms); }
+#app.enter .bars .bar span { animation: rise .4s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.3s + var(--i, 0) * 22ms); }
+#app.enter .strip > span { transform-origin: left; animation: pop .3s cubic-bezier(.3, 1.3, .5, 1) both; animation-delay: calc(.15s + var(--i, 0) * 20ms); }
+#app.enter .bars.hb > span:not([aria-hidden]) { transform-origin: bottom; animation: grow .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.1s + var(--i, 0) * 18ms); }
+@keyframes fillx { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes fillr { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+#app.enter .fillx { animation: fillx .6s .15s cubic-bezier(.3, .7, .2, 1) both; }
+#app.enter .fillr { animation: fillr .6s .2s cubic-bezier(.3, .7, .2, 1) both; }
+#tabs.pop a[aria-current="page"] svg { animation: tabpop .32s cubic-bezier(.3, 1.6, .5, 1); }
+/* Rows dip a touch under the thumb. */
+.v-Courses a[style*="border-bottom"], .v-ChooseCourse a[style*="border-bottom"], .v-Handicap .best a, .v-HomeIdle .bar, .v-Home > a, .v-HomeIdle > a { transition: transform .12s, opacity .12s; }
+.v-Courses a[style*="border-bottom"]:active, .v-ChooseCourse a[style*="border-bottom"]:active, .v-Handicap .best a:active, .v-HomeIdle .bar:active, .v-Home > a:active, .v-HomeIdle > a:active { transform: scale(.985); opacity: .7; }
+.v-Rounds .sw-fg > * { transition: opacity .12s; }
+.v-Rounds .sw-fg:active > * { opacity: .6; }
+@media (prefers-reduced-motion: reduce) { #app.in, #app.back { animation: none; } #app.enter *, #tabs.pop svg { animation: none !important; } }
 a { color: #EAEAEA; }
 button, a { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 button:disabled { cursor: default !important; }

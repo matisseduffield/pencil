@@ -10,7 +10,7 @@
   </header>
 
   <section aria-label="Your unofficial handicap" style="display: flex; align-items: flex-end; gap: 16px; margin-top: 4px">
-    <span style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 92px; line-height: .82; letter-spacing: -0.02em">{{index}}</span>
+    <span class="cu" style="font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 92px; line-height: .82; letter-spacing: -0.02em">{{index}}</span>
     <span style="display: flex; flex-direction: column; gap: 3px; padding-bottom: 2px">
       <span style="font-size: 17px">Unofficial handicap</span>
       <span style="font-size: 15px; color: {{trendColor}}">{{trend}}</span>
@@ -31,7 +31,7 @@
       <span id="how-label">{{chartTitle}}</span>
       <span style="display: flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 2px; background: #EAEAEA"></span>Counts</span>
     </div>
-    <div role="img" aria-label="{{chartLabel}}" style="position: relative; margin-top: 18px; height: 96px; display: flex; align-items: flex-end; gap: 4px">
+    <div class="bars hb" role="img" aria-label="{{chartLabel}}" style="position: relative; margin-top: 18px; height: 96px; display: flex; align-items: flex-end; gap: 4px">
       <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: {{lineBottom}}px; border-top: 1px dashed {{accent}}"></div>
       <span aria-hidden="true" style="position: absolute; right: 0; bottom: {{labelBottom}}px; font-family: 'Source Serif 4', Georgia, serif; font-size: 13px; color: {{accent}}">{{index}}</span>
       <sc-for list="{{bars}}" as="b">
@@ -56,7 +56,7 @@
               <span style="font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.course}}</span>
               <span style="font-size: 13px; color: #A0A0A3; white-space: nowrap">{{r.date}} &#183; {{r.score}}</span>
             </span>
-            <span aria-hidden="true" style="height: 6px; display: flex; justify-content: flex-end"><span style="width: 100%; max-width: 92px; display: flex; justify-content: flex-end"><span style="width: {{r.w}}%; height: 6px; border-radius: 3px; background: {{r.bar}}"></span></span></span>
+            <span aria-hidden="true" style="height: 6px; display: flex; justify-content: flex-end"><span style="width: 100%; max-width: 92px; display: flex; justify-content: flex-end"><span class="fillr" style="width: {{r.w}}%; height: 6px; border-radius: 3px; background: {{r.bar}}"></span></span></span>
             <span style="text-align: right; font-family: 'Source Serif 4', Georgia, serif; font-size: 20px; font-weight: 600">{{r.diff}}</span>
           </a>
         </li>
