@@ -1,1 +1,1 @@
-stableford,handicap,medal,scoring,tracker,scorekeeper,strokes,round,course,par,birdie,golfer,card
+score,tracker,calculator,watch,offline,scoring,medal,golfer,net,index,strokes,stats,round,par,club

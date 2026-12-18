@@ -13,7 +13,8 @@
         <span style="width: {{d.w}}px; height: 4px; border-radius: 2px; background: {{d.c}}"></span>
       </sc-for>
     </span>
-    <span style="width: 44px"></span>
+    <!-- The way back in for someone who has used Pencil before. A new golfer is never asked to sign in here. -->
+    <button onClick="{{signIn}}" style="min-width: 44px; height: 44px; margin-right: -14px; border: 0; padding: 0 14px; background: none; font: inherit; font-size: 16px; color: #A0A0A3; cursor: pointer; visibility: {{signInVis}}">Sign in</button>
   </header>
 
   <sc-if value="{{isIntro}}">
@@ -48,19 +49,7 @@
     </section>
   </sc-if>
 
-  <sc-if value="{{isDone}}">
-    <section aria-live="polite" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center">
-      <h1 style="margin: 0; font-family: 'Source Serif 4', Georgia, serif; font-weight: 400; font-size: 48px; line-height: 1.1">{{greeting}}</h1>
-      <p style="margin: 0; font-size: 18px; color: #A0A0A3">{{doneLine}}</p>
-    </section>
-  </sc-if>
-
-  <sc-if value="{{notDone}}">
-    <button onClick="{{next}}" disabled="{{nextOff}}" style="height: 56px; border: 0; border-radius: 16px; opacity: {{nextOpacity}}; background: #FF8C4A; color: #171719; font: inherit; font-size: 18px; font-weight: 600; cursor: pointer">{{nextLabel}}</button>
-  </sc-if>
-  <sc-if value="{{isDone}}">
-    <button onClick="{{finish}}" style="height: 56px; border: 0; border-radius: 16px; background: #FF8C4A; color: #171719; font: inherit; font-size: 18px; font-weight: 600; cursor: pointer">Start scoring</button>
-  </sc-if>
+  <button onClick="{{next}}" disabled="{{nextOff}}" style="height: 56px; border: 0; border-radius: 16px; opacity: {{nextOpacity}}; background: #FF8C4A; color: #171719; font: inherit; font-size: 18px; font-weight: 600; cursor: pointer">{{nextLabel}}</button>
   <!-- Under the button: the terms on the first step, the way past a question on the ones that have one.
        Every step keeps the slot, so the button never moves. -->
   <div style="flex: none; margin: 0 0 -28px; height: 44px; display: flex; justify-content: center; align-items: center">

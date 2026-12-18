@@ -1,2 +1,1 @@
-Score your round from your Apple Watch.
 Bug fixes and improvements.

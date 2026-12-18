@@ -388,10 +388,11 @@
     pull: pull, push: push
   };
 
-  // Once: the sign-in screen, for a phone that already has a player (new phones see it in the welcome).
-  // Never in the middle of a round.
+  // Once: the sign-in screen, when Pencil opens with a finished round to keep (the welcome only offers it
+  // to someone who has used Pencil before). Never in the middle of a round.
   function firstLook() {
     if (signedIn() || !P.state.me || P.state.current) return;
+    if (!P.state.rounds.some(function (r) { return r.done; })) return;
     try { if (localStorage.getItem(INTRO)) return; } catch (e) { return; }
     if (/^(#\/?)?$/.test(location.hash)) P.go('#/signin/first');
   }

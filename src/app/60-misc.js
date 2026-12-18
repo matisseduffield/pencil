@@ -26,6 +26,9 @@
   };
 
   // ---- Welcome: one question a screen ----
+  // A new golfer goes from the first screen straight to the questions and on to Home, where the course
+  // nearest them is waiting. Signing in is offered on the first screen for someone coming back to Pencil,
+  // and to everyone else once they have a finished round to keep (firstLook in 50-account.js).
   P.views.welcome = {
     tpl: 'Welcome',
     vals: function (ctx) {
@@ -43,36 +46,38 @@
       }
       // Step 3 asks about courses nearby. It is skipped where the phone has no location, or has already allowed it.
       var canPlace = !!navigator.geolocation && !(P.app.info && P.app.info.location);
-      function after(s) { return s === 2 && !canPlace ? 4 : s + 1; }
+      function to(s) {
+        if (s === 3 && !canPlace) s = 4;
+        if (s >= 4) return finish();
+        ctx.set({ step: s });
+      }
       function next() {
         if (step === 1 && !name) return;
         // The one place Pencil asks without being on a list of courses: the phone shows its own prompt now.
         if (step === 3) P.lib.locate(false);
-        // After the first screen: the optional sign-in, once, so a returning golfer gets their rounds back.
-        if (step === 0 && P.account && !P.account.signedIn() && !P.account.introSeen()) return ctx.go('#/signin/first');
-        ctx.set({ step: Math.min(4, after(step)) });
+        to(step + 1);
       }
+      var canSignIn = !!P.account && !P.account.signedIn();
       return {
         title: 'Welcome',
         scene: step,
-        isIntro: step === 0, isName: step === 1, isHcp: step === 2, isPlace: step === 3, isDone: step === 4, notDone: step !== 4,
+        isIntro: step === 0, isName: step === 1, isHcp: step === 2, isPlace: step === 3,
+        signInVis: step === 0 && canSignIn ? 'visible' : 'hidden',
+        signIn: function () { ctx.go('#/signin/first'); },
         name: ui.name || '', hcp: hcp,
         setName: function (e) { ui.name = e.target.value; ctx.set({}); },
         setHcp: function (e) { ui.hcp = e.target.value.replace(/,/g, '.').replace(/[^0-9.+]/g, '').replace(/(?!^)\+/g, '').slice(0, 5); ctx.set({}); },
         onKey: function (e) { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); next(); } },
-        backVis: step > 0 && step < 4 ? 'visible' : 'hidden',
-        dotsVis: step >= 1 && step <= 3 ? 'visible' : 'hidden',
+        backVis: step > 0 ? 'visible' : 'hidden',
+        dotsVis: step >= 1 ? 'visible' : 'hidden',
         stepLabel: 'Question ' + Math.max(1, step) + ' of ' + (canPlace ? 3 : 2),
         dots: (canPlace ? [1, 2, 3] : [1, 2]).map(function (i) { return { w: i === step ? 22 : 8, c: i <= step ? '#EAEAEA' : '#3A3A3D' }; }),
         nextLabel: step === 0 ? 'Get started' : step === 3 ? 'Use my location' : 'Next',
         nextOff: step === 1 && !name, nextOpacity: step === 1 && !name ? 0.4 : 1,
-        greeting: name ? 'Hi ' + name : 'All set',
-        doneLine: start != null ? 'Starting from a ' + L.fmtHcp(start) + ' handicap.' : 'Your handicap builds as you play.',
         back: function () { ctx.set({ step: Math.max(0, step - 1) }); },
-        notNow: function () { ctx.set({ step: 4 }); },
+        notNow: finish,
         next: next,
-        skip: function () { ctx.set({ hcp: '', step: after(2) }); },
-        finish: finish
+        skip: function () { ui.hcp = ''; start = null; to(3); }
       };
     }
   };
