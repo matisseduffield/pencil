@@ -257,12 +257,17 @@
       vals.accent = ACCENT;
       var host = document.getElementById('app'), bar = document.getElementById('tabs');
       var tpl = typeof view.tpl === 'function' ? view.tpl(ctx) : view.tpl;
+      var lines = fresh ? null : underlines(host);
       redraw(tpl, vals, host, !fresh);
+      if (lines) slide(host, lines);
       if (view.tab) {
         // The bar only changes when a different tab is lit, so it is only rebuilt then, not on every redraw.
-        if (bar.getAttribute('data-tab') !== view.tab) {
+        // The icon of a tab just chosen gives a small pop.
+        var had = bar.getAttribute('data-tab');
+        if (had !== view.tab) {
           draw('Nav', { accent: ACCENT, tabs: P.tabs(view.tab) }, bar);
           bar.setAttribute('data-tab', view.tab);
+          bar.classList.toggle('pop', !!had && moving());
         }
         bar.hidden = false;
       } else { bar.hidden = true; bar.replaceChildren(); bar.removeAttribute('data-tab'); }
@@ -271,13 +276,17 @@
       // `scene`, such as the question the welcome is on); a plain redraw does not. Not inside the screenshot
       // frame, where it would be caught half way.
       var scene = route.key + '\n' + tpl + '\n' + (vals.scene == null ? '' : vals.scene);
+      // Back slides the screen in from the left; the pieces of a new screen rise in one after another.
       if (scene !== shown) {
         shown = scene;
         if (window.top === window) {
-          host.classList.remove('in'); void host.offsetWidth;
-          host.classList.toggle('tab', !!view.tab); host.classList.add('in');
+          var backward = fresh && depth < lastDepth;
+          host.classList.remove('in', 'back'); void host.offsetWidth;
+          host.classList.toggle('tab', !!view.tab && !backward); host.classList.add(backward ? 'back' : 'in');
+          enter(host);
         }
       }
+      if (fresh) lastDepth = depth;
       if (wantFocus) {
         var field = host.querySelector('[data-k="' + wantFocus + '"]');
         wantFocus = null;
@@ -291,6 +300,85 @@
       oops();
     } finally { drawing = false; }
     if (again) { again = false; render(); }
+  }
+
+  // ---- Movement ----
+  // Only when a screen opens or a choice is made, never when the same screen is drawn again
+  // with news (a sync, a timer). Reduce Motion on the phone turns all of it off.
+  var calm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  var lastDepth = 0, entered = 0;
+  function moving() { return !calm.matches && window.top === window; }
+  // A screen just opened: its parts rise in turn, charts draw from the left, bars grow, and
+  // the big numbers count up. The class goes after a moment, so a redraw keeps still.
+  function enter(host) {
+    host.classList.remove('enter');
+    clearTimeout(entered);
+    if (!moving()) return;
+    void host.offsetWidth; host.classList.add('enter');
+    entered = setTimeout(function () { host.classList.remove('enter'); }, 1300);
+    var i, list = host.querySelectorAll('.bars .bar, .bars.hb > span:not([aria-hidden])');
+    for (i = 0; i < list.length; i++) list[i].style.setProperty('--i', i);
+    list = host.querySelectorAll('.strip > span');
+    for (i = 0; i < list.length; i++) list[i].style.setProperty('--i', i);
+    // A dot on a chart shows as the line reaches it.
+    list = host.querySelectorAll('.wipe ~ .dot');
+    for (i = 0; i < list.length; i++) list[i].style.animationDelay = (0.12 + 0.75 * (parseFloat(list[i].style.left) || 0) / 100).toFixed(3) + 's';
+    list = host.querySelectorAll('.cu, .tiles > div > span:first-child');
+    for (i = 0; i < list.length; i++) count(list[i]);
+  }
+  // 84, 12.4, +7.5 or −3 counts up from nothing to itself; anything else (a dash, a word) stays.
+  function count(el) {
+    var end = el.textContent, m = /^\s*([+\u2212-]?)(\d{1,4})(?:\.(\d))?\s*$/.exec(end);
+    if (!m || el.children.length) return;
+    var sign = m[1], to = Number(m[2] + (m[3] ? '.' + m[3] : '')), dp = m[3] ? 1 : 0;
+    if (to < (dp ? 0.3 : 2)) return;
+    var start = 0, last = '';
+    function step(now) {
+      if (!el.isConnected) return;
+      if (!start) start = now + 100;
+      var k = Math.max(0, Math.min(1, (now - start) / 650)), v = to * (1 - Math.pow(1 - k, 3));
+      var text = k < 1 ? sign + v.toFixed(dp) : end;
+      if (text !== last) { el.textContent = text; last = text; }
+      if (k < 1) requestAnimationFrame(step);
+    }
+    el.textContent = sign + (0).toFixed(dp);
+    requestAnimationFrame(step);
+  }
+  // Choices underlined in a row (tees, years, whose card): the line slides from the old choice
+  // to the new one. Measured before the redraw, moved after it.
+  var UL = '[aria-pressed="true"] > span[style*="border-bottom"], [aria-checked="true"] [data-ul]';
+  function underlines(host) {
+    if (!moving()) return null;
+    var out = [], all = host.querySelectorAll(UL);
+    for (var i = 0; i < all.length; i++) out.push({ group: groupOf(all[i]), box: all[i].getBoundingClientRect() });
+    return out;
+  }
+  function groupOf(el) {
+    var b = el.closest('button'), g = b && b.parentNode;
+    return g ? Array.prototype.indexOf.call(document.querySelectorAll('#app button[aria-pressed], #app button[aria-checked]'), g.querySelector('button')) : -1;
+  }
+  function slide(host, before) {
+    var now = host.querySelectorAll(UL);
+    for (var i = 0; i < now.length; i++) {
+      var el = now[i], g = groupOf(el), old = null;
+      for (var j = 0; j < before.length; j++) if (before[j].group === g) old = before[j].box;
+      var box = el.getBoundingClientRect();
+      if (!old || g < 0 || (Math.abs(old.left - box.left) < 1 && Math.abs(old.top - box.top) < 1)) continue;
+      line(el, old, box);
+    }
+  }
+  function line(el, from, to) {
+    var cs = getComputedStyle(el), border = parseFloat(cs.borderBottomWidth) || 0;
+    var h = border || to.height, colour = border ? cs.borderBottomColor : cs.backgroundColor, prop = border ? 'borderBottomColor' : 'backgroundColor';
+    var ghost = document.createElement('i'), keep = el.style[prop];
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.cssText = 'position: fixed; z-index: 4; pointer-events: none; border-radius: 1px; height: ' + h + 'px; background: ' + colour + '; left: 0; top: 0; width: ' + from.width + 'px;' +
+      'transform: translate(' + from.left + 'px, ' + (from.bottom - h) + 'px); transition: transform .28s cubic-bezier(.3, .8, .2, 1), width .28s cubic-bezier(.3, .8, .2, 1)';
+    document.body.appendChild(ghost);
+    el.style[prop] = 'transparent';
+    void ghost.offsetWidth;
+    ghost.style.transform = 'translate(' + to.left + 'px, ' + (to.bottom - h) + 'px)'; ghost.style.width = to.width + 'px';
+    setTimeout(function () { ghost.remove(); if (el.isConnected) el.style[prop] = keep; }, 300);
   }
 
   // If a screen cannot be drawn, say so and offer a way out, instead of leaving a blank or stale screen.
