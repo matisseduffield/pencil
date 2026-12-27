@@ -303,7 +303,7 @@
   };
 
   // ---- Typing a course in (and changing one of your own) ----
-  var BAR = { 3: 6, 4: 10, 5: 14 };
+  var BAR = { 3: 6, 4: 10, 5: 14, 6: 14 };
   function entry(editing) {
     return {
       tpl: 'EnterPars',

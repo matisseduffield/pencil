@@ -228,6 +228,15 @@ test('without an index, two nines count together', () => {
   assert.equal(mixed.played, 2);
 });
 
+test('a round with a par missing does not count towards the handicap', () => {
+  const card = par => ({ course: { ...round(level).course, par, tee: null } });
+  const full = [1, 2, 3].map(n => round(plus(18), { id: 'r' + n, date: '2026-11-0' + n, ...card(PAR) }));
+  const open = round(plus(18), { id: 'o', date: '2026-11-04', ...card(PAR.map((p, i) => (i < 12 ? p : null))) });
+  assert.equal(L.handicap([...full, open], null).index, L.handicap(full, null).index);
+  assert.equal(L.handicap([...full, open], null).played, 3);
+  assert.equal(L.handicap([open], 14).index, 14);
+});
+
 test('cleaning a typed course', () => {
   assert.equal(L.cleanCourse({ name: ' ', par: PAR }).error, 'name');
   assert.equal(L.cleanCourse({ name: 'Pinecrest', par: [4, 4] }).error, 'holes');

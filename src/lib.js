@@ -277,6 +277,10 @@
     return Math.min(54, Math.round(tenths / best.length + rule.adjust * 10) / 10);
   }
 
+  // Whether every hole played has a par. A course with no card gives them only as they are picked, and a round
+  // missing some says nothing about a handicap: its strokes would count against the pars there are.
+  function parsKnown(round) { return holesIn(round).every(function (i) { return !!round.course.par[i]; }); }
+
   // Everything the Handicap screen shows. `start` is the handicap typed on first launch, if any.
   // Each round's differential uses the index as it stood before that round.
   //
@@ -284,7 +288,7 @@
   // expected differential for the other nine added. Without one yet, a nine waits for the next nine and the two
   // count together as one round. A nine still waiting is `held`.
   function handicap(rounds, start) {
-    var list = rounds.filter(function (r) { var n = holesIn(r).length; return r.done && isComplete(r) && (n === 18 || n === 9); })
+    var list = rounds.filter(function (r) { var n = holesIn(r).length; return r.done && isComplete(r) && parsKnown(r) && (n === 18 || n === 9); })
       .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
     var diffs = [], index = start == null ? null : start, held = null, rows = [];
     list.forEach(function (r) {

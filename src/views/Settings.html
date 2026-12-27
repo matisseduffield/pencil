@@ -29,7 +29,7 @@
           <span aria-hidden="true" style="background: #3A3A3D; margin: 16px 0"></span>
         </sc-if>
         <button role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="height: 112px; border: 0; padding: 0; background: none; font: inherit; color: #EAEAEA; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; opacity: {{o.opacity}}">
-          <span aria-hidden="true" style="display: flex; gap: 8px; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: 24px">
+          <span aria-hidden="true" style="display: flex; gap: 8px; font-family: 'Source Serif 4', Georgia, serif; font-variant-numeric: lining-nums; font-size: min(24px, 6vw)">
             <sc-for list="{{o.sample}}" as="c">
               <span class="mk {{c.cls}}" style="color: {{c.color}}">{{c.v}}</span>
             </sc-for>
