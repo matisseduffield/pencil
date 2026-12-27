@@ -1,7 +1,7 @@
 // The library's rules for a club's card, applied the same way every time to what the readers wrote (BRIEF2.md).
 //   node auto.mjs <folder> [<folder> ...]            print a review: what each course gives, and why
 //   node auto.mjs <folder> ... --write               also add the entries to worker/cards/AU.json and NZ.json
-// The rules (README, "Rules for a club's card"):
+// The rules (docs/notes.md, "Rules for a club's card"):
 //   pars:    9 or 18, each 3 to 6, and checked: they add to the printed par, or a tee's lengths add to its printed
 //            total, or they agree hole for hole with the map's
 //   index:   one each and the same for every tee (else none, and the map's is not kept either)
