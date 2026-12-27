@@ -8,7 +8,7 @@
 //   npx.cmd --yes wrangler@4 d1 execute pencil --remote --yes --file worker\seed\osm-AU.sql --config worker\wrangler.toml
 //
 // The map data is © OpenStreetMap contributors, under the Open Database License. Using it makes the course
-// library open data too: see README, "The course library is open data".
+// library open data too: see docs/notes.md, "The course library is open data".
 // Loading again is safe. What a load may and may not change is written above toSql() in scripts/osm.mjs,
 // and whatever it replaces is kept in the database's `history` table.
 import fs from 'node:fs';

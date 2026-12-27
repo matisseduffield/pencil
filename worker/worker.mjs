@@ -438,7 +438,7 @@ async function proofOK(env, body, c, find, given) {
 
 // ---- reading a scorecard photo ----
 // Claude reads the photo; plain arithmetic checks what it read (see doubts(), sums() and build()).
-// There are two readers. Measured on 2026-11-29 (README, "Reading a scorecard photo"): 'careful' read every
+// There are two readers. Measured on 2026-11-29 (docs/notes.md, "Reading a scorecard photo"): 'careful' read every
 // test card with no mistakes at about 1 US cent a photo; 'quick' costs a twentieth of that and is as good on
 // a sharp photo, but got about one number in eight wrong on tilted, glary ones. The owner chose accuracy,
 // so 'careful' reads every photo. SCAN_FIRST and SCAN_SECOND in wrangler.toml can change that: a second
